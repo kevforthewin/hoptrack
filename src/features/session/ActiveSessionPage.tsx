@@ -204,6 +204,23 @@ export function ActiveSessionPage() {
     setAddingExercise(false);
   };
   const finish = async () => {
+    if (!session.finishedAt) {
+      // ganz ohne Eintrag: nichts speichern, zählt nicht als Training
+      if (!sets.length && !data.cardio.length) {
+        if (!(await askConfirm(tr('Noch kein Satz gespeichert. Training beenden? Es wird nicht gezählt.'), { ok: tr('Beenden') }))) return;
+        await remove('sessions', session.id);
+        return nav('/', { replace: true });
+      }
+      const open = plannedSets - doneSets;
+      if (
+        open > 0 &&
+        !(await askConfirm(open === 1 ? tr('Noch 1 Satz offen. Training trotzdem beenden?') : tr('Noch {0} Sätze offen. Training trotzdem beenden?', [open]), {
+          ok: tr('Beenden'),
+          danger: false,
+        }))
+      )
+        return;
+    }
     await patch('sessions', session.id, { finishedAt: Date.now() });
     nav(`/session/${session.id}/summary`, { replace: true });
   };
