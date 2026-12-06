@@ -46,9 +46,15 @@ export async function resolveSlotInGym(slotId: string, gymId: string): Promise<s
 }
 
 /** Nächster Trainingstag: Tag nach dem zuletzt trainierten Tag desselben Plans. */
+/** IDs der Trainings mit mindestens einem Satz oder Cardio – nur gestartete, leere zählen nicht */
+export async function sessionsWithWork(): Promise<Set<string>> {
+  const [sets, cardio] = await Promise.all([all('sets'), all('cardio')]);
+  return new Set([...sets.map((s) => s.sessionId), ...cardio.map((c) => c.sessionId).filter((x): x is string => !!x)]);
+}
+
 export async function suggestNextDay(): Promise<string | undefined> {
-  const [sessions, days] = await Promise.all([all('sessions'), all('planDays')]);
-  const last = sessions.filter((s) => s.planDayId && days.some((d) => d.id === s.planDayId)).sort((a, b) => b.startedAt - a.startedAt)[0];
+  const [sessions, days, worked] = await Promise.all([all('sessions'), all('planDays'), sessionsWithWork()]);
+  const last = sessions.filter((s) => worked.has(s.id) && s.planDayId && days.some((d) => d.id === s.planDayId)).sort((a, b) => b.startedAt - a.startedAt)[0];
   if (!last) return undefined;
   const lastDay = days.find((d) => d.id === last.planDayId)!;
   return nextPlanDay(

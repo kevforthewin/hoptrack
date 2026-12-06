@@ -12,7 +12,7 @@ import { myGyms } from '../../local/queries';
 import { weekStart } from '../../domain/insights';
 import { isoOf } from '../../domain/dashboard';
 import { CardioSheet } from '../cardio/CardioSheet';
-import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plans';
+import { deloadState, sessionsWithWork, setDeloadThisWeek, suggestNextDay } from '../../local/plans';
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
@@ -35,6 +35,7 @@ export function HomePage() {
   }, []);
   const sessions = useLiveQuery(async () => (await all('sessions')).sort((a, b) => b.startedAt - a.startedAt), []);
   const cardio = useLiveQuery(() => all('cardio'), []);
+  const worked = useLiveQuery(sessionsWithWork, []);
   const deload = useLiveQuery(() => deloadState(), []);
   const [cardioOpen, setCardioOpen] = useState(false);
   const [addingGym, setAddingGym] = useState(false);
@@ -92,7 +93,7 @@ export function HomePage() {
     const from = d.getTime();
     const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const iso = isoOf(from);
-    const done = sessions?.filter((x) => x.startedAt >= from && x.startedAt < to) ?? [];
+    const done = sessions?.filter((x) => worked?.has(x.id) && x.startedAt >= from && x.startedAt < to) ?? [];
     return {
       d,
       trained: done.length > 0,
@@ -103,7 +104,7 @@ export function HomePage() {
     };
   });
   const weekStartIso = isoOf(ws);
-  const thisWeek = sessions?.filter((x) => x.startedAt >= ws).length ?? 0;
+  const thisWeek = sessions?.filter((x) => worked?.has(x.id) && x.startedAt >= ws).length ?? 0;
   const cardioWeek = cardio?.filter((c) => c.date >= weekStartIso) ?? [];
   const cardioMin = Math.round(cardioWeek.reduce((a, c) => a + c.durationMin, 0));
 
