@@ -40,9 +40,16 @@ describe('Pläne aus Vorlagen', () => {
     await createPlanFromTemplate('upper-lower');
     const days = (await all('planDays')).sort((a, b) => a.order - b.order);
     expect(await suggestNextDay()).toBeUndefined();
-    await save('sessions', { gymId: 'g', planDayId: days[1].id, startedAt: 5 });
+    const train = async (dayId: string, at: number) => {
+      const s = await save('sessions', { gymId: 'g', planDayId: dayId, startedAt: at });
+      await save('sets', { sessionId: s.id, exerciseId: 'chest-press', setIndex: 1, isWarmup: false, createdAt: at, weightKg: 40, reps: 8 });
+    };
+    await train(days[1].id, 5);
     expect(await suggestNextDay()).toBe(days[2].id);
-    await save('sessions', { gymId: 'g', planDayId: days[3].id, startedAt: 9 });
+    // nur gestartet, kein Satz → zählt nicht
+    await save('sessions', { gymId: 'g', planDayId: days[2].id, startedAt: 7 });
+    expect(await suggestNextDay()).toBe(days[2].id);
+    await train(days[3].id, 9);
     expect(await suggestNextDay()).toBe(days[0].id);
     expect(await db.planDays.count()).toBe(4);
   });
