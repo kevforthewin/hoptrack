@@ -139,7 +139,8 @@ export function PlanPage() {
                 {list.map((p, i) => {
                   if (partnerOf.has(p.id) && partnerOf.get(p.id)!.second) return null;
                   const partner = partnerOf.get(p.id)?.other;
-                  const nm = slotById(p.slotId)?.label ?? exercises?.get(p.exerciseId)?.name ?? '?';
+                  // Übungsname vorn; bei Bewegungsplätzen stehen die Alternativen fürs jeweilige Gym klein darunter
+                  const nm = exercises?.get(p.exerciseId)?.name ?? slotById(p.slotId)?.label ?? '?';
                   return (
                     <PdeRow
                       key={p.id}
@@ -148,14 +149,17 @@ export function PlanPage() {
                       name={partner ? `${splitSide(nm).base} (links + rechts)` : exercises?.get(p.exerciseId)?.unilateral && !p.slotId ? `${nm} (links + rechts)` : nm}
                       hint={
                         p.slotId
-                          ? (slotById(p.slotId)?.alternatives ?? [])
-                              .map((a) => exercises?.get(a)?.name)
-                              .filter(Boolean)
-                              .join(' / ')
+                          ? (() => {
+                              const alt = (slotById(p.slotId)?.alternatives ?? [])
+                                .filter((a) => a !== p.exerciseId)
+                                .map((a) => exercises?.get(a)?.name)
+                                .filter(Boolean);
+                              return alt.length ? tr('oder {0} – je nach Gym', [alt.join(' / ')]) : undefined;
+                            })()
                           : undefined
                       }
                       prev={list[i - 1]}
-                      prevName={list[i - 1] ? (slotById(list[i - 1].slotId)?.label ?? exercises?.get(list[i - 1].exerciseId)?.name) : undefined}
+                      prevName={list[i - 1] ? (exercises?.get(list[i - 1].exerciseId)?.name ?? slotById(list[i - 1].slotId)?.label) : undefined}
                       inSuperset={!!p.supersetWithPrev || !!list[i + 1]?.supersetWithPrev}
                       muscle={exercises?.get(p.exerciseId)?.muscleGroup}
                       skippedIn={(p.skipGyms ?? []).filter((g) => gymName.has(g)).map((g) => ({ id: g, name: gymName.get(g)! }))}
