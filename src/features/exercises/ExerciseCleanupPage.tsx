@@ -11,22 +11,27 @@ import { Button, Card, PageHeader } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { askConfirm } from '../../components/confirm';
 import { CATALOG_EXERCISES } from '../../catalog/catalog';
-import { all } from '../../local/db';
+import { all, getMeta, setMeta } from '../../local/db';
 import { mergeExercises } from '../../local/dedupe';
 import { cleanupSuggestions, type CleanupSuggestion, type CleanupTarget } from '../../domain/exerciseCleanup';
 
 const CATALOG_IDS = new Set(CATALOG_EXERCISES.map((e) => e.id));
 
+/** Übungen, die der Nutzer bewusst behalten hat – tauchen nicht wieder als „doppelt“ auf */
+const KEPT = 'cleanupKept';
+
 export async function loadCleanup(): Promise<CleanupSuggestion[]> {
-  const exercises = await all('exercises');
+  const [exercises, kept] = await Promise.all([all('exercises'), getMeta<string[]>(KEPT)]);
+  const skip = new Set(kept ?? []);
   return cleanupSuggestions(
-    exercises.filter((e) => !CATALOG_IDS.has(e.id) && !e.unilateral),
+    exercises.filter((e) => !CATALOG_IDS.has(e.id) && !e.unilateral && !skip.has(e.id)),
     exercises.filter((e) => CATALOG_IDS.has(e.id)),
   );
 }
 
 async function apply(s: CleanupSuggestion, t: CleanupTarget) {
   const ids = s.from.map((e) => e.id);
+  if (t.kind === 'keep') return setMeta(KEPT, [...new Set([...((await getMeta<string[]>(KEPT)) ?? []), ...ids])]);
   if (t.kind === 'catalog') return mergeExercises(ids, t.id);
   if (t.kind === 'own') return mergeExercises(ids, ids[0], t.name);
 }
@@ -68,10 +73,12 @@ export function ExerciseCleanupPage() {
 
   const mergeAll = async () => {
     if (!data) return;
-    const todo = data.suggestions.filter((s) => targetOf(s).kind !== 'keep');
-    if (!todo.length) return;
+    const todo = data.suggestions;
+    const merges = todo.filter((s) => targetOf(s).kind !== 'keep').length;
+    // nur beim Zusammenführen nachfragen – Behalten ändert nichts an den Daten
     if (
-      !(await askConfirm(tr('{0} {1} zusammenführen? Dein Verlauf bleibt vollständig erhalten.', [todo.length, todo.length === 1 ? tr('Gruppe') : tr('Gruppen')]), {
+      merges &&
+      !(await askConfirm(tr('{0} {1} zusammenführen? Dein Verlauf bleibt vollständig erhalten.', [merges, merges === 1 ? tr('Gruppe') : tr('Gruppen')]), {
         ok: tr('Zusammenführen'),
         danger: false,
       }))
@@ -83,7 +90,7 @@ export function ExerciseCleanupPage() {
     } finally {
       setBusy(false);
     }
-    setDone((d) => d + todo.reduce((a, s) => a + s.from.length, 0));
+    setDone((d) => d + todo.filter((s) => targetOf(s).kind !== 'keep').reduce((a, s) => a + s.from.length, 0));
   };
 
   return (
@@ -92,7 +99,7 @@ export function ExerciseCleanupPage() {
       {!data ? null : data.suggestions.length === 0 ? (
         <Card className="flex items-center gap-3">
           <Check size={20} className="shrink-0 text-emerald-400" />
-          <span className="text-sm">{tr('{0}Keine doppelten Übungen mehr.', [done ? tr('{0} Übungen zusammengeführt. ', [done]) : ''])}</span>
+          <span className="text-sm">{tr('{0}Alles aufgeräumt.', [done ? tr('{0} Übungen zusammengeführt. ', [done]) : ''])}</span>
         </Card>
       ) : (
         <div className="space-y-3 pb-28">
@@ -124,7 +131,7 @@ export function ExerciseCleanupPage() {
                     {tr('Einseitig trainiert? Dann ist „Eine eigene Übung“ besser – einseitige Gewichte sind nicht mit beidseitigen vergleichbar.')}
                   </p>
                 )}
-                {t.kind !== 'keep' && (
+                {data.suggestions.length > 1 && (
                   <Button
                     variant="secondary"
                     className="w-full"
@@ -133,13 +140,13 @@ export function ExerciseCleanupPage() {
                       setBusy(true);
                       try {
                         await apply(s, t);
-                        setDone((d) => d + s.from.length);
+                        if (t.kind !== 'keep') setDone((d) => d + s.from.length);
                       } finally {
                         setBusy(false);
                       }
                     }}
                   >
-                    {tr('Zusammenführen')}
+                    {t.kind === 'keep' ? tr('Behalten') : tr('Zusammenführen')}
                   </Button>
                 )}
               </Card>
@@ -147,7 +154,13 @@ export function ExerciseCleanupPage() {
           })}
           <div className="fixed inset-x-0 bottom-0 z-20 bg-black/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
             <Button className="mx-auto block w-full max-w-lg" disabled={busy} onClick={mergeAll}>
-              {busy ? tr('Wird zusammengeführt …') : tr('Alle zusammenführen')}
+              {busy
+                ? tr('Einen Moment …')
+                : data.suggestions.length > 1
+                  ? tr('Alle übernehmen')
+                  : data.suggestions.some((s) => targetOf(s).kind !== 'keep')
+                    ? tr('Zusammenführen')
+                    : tr('Behalten')}
             </Button>
           </div>
         </div>

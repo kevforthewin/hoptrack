@@ -38,8 +38,8 @@ export const en: Record<string, string> = {
   'Alle Geräte': 'All machines',
   'Alle Verbindungen sind verschlüsselt (TLS). Zugriffsregeln in der Datenbank stellen sicher, dass nur du deine privaten Daten lesen und ändern kannst.':
     'All connections are encrypted (TLS). Access rules in the database ensure that only you can read and change your private data.',
-  'Alle zusammenführen': 'Merge all',
   'Alle Übungen': 'All exercises',
+  'Alle übernehmen': 'Apply all',
   'Als Deload': 'As deload',
   'Als Liste zeigen': 'Show as list',
   'Als Trainingstag speichern?': 'Save as training day?',
@@ -118,6 +118,7 @@ export const en: Record<string, string> = {
   Bearbeiten: 'Edit',
   'Becken leicht einrollen': 'Tilt your pelvis slightly',
   Beenden: 'Finish',
+  Behalten: 'Keep',
   'Bei Dehnung in den Beinbeugern Hüfte nach vorne schieben': 'When you feel the stretch in your hamstrings, drive your hips forward',
   'Bei Vorerkrankungen, Verletzungen, in der Schwangerschaft oder nach längerer Pause: vorher ärztlich abklären.':
     'If you have health conditions or injuries, are pregnant or are returning after a long break: check with a doctor first.',
@@ -277,6 +278,7 @@ export const en: Record<string, string> = {
   'Eigenes Gerät – nicht vergleichen': 'Separate machine – don’t compare',
   'Eine Hand und ein Knie auf der Bank, Rücken gerade und fast waagerecht.': 'One hand and one knee on the bench, back straight and almost horizontal.',
   'Eine eigene Übung: {0}': 'A separate exercise: {0}',
+  'Einen Moment …': 'One moment …',
   'Einfach trainieren': 'Just train',
   'Einfache Maschinen, die Technik zeigen wir dir in 3D': 'Simple machines – we show you the technique in 3D',
   'Einfügen nicht erlaubt – bitte lange ins Feld tippen und „Einsetzen“ wählen.': 'Pasting isn’t allowed – long-press the field and choose “Paste”.',
@@ -1098,7 +1100,6 @@ export const en: Record<string, string> = {
   'Wir dürfen Inhalte, die gegen diese Regeln verstoßen, entfernen oder korrigieren und Konten bei wiederholten Verstößen sperren. Du kannst dein Konto jederzeit selbst löschen.':
     'We may remove or correct content that violates these rules and suspend accounts for repeated violations. You can delete your account yourself at any time.',
   'Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.': 'Will be created as your own plan – you can freely adjust it afterwards.',
-  'Wird zusammengeführt …': 'Merging …',
   'Wird übernommen …': 'Importing …',
   'Wo trainierst du heute?': 'Where are you training today?',
   'Wo trainierst du?': 'Where do you train?',
@@ -1243,10 +1244,10 @@ export const en: Record<string, string> = {
   '{0}/{1} Sätze{2}': '{0}/{1} sets{2}',
   '{0}: nur {1} % der Sätze': '{0}: only {1} % of sets',
   '{0}: zuletzt vor {1} Tagen': '{0}: last trained {1} days ago',
+  '{0}Alles aufgeräumt.': '{0}All tidied up.',
   '{0}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.':
     '{0}Working sets without warm-ups. Assisting muscles count half, left/right count half per side. Grey area: recommendation.',
   '{0}Bitte keine Gesundheitsdaten oder Daten anderer Personen eintragen.': '{0}Please don’t enter health data or data about other people.',
-  '{0}Keine doppelten Übungen mehr.': '{0}No more duplicate exercises.',
   '{0}{1} kg in 30 Tagen': '{0}{1} kg in 30 days',
   '{0}× keine Steigerung bei {1} – Deload auf {2} und neu aufbauen.': '{0}× no progress at {1} – deload to {2} and build back up.',
   '{0}× pro Woche': '{0}× per week',
