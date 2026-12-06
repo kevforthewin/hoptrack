@@ -3,7 +3,7 @@ import { tr, trName } from '../i18n';
  * Lange Listen nach Muskelgruppe gliedern: eingeklappte Gruppen mit Anzahl, die zum Trainingstag passenden oben.
  * Wird von der Übungsauswahl, der Geräteliste im Gym und „Übung hinzufügen“ im Training genutzt.
  */
-import { useState, type ReactNode, type Ref } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import type { Split } from '../model/types';
 import { SPLIT_LABEL } from '../domain/dashboard';
@@ -70,11 +70,11 @@ export function MuscleAccordion({
   );
 }
 
-export function SearchField({ value, onChange, placeholder, inputRef }: { value: string; onChange: (v: string) => void; placeholder: string; inputRef?: Ref<HTMLInputElement> }) {
+export function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <label className="relative mb-3 block">
       <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-      <input ref={inputRef} className="input pl-11" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input className="input pl-11" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

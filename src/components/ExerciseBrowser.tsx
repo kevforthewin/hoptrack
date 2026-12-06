@@ -5,13 +5,13 @@ import { tr, trName } from '../i18n';
  *  2. darin Übungen, Varianten als Chips in einer Zeile („Seitheben“: Maschine · Kabel · KH)
  * Mit Suchbegriff: direkt alle Treffer, aufgeklappt.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import type { Exercise, Split } from '../model/types';
 import { muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
 import { MuscleAccordion, SearchField } from './MuscleAccordion';
 import { TechnikTile } from './Technik';
-import { CreateHint, QuickCreate } from './QuickCreate';
+import { NewExerciseButton, QuickCreate } from './QuickCreate';
 
 export function ExerciseBrowser({
   exercises,
@@ -35,7 +35,6 @@ export function ExerciseBrowser({
   create?: boolean;
 }) {
   const [q, setQ] = useState('');
-  const search = useRef<HTMLInputElement>(null);
   const t = q.trim().toLowerCase();
   const sections = useMemo(() => muscleSections(exercises), [exercises]);
   const hits = useMemo(
@@ -110,8 +109,8 @@ export function ExerciseBrowser({
 
   return (
     <div>
-      <SearchField inputRef={search} value={q} onChange={setQ} placeholder={tr('Übung suchen, z. B. „Latzug“')} />
-      {create && q.trim().length < 3 && <CreateHint onClick={() => search.current?.focus()} />}
+      <SearchField value={q} onChange={setQ} placeholder={tr('Übung suchen, z. B. „Latzug“')} />
+      {create && !t && <NewExerciseButton exercises={exercises} onPick={(id) => !isOn(id) && onToggle(id)} onCreated={onToggle} />}
       {t ? (
         <>
           {hits.length ? <ul className="divide-y divide-slate-800">{hits.map(row)}</ul> : !create && <p className="mb-3 text-sm text-slate-500">{tr('Keine Übung gefunden.')}</p>}
