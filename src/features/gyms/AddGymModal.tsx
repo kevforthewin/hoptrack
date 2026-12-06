@@ -7,7 +7,7 @@ import { save } from '../../local/db';
 import { addMyGym, searchGyms } from '../../local/queries';
 import { db } from '../../local/db';
 
-export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddGymModal({ open, onClose, stay }: { open: boolean; onClose: () => void; /** nach dem Hinzufügen nicht zur Gym-Seite wechseln */ stay?: boolean }) {
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
@@ -18,7 +18,7 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
   const take = async (id: string) => {
     await addMyGym(id);
     onClose();
-    nav(`/gyms/${id}`);
+    if (!stay) nav(`/gyms/${id}`);
   };
   const create = async () => {
     const g = await save('gyms', {

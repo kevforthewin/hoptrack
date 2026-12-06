@@ -16,6 +16,7 @@ import { deloadState, setDeloadThisWeek, suggestNextDay } from '../../local/plan
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
+import { AddGymModal } from '../gyms/AddGymModal';
 import { DayIcon } from '../../components/DayIcon';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
@@ -36,6 +37,7 @@ export function HomePage() {
   const cardio = useLiveQuery(() => all('cardio'), []);
   const deload = useLiveQuery(() => deloadState(), []);
   const [cardioOpen, setCardioOpen] = useState(false);
+  const [addingGym, setAddingGym] = useState(false);
   const names = useLiveQuery(async () => {
     const [g, d] = await Promise.all([all('gyms'), all('planDays')]);
     return { gym: new Map(g.map((x) => [x.id, x.name])), day: new Map(d.map((x) => [x.id, x.name])) };
@@ -153,7 +155,15 @@ export function HomePage() {
         </div>
       </section>
 
-      {gyms && gyms.length === 0 ? (
+      {gyms && gyms.length === 0 && days?.length ? (
+        <Card className="text-center">
+          <h2 className="text-lg font-bold">{tr('Wo trainierst du?')}</h2>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">{tr('Dein Plan steht. Füge noch dein Gym hinzu, dann kannst du loslegen.')}</p>
+          <Button className="mt-4 w-full" onClick={() => setAddingGym(true)}>
+            {tr('Gym hinzufügen')}
+          </Button>
+        </Card>
+      ) : gyms && gyms.length === 0 ? (
         <EmptyState title={tr('Willkommen!')}>
           <p className="mb-3 text-sm">{tr('Drei kurze Fragen – dann steht dein Plan, passend zu deinem Gym.')}</p>
           <Button onClick={() => nav('/setup')}>{tr('Plan einrichten')}</Button>
@@ -227,6 +237,7 @@ export function HomePage() {
       )}
 
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
+      <AddGymModal open={addingGym} onClose={() => setAddingGym(false)} stay />
     </>
   );
 }

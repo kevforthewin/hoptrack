@@ -6,12 +6,12 @@ import { tr } from '../../i18n';
  */
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Check, MapPin, Search } from 'lucide-react';
+import { ArrowLeft, Check, MapPin, Plus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
-import { all, remove, setMeta } from '../../local/db';
+import { all, remove, save, setMeta } from '../../local/db';
 import { addMyGym, myGyms, searchGyms } from '../../local/queries';
 import { createPlanFromTemplate, setActivePlan } from '../../local/plans';
 import { planDayForGym, type DayPreviewItem } from '../../local/dayPlan';
@@ -147,6 +147,8 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
     await addMyGym(g.id);
     onPick(g);
   };
+  const name = q.trim().replace(/\s+/g, ' ');
+  const create = async () => pick(await save('gyms', { name }));
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Wo trainierst du?')}</h1>
@@ -155,6 +157,11 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
         <input className="input pl-11" placeholder={tr('Studio oder Stadtteil, z. B. „Iron“')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       </label>
+      {name.length >= 2 && !hits.some((g) => g.name.toLowerCase() === name.toLowerCase()) && (
+        <button type="button" onClick={create} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-slate-700 px-4 py-3 text-left font-semibold">
+          <Plus size={18} className="shrink-0" /> {tr('„{0}“ als neues Gym anlegen', [name])}
+        </button>
+      )}
       <ul className="mt-3 space-y-2">
         {(q.trim().length >= 2 ? hits : (mine ?? [])).map((g) => (
           <li key={g.id}>
@@ -168,7 +175,6 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
             </button>
           </li>
         ))}
-        {q.trim().length >= 2 && hits.length === 0 && <li className="px-1 text-sm text-slate-500">{tr('Nichts gefunden – du kannst dein Gym später im Tab „Plan“ anlegen.')}</li>}
       </ul>
       <button type="button" onClick={onSkip} className="mt-auto py-4 text-sm font-semibold text-slate-400">
         {tr('Überspringen – ohne Gym weiter')}
