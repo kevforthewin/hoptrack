@@ -400,6 +400,7 @@ export const en: Record<string, string> = {
   'Gerät vorab anlegen': 'Add machine in advance',
   'Gerät wechseln': 'Change machine',
   'Gerät wählen': 'Choose machine',
+  'Gerät ändern': 'Change machine',
   Geräte: 'Machines',
   'Geräte entstehen beim Training.': 'Machines are added as you train.',
   'Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.':
@@ -1175,6 +1176,7 @@ export const en: Record<string, string> = {
     'nothing offensive or unlawful, no infringement of third-party rights (e.g. other people’s logos or photos).',
   'noch kein Eintrag': 'no entry yet',
   'nur zutreffende Angaben, keine Werbung,': 'accurate information only, no advertising,',
+  'oder {0} – je nach Gym': 'or {0} – depending on the gym',
   'ohne Gerät': 'no machine',
   'pro Woche · empfohlen {0}–{1}': 'per week · recommended {0}–{1}',
   'schon hier gemacht': 'already done here',

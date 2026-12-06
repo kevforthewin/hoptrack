@@ -178,13 +178,13 @@ export function ExerciseCard({
               ? tr('Neues Gerät – Startgewicht wählen')
               : tr('Erstes Mal – Startgewicht wählen');
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
-  // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht „Gerät hier“
+  // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
   const machineText = machine
     ? sameName
       ? linkedGym
         ? `wie in ${linkedGym}`
-        : tr('Gerät hier')
+        : tr('Gerät ändern')
       : machine.label
     : exercise.freeWeight
       ? tr('Freihantel')
