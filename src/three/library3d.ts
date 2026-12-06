@@ -677,12 +677,13 @@ CFG['barbell-curl'] = { ...CFG.curl };
 CFG['barbell-row'] = { ...CFG['t-bar-row'], handX: 0.25, grip: 'over' };
 CFG['db-rdl'] = { ...CFG.rdl, grip: 'neutral', handX: 0.2 };
 CFG['chin-up'] = { ...CFG.pullup, grip: 'under', fixedHandX: 0.22 };
-// eng: Hände schulterbreit, Ellenbogen am Körper
+// eng: Hände schulterbreit, Ellenbogen am Körper (~50° zum Rumpf), Stange unten an der unteren Brust
+// (~14 cm unter dem Schultergelenk, nicht tiefer als beim Bankdrücken), Unterarm dort fast senkrecht
 CFG['close-grip-bench'] = {
   ...CFG.bench,
   handX: 0.24,
   elbowOut: 0.2,
-  arms: { start: { elbow: [0.19, -0.15, 0.01], hand: [0.13, -0.1, 0.185] }, end: { elbow: [0.12, -0.03, 0.25], hand: [0.13, 0, 0.595] }, space: 'chest' },
+  arms: { start: { elbow: [0.15, -0.21, 0.02], hand: [0.13, -0.08, 0.185] }, end: { elbow: [0.12, -0.03, 0.25], hand: [0.13, 0, 0.595] }, space: 'chest' },
 };
 
 export interface Spec3D {
