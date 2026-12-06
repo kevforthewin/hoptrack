@@ -48,6 +48,7 @@ export const en: Record<string, string> = {
   'Alternativ per E-Mail an': 'Alternatively by email to',
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
   'An der Stange hängen, Schultern aktiv.': 'Hang from the bar, shoulders engaged.',
+  'Andere E-Mail': 'Different email',
   'Anderes Gerät hier': 'Another machine here',
   'Angaben gemäß § 5 DDG': 'Information pursuant to § 5 DDG',
   Angeheftet: 'Pinned',
@@ -146,13 +147,14 @@ export const en: Record<string, string> = {
   'Beleidigend oder unangemessen': 'Offensive or inappropriate',
   'Belt Squat': 'Belt squat',
   'Bestwert (km bzw. min)': 'Best (km or min)',
+  Bestätigen: 'Confirm',
   Besuche: 'Visits',
   'Bis Versagen': 'To failure',
   'Bis die Hände vor dem Bauch sind': 'Until your hands are in front of your stomach',
   'Bis die Oberschenkel etwa waagerecht sind, dann hochdrücken': 'Until your thighs are about horizontal, then press up',
   'Bis die Oberschenkel etwa waagerecht sind, dann kraftvoll hochdrücken': 'Until your thighs are about horizontal, then drive up powerfully',
   'Bist du sicher?': 'Are you sure?',
-  'Bitte bestätige zuerst deine E-Mail – tippe auf den Link in der Mail, dann hier anmelden.': 'Please confirm your email first – tap the link in the email, then sign in here.',
+  'Bitte bestätige zuerst deine E-Mail mit dem Code aus der Mail.': 'Please confirm your email first with the code from the email.',
   'Bitte bestätige zuerst die Einwilligung unten.': 'Please confirm the consent below first.',
   'Bitte bestätige: Ich willige ein, dass meine Trainings- und Körperdaten in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos.':
     'Please confirm: I consent to my workout and body data being stored in my account. You can withdraw at any time by deleting your account.',
@@ -189,9 +191,12 @@ export const en: Record<string, string> = {
   Chart: 'Chart',
   'Chart hinzufügen': 'Add chart',
   'Cloud nicht konfiguriert': 'Cloud not configured',
+  'Code erneut senden': 'Resend code',
   Crosstrainer: 'Cross trainer',
   Crunches: 'Crunches',
   'Crunches (Kabel)': 'Cable crunch',
+  'Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.':
+    'You’ll see gyms and machines others have already added – and your workouts are backed up.',
   'Danke! Dein Feedback ist angekommen.': 'Thanks! Your feedback has arrived.',
   'Danke! Dein Feedback ist unterwegs.': 'Thanks! Your feedback is on its way.',
   'Danke! Dein Feedback ist {0}.': 'Thanks! Your feedback {0}.',
@@ -230,6 +235,7 @@ export const en: Record<string, string> = {
   'Den Po vom Polster rollen lassen oder die Knie ganz durchstrecken.': 'Letting your bottom roll off the pad or fully locking your knees.',
   'Den Po vom Sitz heben oder unten abfedern.': 'Lifting your bottom off the seat or bouncing at the bottom.',
   'Den Rücken von der Lehne lösen und ins Hohlkreuz drücken.': 'Lifting your back off the backrest and arching.',
+  'Der Code stimmt nicht oder ist abgelaufen – lass dir einen neuen schicken.': 'The code is wrong or expired – request a new one.',
   'Der Klassiker': 'The classic',
   'Der Link ist abgelaufen oder ungültig – bitte fordere unter Profil einen neuen an.': 'The link has expired or is invalid – please request a new one under Profile.',
   'Der Link ist abgelaufen oder wurde schon benutzt. Fordere unter Profil → „Passwort vergessen?“ einfach einen neuen an.':
@@ -335,8 +341,6 @@ export const en: Record<string, string> = {
   'Falsche Angaben': 'Incorrect information',
   'Falsche, unangemessene oder rechtswidrige Angaben zu einem Gym oder Gerät kannst du direkt melden: auf der Gym-Seite unten über „Gym melden“ bzw. im Gerät über „Gerät melden“. Wir prüfen jede Meldung zeitnah und entfernen rechtswidrige Inhalte.':
     'You can report false, inappropriate or unlawful information about a gym or machine directly: at the bottom of the gym page via “Report gym” or in the machine via “Report machine”. We review every report promptly and remove unlawful content.',
-  'Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin (öffnet sich im Browser, das ist okay) und melde dich dann hier mit E-Mail und Passwort an.':
-    'Almost done: we’ve sent you an email. Tap the link in it (it opens in your browser, that’s fine) and then sign in here with your email and password.',
   'Feedback senden': 'Send feedback',
   'Feedback und Meldungen': 'Feedback and reports',
   'Feedback zu HopTrack': 'Feedback on HopTrack',
@@ -465,6 +469,7 @@ export const en: Record<string, string> = {
   'Gym hinzufügen': 'Add gym',
   'Gym nicht gefunden.': 'Gym not found.',
   'Gym wählen': 'Choose gym',
+  'Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.': 'You won’t see other people’s gyms. You can create an account later in your profile.',
   'Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben privat.':
     'Gyms are visible to all users (without your name) so others can reuse the machine list. Don’t enter a private address – your workouts stay private.',
   'Gyms und Geräte, die du anlegst, sind für alle angemeldeten Nutzer sichtbar, damit andere die Geräteliste übernehmen können – ohne Namen, E-Mail oder sonstigen Bezug zu dir. Trag dort keine persönlichen Daten ein (z. B. Privatadressen). Deine Trainings, Gewichte, Notizen und selbst angelegten Übungen sind nicht geteilt.':
@@ -513,6 +518,7 @@ export const en: Record<string, string> = {
   'Hüfte strecken': 'Hip extension',
   'Hüfte weit nach hinten schieben': 'Push your hips far back',
   'Ich fange gerade an': 'I’m just starting out',
+  'Ich habe schon ein Konto': 'I already have an account',
   'Im Supersatz mit „{0}“ (abwechselnd)': 'Superset with “{0}” (alternating)',
   'Im Training': 'During your workout',
   Import: 'Import',
@@ -574,8 +580,10 @@ export const en: Record<string, string> = {
   'Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.':
     'Accounts and sync aren’t set up yet. Your data is only on this device – export it regularly.',
   Konto: 'Account',
+  'Konto anlegen': 'Create an account',
   'Konto endgültig löschen? Alle Trainings, Pläne und Körperdaten werden auf dem Server und auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen – exportiere deine Daten vorher, wenn du sie behalten willst. Von dir angelegte Gyms und Geräte bleiben für andere erhalten, ohne Bezug zu dir.':
     'Permanently delete your account? All workouts, plans and body data will be deleted on the server and on this device. This cannot be undone – export your data first if you want to keep it. Gyms and machines you created remain available to others, without any link to you.',
+  'Konto erstellen': 'Create account',
   'Konto löschen': 'Delete account',
   'Konto und Synchronisierung': 'Account and sync',
   'Kontrolliert ablassen': 'Lower under control',
@@ -724,6 +732,7 @@ export const en: Record<string, string> = {
   'Neue Übung': 'New exercise',
   'Neue Übung anlegen': 'Create new exercise',
   'Neuer Bestwert': 'New personal best',
+  'Neuer Code ist unterwegs': 'New code is on its way',
   'Neuer Plan': 'New plan',
   'Neuer Trainingstag': 'New training day',
   'Neues Gerät – Startgewicht wählen': 'New machine – choose starting weight',
@@ -776,6 +785,7 @@ export const en: Record<string, string> = {
   'Offline – wird nachgeholt': 'Offline – will catch up later',
   'Ohne Konto bleiben alle Daten auf deinem Handy.': 'Without an account, all data stays on your phone.',
   'Ohne Konto bleiben deine Daten ausschließlich auf deinem Gerät.': 'Without an account, your data stays exclusively on your device.',
+  'Ohne Konto weiter': 'Continue without an account',
   Optionen: 'Options',
   'Orange: Zielmuskel · Braun: hilft mit{0}': 'Orange: target muscle · Brown: assisting{0}',
   'Orientierung (anderes Gerät, {0}): {1}': 'Reference (different machine, {0}): {1}',
@@ -965,6 +975,8 @@ export const en: Record<string, string> = {
   'Stange zum Bauchnabel ziehen': 'Pull the bar to your belly button',
   'Stange zur oberen Brust ziehen – Ellenbogen zeigen nach unten': 'Pull the bar to your upper chest – elbows point down',
   'Starkes Training': 'Strong workout',
+  'Steht in der Mail nur ein Link? Tippe darauf und melde dich danach hier mit E-Mail und Passwort an.':
+    'Only a link in the email? Tap it, then sign in here with email and password.',
   'Steigere Gewichte vorsichtig und achte auf saubere Technik. Lass dir Geräte im Zweifel vom Studiopersonal einstellen.':
     'Increase weights carefully and focus on clean technique. If in doubt, ask gym staff to set up machines for you.',
   'Step-ups': 'Step-ups',
@@ -1099,6 +1111,7 @@ export const en: Record<string, string> = {
   'Wippen statt kontrolliert zu bewegen.': 'Bouncing instead of moving under control.',
   'Wir dürfen Inhalte, die gegen diese Regeln verstoßen, entfernen oder korrigieren und Konten bei wiederholten Verstößen sperren. Du kannst dein Konto jederzeit selbst löschen.':
     'We may remove or correct content that violates these rules and suspend accounts for repeated violations. You can delete your account yourself at any time.',
+  'Wir haben dir eine E-Mail an {0} geschickt. Gib den Code daraus hier ein:': 'We sent an email to {0}. Enter the code from it here:',
   'Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.': 'Will be created as your own plan – you can freely adjust it afterwards.',
   'Wird übernommen …': 'Importing …',
   'Wo trainierst du heute?': 'Where are you training today?',

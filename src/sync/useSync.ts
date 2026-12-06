@@ -126,17 +126,37 @@ export async function verifyEmailCode(email: string, token: string) {
 /** Supabase-Fehlermeldungen verständlich machen */
 function authError(message: string) {
   if (/invalid login credentials/i.test(message)) return tr('E-Mail oder Passwort falsch.');
-  if (/email not confirmed/i.test(message)) return tr('Bitte bestätige zuerst deine E-Mail – tippe auf den Link in der Mail, dann hier anmelden.');
+  if (/email not confirmed/i.test(message)) return tr('Bitte bestätige zuerst deine E-Mail mit dem Code aus der Mail.');
+  if (/otp|token.*(expired|invalid)|expired|invalid.*token/i.test(message)) return tr('Der Code stimmt nicht oder ist abgelaufen – lass dir einen neuen schicken.');
   if (/already registered|already exists/i.test(message)) return tr('Für diese E-Mail gibt es schon ein Konto – bitte anmelden.');
   if (/password.*(6|characters)/i.test(message)) return tr('Das Passwort braucht mindestens 6 Zeichen.');
   if (/rate limit|too many/i.test(message)) return tr('Zu viele Versuche – bitte kurz warten.');
   return message;
 }
 
+/** Fehler „E-Mail noch nicht bestätigt“ – das Formular zeigt dann die Code-Eingabe */
+export class NotConfirmedError extends Error {}
+
 /** Anmelden mit E-Mail + Passwort (funktioniert auch in der installierten iPhone-App ohne Mail-Link) */
 export async function signInWithPassword(email: string, password: string) {
   if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw /email not confirmed/i.test(error.message) ? new NotConfirmedError(authError(error.message)) : new Error(authError(error.message));
+}
+
+/**
+ * Konto mit dem Code aus der Bestätigungsmail freischalten – bleibt in der App, anders als der Mail-Link,
+ * der sich auf dem iPhone in Safari statt in der installierten App öffnet.
+ */
+export async function verifySignupCode(email: string, code: string) {
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' });
+  if (error) throw new Error(authError(error.message));
+}
+
+export async function resendSignupCode(email: string) {
+  if (!supabase) throw new Error(tr('Cloud nicht konfiguriert'));
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: publicAppUrl() } });
   if (error) throw new Error(authError(error.message));
 }
 

@@ -3,8 +3,12 @@ import { tr } from '../../i18n';
  * Einrichtung in drei Fragen: Wo trainierst du? Wie oft? Was ist dein Ziel?
  * Daraus entsteht der passende Plan (Vorlage), aufgelöst auf die Geräte des Gyms – mit Vorschau,
  * „Passt so“ startet direkt, „Anpassen“ öffnet den Plan. Ohne Gym geht es genauso.
+ * Davor (mit Cloud, noch nicht angemeldet): Konto anlegen – nur dann sieht man Gyms und Geräte anderer.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { cloudEnabled } from '../../sync/supabase';
+import { runSync, useSyncStore } from '../../sync/useSync';
+import { AuthForm } from '../profile/AuthForm';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, MapPin, Plus, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +34,21 @@ export function templateFor(perWeek: number, goal: Goal): { id: string; freq: nu
 export function SetupPage() {
   const nav = useNavigate();
   const [step, setStep] = useState(0);
+  const { auth } = useSyncStore();
+  // Konto-Schritt nur, wenn beim Öffnen noch niemand angemeldet ist
+  const [hadAccountStep] = useState(cloudEnabled && !auth);
+  const [accountStep, setAccountStep] = useState(hadAccountStep);
+  const afterLogin = useRef(false);
+  useEffect(() => {
+    if (!auth || !accountStep || afterLogin.current) return;
+    afterLogin.current = true;
+    (async () => {
+      // bestehendes Konto mit Plan: Einrichtung ist überflüssig
+      await runSync();
+      if ((await all('plans')).length) nav('/', { replace: true });
+      else setAccountStep(false);
+    })();
+  }, [auth, accountStep, nav]);
   const [gym, setGym] = useState<Gym | null>(null);
   const [perWeek, setPerWeek] = useState(3);
   const [goal, setGoal] = useState<Goal>('build');
@@ -51,7 +70,8 @@ export function SetupPage() {
     setStep(3);
   };
 
-  const steps = 4;
+  const steps = 4 + (hadAccountStep ? 1 : 0);
+  const current = accountStep ? 0 : step + (hadAccountStep ? 1 : 0);
   return (
     <div className="flex min-h-[100dvh] flex-col pb-6 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <div className="mb-6 flex items-center gap-3">
@@ -60,7 +80,8 @@ export function SetupPage() {
           aria-label={tr('Zurück')}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900"
           onClick={async () => {
-            if (step === 0) return nav('/');
+            if (accountStep) return nav('/');
+            if (step === 0) return hadAccountStep && !auth ? setAccountStep(true) : nav('/');
             if (step === 3 && result) {
               // Zurück aus der Vorschau: erstellten Plan wieder entfernen
               await remove('plans', result.planId);
@@ -73,14 +94,26 @@ export function SetupPage() {
         </button>
         <div className="flex flex-1 gap-1.5">
           {Array.from({ length: steps }, (_, i) => (
-            <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-white' : 'bg-slate-800'}`} />
+            <span key={i} className={`h-1 flex-1 rounded-full ${i <= current ? 'bg-white' : 'bg-slate-800'}`} />
           ))}
         </div>
       </div>
 
-      {step === 0 && <GymStep selected={gym} onPick={(g) => (setGym(g), setStep(1))} onSkip={() => (setGym(null), setStep(1))} />}
+      {accountStep && (
+        <div className="flex flex-1 flex-col">
+          <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Konto anlegen')}</h1>
+          <p className="mb-5 mt-2 text-sm text-slate-400">{tr('Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.')}</p>
+          <AuthForm signupFirst />
+          <button type="button" onClick={() => setAccountStep(false)} className="mt-auto pt-6 text-center text-sm font-semibold text-slate-400">
+            {tr('Ohne Konto weiter')}
+            <span className="block text-xs font-normal text-slate-500">{tr('Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.')}</span>
+          </button>
+        </div>
+      )}
 
-      {step === 1 && (
+      {!accountStep && step === 0 && <GymStep selected={gym} onPick={(g) => (setGym(g), setStep(1))} onSkip={() => (setGym(null), setStep(1))} />}
+
+      {!accountStep && step === 1 && (
         <Choice
           title={tr('Wie oft willst du trainieren?')}
           hint={tr('Pro Woche. Lieber realistisch – du kannst es jederzeit ändern.')}
