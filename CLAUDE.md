@@ -1,0 +1,31 @@
+# HopTrack – Hinweise für Claude
+
+Gym-Tracker (PWA + Capacitor-Hülle) für Leute, die in mehreren Studios trainieren. Slogan: „Dein Gym-Tracker für mehr als ein Studio“.
+Live: https://kevforthewin.github.io/hoptrack/ · Repo: kevforthewin/hoptrack · Arbeitsbranch: claude/gym-progress-tracker-c5zgr2, fertige Arbeit darf nach main.
+
+## Zusammenarbeit
+- Antworten an den Nutzer auf Deutsch, ehrlich, kurz. App schlank halten.
+- Jede Änderung ein eigener, zurücknehmbarer Commit. Nach Push auf main deployt GitHub Pages automatisch.
+- Bewusst NICHT einbauen: KI-Coach/Chatbot, Pausen-Timer, Excel-Export, Druck-Gamification.
+- Keine privaten Daten des Nutzers in Code/Commits (Adresse, private E-Mail). Impressum-Daten erst eintragen, wenn der Nutzer c/o-Adresse + App-E-Mail liefert (`src/legal/operator.ts`).
+- Kein Code aus „Stacked“. Nie nach Supabase service_role/secret key fragen.
+
+## Prüfen
+```
+npx prettier --single-quote --print-width 180 --write <dateien>
+npx tsc -b && npx vitest run && npm run build
+```
+- i18n: Texte über `tr('Deutscher Text')`, Englisch in `src/i18n/en.ts`. Fehlende Schlüssel: `EXTRACT=1 npx vitest run src/i18n` → `scripts/i18n-missing.json` (nicht committen), ergänzen mit `node scripts/i18n-add.cjs <json>`.
+- Katalog: `src/catalog/catalog.ts`, danach `CATALOG_VERSION` in `src/local/db.ts` erhöhen, `npm run catalog:sql`, neue Migration in `supabase/migrations/` + an `supabase/setup_all.sql` anhängen. Der Nutzer führt das SQL im Supabase SQL Editor aus (geteilte Tabellen brauchen die Zeilen, sonst sind Geräte für andere unsichtbar).
+- Neue lokale Felder brauchen DB-Spalten (Sync mappt camelCase ↔ snake_case).
+- Übungen ohne 3D: `NO_ANIMATION_YET` in `src/domain/exerciseLibrary.ts`.
+
+## Native Apps
+- Capacitor 8.3.5, `npm run build:native`, App-ID vorläufig `de.hoptrack.app` (vor Apple-Registrierung mit Nutzer bestätigen).
+- CI `.github/workflows/native.yml`: iOS-Simulator-Build (macos-15-intel, arm64-Macs oft ausgelastet) + Android-Debug-APK.
+
+## Stand / offen (Dez. 2026)
+- Nutzer: GitHub Pro + Repo privat; c/o-Adresse + App-E-Mail; Apple-Developer-Konto; später Gewerbe; Supabase-AVV.
+- Danach: Impressum/Datenschutz, Signieren + TestFlight-Upload, Premium-Stufe (Ziel: Urban-Sports-Club-App-Katalog) – Konzept vorher abstimmen.
+- Ein Freund testet 3–4 Wochen (FitX Viersen). Feedback sammeln, fehlende Übungen ergänzen, keine großen Umbauten währenddessen.
+- Ideen später: 3D für Übungen in NO_ANIMATION_YET, Körperfigur-Varianten.
