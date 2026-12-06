@@ -668,7 +668,7 @@ function AddExerciseModal({
     );
   };
   return (
-    <Modal open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
+    <Modal tall open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
       <CleanupHint />
       <SearchField value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
       {t ? (

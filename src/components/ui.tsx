@@ -88,7 +88,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Modal({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title: string; children: ReactNode; tall?: boolean }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -102,7 +102,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[1.75rem]"
+        className={`max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] ${tall ? 'min-h-[85dvh]' : ''} bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[1.75rem]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

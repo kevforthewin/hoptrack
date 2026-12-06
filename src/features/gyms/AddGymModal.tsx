@@ -33,10 +33,23 @@ export function AddGymModal({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={tr('Gym hinzufügen')}>
+    <Modal tall open={open} onClose={onClose} title={tr('Gym hinzufügen')}>
       {!creating ? (
         <div className="space-y-3">
           <input className="input" placeholder={tr('Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          {q.trim() && (
+            // Anlegen direkt unter der Suche – am Listenende verdeckt es sonst die Tastatur
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-2xl bg-slate-800 px-4 py-3 text-left text-sm font-semibold"
+              onClick={() => {
+                setForm((f) => ({ ...f, name: q.trim() }));
+                setCreating(true);
+              }}
+            >
+              <span className="text-emerald-400">+</span> {tr('„{0}“ als neues Gym anlegen', [q.trim()])}
+            </button>
+          )}
           <ul className="divide-y divide-slate-800">
             {results?.map((g) => (
               <li key={g.id}>
