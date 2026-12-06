@@ -140,7 +140,14 @@ export function GymPage() {
               <Duplicates gymId={id} />
             </div>
           )}
-          <SearchField value={q} onChange={setQ} placeholder={tr('Gerät oder Übung suchen')} />
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchField value={q} onChange={setQ} placeholder={tr('Gerät oder Übung suchen')} />
+            </div>
+            <Button className="shrink-0" onClick={() => setAdding({})}>
+              <Plus size={18} /> {tr('Gerät')}
+            </Button>
+          </div>
         </>
       )}
 
