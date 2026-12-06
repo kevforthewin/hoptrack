@@ -12,7 +12,7 @@ import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
-import { QuickCreate } from '../../components/QuickCreate';
+import { CreateHint, QuickCreate } from '../../components/QuickCreate';
 import { TechnikHint } from '../technik/TechnikHint';
 import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -617,6 +617,7 @@ function AddExerciseModal({
   onAdd: (exerciseId: string, machineId?: string) => void;
 }) {
   const [q, setQ] = useState('');
+  const search = useRef<HTMLInputElement>(null);
   const t = q.trim().toLowerCase();
   const byEx = new Map<string, GymMachine[]>();
   for (const m of machines) if (!isCardioExercise(exercises.get(m.exerciseId) ?? {})) byEx.set(m.exerciseId, [...(byEx.get(m.exerciseId) ?? []), m]);
@@ -670,7 +671,8 @@ function AddExerciseModal({
   return (
     <Modal tall open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
       <CleanupHint />
-      <SearchField value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
+      <SearchField inputRef={search} value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
+      {q.trim().length < 3 && <CreateHint onClick={() => search.current?.focus()} />}
       {t ? (
         <ul className="divide-y divide-slate-800">{available.filter(matches).sort(compareExercises).map(row)}</ul>
       ) : (

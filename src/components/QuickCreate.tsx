@@ -79,3 +79,19 @@ export function QuickCreate({
     </div>
   );
 }
+
+/**
+ * Sichtbarer Hinweis, solange noch nichts gesucht wurde: dass man eine fehlende Übung selbst anlegen kann.
+ * Tippen setzt den Cursor ins Suchfeld; der Rest läuft über QuickCreate.
+ */
+export function CreateHint({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-slate-700 px-3 py-2.5 text-left">
+      <Plus size={18} className="shrink-0 text-slate-300" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{tr('Neue Übung anlegen')}</span>
+        <span className="block text-xs text-slate-500">{tr('Nicht dabei? Namen oben eintippen – HopTrack legt sie an.')}</span>
+      </span>
+    </button>
+  );
+}
