@@ -57,8 +57,6 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   const [menuFor, setMenuFor] = useState<SetEntry | null>(null);
   /** Im Editor geöffneter Satz; null = automatisch der nächste offene */
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
-  /** Erstes Mal an dieser Übung: Rückmeldung nach dem ersten Satz, passt das Gewicht für die nächsten an */
-  const [feel, setFeel] = useState<'light' | 'ok' | 'heavy' | null>(null);
   const rows = Math.max(target.length, sets.length) + extraRows;
   const useEditor = !endurance && !disabled;
   const focused = !useEditor ? -1 : (focusIdx ?? (sets.length < rows ? sets.length : -1));
@@ -80,17 +78,6 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   const work = sets.filter((s) => !s.isWarmup);
   const lastLogged = work.at(-1);
   const firstTime = !previous.length && !endurance && !(type === 'bodyweight' && !lastLogged?.weightKg);
-  const askFeel = firstTime && useEditor && work.length === 1 && feel === null && !!lastLogged?.weightKg;
-  // nach „zu leicht/zu schwer“ zwei Gewichtsstufen hoch bzw. runter
-  const twice = (f: (w: number) => number, w: number) => f(f(w));
-  const carryWeight =
-    lastLogged?.weightKg === undefined
-      ? undefined
-      : feel === 'light'
-        ? twice((w) => stepUp(w, step(w), steps), lastLogged.weightKg)
-        : feel === 'heavy'
-          ? twice((w) => stepDown(w, step(Math.max(0, w - step(w))), steps), lastLogged.weightKg)
-          : lastLogged.weightKg;
   // Nummer nur für normale Sätze und Sätze bis zum Versagen (wie in Hevy/Strong)
   const numbered = work.filter((s) => s.setType !== 'drop');
 
@@ -111,7 +98,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
           const carry = i >= sets.length && i > 0;
           const hint: WorkSet = {
             ...t,
-            weightKg: carry && carryWeight !== undefined ? carryWeight : t.weightKg,
+            weightKg: carry && lastLogged?.weightKg !== undefined ? lastLogged.weightKg : t.weightKg,
             reps: carry && lastLogged?.reps ? lastLogged.reps : t.reps,
           };
           const n = logged?.isWarmup
@@ -136,9 +123,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
               });
           };
           if (i === focused)
-            return askFeel ? (
-              <FeelCheck key="feel" onPick={setFeel} />
-            ) : (
+            return (
               <SetEditor
                 // neues Ziel (z. B. nach „Gleiches Gerät“) → Editor mit den neuen Startwerten
                 key={`e${logged?.id ?? `${i}:${hint.weightKg ?? ''}:${hint.reps ?? ''}`}`}
@@ -447,7 +432,7 @@ function SetEditor({
         </button>
         <span className="tabular-nums">{tr('Vorher {0}', [prev])}</span>
       </div>
-      {firstHint && <p className="mb-1 text-sm text-slate-300">{tr('Erstes Mal: Tippe aufs Gewicht und fang lieber leicht an. Nach dem Satz fragen wir, wie es war.')}</p>}
+      {firstHint && <p className="mb-1 text-sm text-slate-300">{tr('Tippe aufs Gewicht, um es einzugeben.')}</p>}
       <BigStepper
         label={bw ? tr('Zusatzgewicht') : tr('Gewicht')}
         unit="kg"
@@ -540,29 +525,6 @@ function BigStepper({
         <Plus size={24} strokeWidth={2.5} />
         {stepLabel && <span className="text-[10px] leading-none text-slate-400">{stepLabel}</span>}
       </button>
-    </div>
-  );
-}
-
-/** Nach dem ersten Satz an einer neuen Übung: Wie war das Gewicht? */
-function FeelCheck({ onPick }: { onPick: (f: 'light' | 'ok' | 'heavy') => void }) {
-  const opts = [
-    { id: 'light', label: tr('Zu leicht'), sub: tr('mehr Gewicht') },
-    { id: 'ok', label: tr('Passt'), sub: tr('so lassen') },
-    { id: 'heavy', label: tr('Zu schwer'), sub: tr('weniger Gewicht') },
-  ] as const;
-  return (
-    <div className="rounded-2xl bg-slate-800/60 p-3 ring-1 ring-white/10">
-      <p className="font-semibold">{tr('Wie war das Gewicht?')}</p>
-      <p className="mb-2 text-xs text-slate-400">{tr('Passt, wenn die letzten zwei, drei Wiederholungen schwer, aber sauber gehen.')}</p>
-      <div className="grid grid-cols-3 gap-2">
-        {opts.map((o) => (
-          <button key={o.id} type="button" className="flex flex-col items-center rounded-2xl bg-slate-700 py-2.5 active:bg-slate-500" onClick={() => onPick(o.id)}>
-            <span className="font-semibold">{o.label}</span>
-            <span className="text-[11px] text-slate-400">{o.sub}</span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
