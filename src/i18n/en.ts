@@ -1172,6 +1172,7 @@ export const en: Record<string, string> = {
   'Zu weit öffnen und die Leiste überdehnen.': 'Opening too far and overstretching your groin.',
   'Zuerst mit den Armen ziehen oder den Rücken rund machen.': 'Pulling with your arms first or rounding your back.',
   'Zuerst mit den Beinen abdrücken': 'Push off with your legs first',
+  Zuklappen: 'Collapse',
   'Zuletzt synchronisiert {0}': 'Last synced {0}',
   'Zuletzt trainiert': 'Recently trained',
   'Zum Plan hinzufügen': 'Add to plan',
