@@ -20,11 +20,12 @@ describe('Wochenvolumen eines Plans', () => {
     // Schultern: Brustpresse 3×0,5 + Butterfly 3×0,5 = 3 pro Tag → 6/Woche
     expect(get('Schultern').sets).toBe(6);
     expect(get('Rücken').sets).toBe(6);
-    expect(get('Rücken').status).toBe('low');
+    expect(get('Rücken').status).toBe('ok');
+    expect(get('Hintere Schulter').minor).toBe(true);
     expect(get('Hintere Schulter').sets).toBe(3);
     expect(get('Waden').sets).toBe(0);
     expect(get('Waden').minor).toBe(true);
-    expect(get('Waden').min).toBe(4);
+    expect(get('Waden').min).toBe(2);
   });
 
   it('Synonyme werden zusammengeführt, Cardio ignoriert', () => {

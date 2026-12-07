@@ -38,7 +38,8 @@ export const en: Record<string, string> = {
   'Alle Daten exportieren (JSON)': 'Export all data (JSON)',
   'Alle Einträge ({0})': 'All entries ({0})',
   'Alle Geräte': 'All machines',
-  'Alle Pläne funktionieren – entscheidend ist, wie viele Tage du realistisch schaffst.': 'Every plan works – what matters is how many days you can realistically make it.',
+  'Alle Pläne funktionieren – entscheidend ist, wie viele Tage du realistisch schaffst. Du kannst später jederzeit wechseln oder einzelne Übungen tauschen.':
+    'Every plan works – what matters is how many days you can realistically make it. You can switch plans or swap single exercises at any time.',
   'Alle Verbindungen sind verschlüsselt (TLS). Zugriffsregeln in der Datenbank stellen sicher, dass nur du deine privaten Daten lesen und ändern kannst.':
     'All connections are encrypted (TLS). Access rules in the database ensure that only you can read and change your private data.',
   'Alle Übungen': 'All exercises',
@@ -64,8 +65,8 @@ export const en: Record<string, string> = {
   'Ansicht {0}': '{0} view',
   'Antippen für Details. Im Gym wählt HopTrack automatisch die passende Übung – je nachdem, welche Geräte dort stehen.':
     'Tap for details. At the gym HopTrack picks the right exercise automatically – depending on the machines there.',
-  'Arbeitssätze pro Woche. Empfohlen: {0}–{1}, kleine Muskeln (Bauch, Waden …) {2}–{3}. Mittrainierte Muskeln zählen halb.':
-    'Working sets per week. Recommended: {0}–{1}, small muscles (abs, calves …) {2}–{3}. Assisting muscles count half.',
+  'Arbeitssätze pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.':
+    'Working sets per week. Good from {0}, small muscles (abs, calves …) from {1}. For more muscle growth: {2}–{3}. Assisting muscles count half.',
   'Arm seitlich bis auf Schulterhöhe heben': 'Raise your arm to the side up to shoulder height',
   Arme: 'Arms',
   'Arme drücken und ziehen gegengleich mit': 'Arms push and pull in opposition',
@@ -768,6 +769,8 @@ export const en: Record<string, string> = {
   'Nicht trainiert:': 'Not trained:',
   'Nicht zusammenführen': 'Don’t merge',
   'Nichts gefunden.': 'Nothing found.',
+  'Nichts ist festgelegt: Übungen tauschen, hinzufügen oder entfernen geht jederzeit – im Plan-Tab oder direkt im Training.':
+    'Nothing is set in stone: swap, add or remove exercises at any time – in the Plan tab or right during your workout.',
   'Noch 1 Satz offen. Training trotzdem beenden?': '1 set still open. End workout anyway?',
   'Noch kein Plan?': 'No plan yet?',
   'Noch kein Satz gespeichert. Training beenden? Es wird nicht gezählt.': 'No set saved yet. End workout? It won’t be counted.',
@@ -968,7 +971,8 @@ export const en: Record<string, string> = {
   'Senkrecht nach oben drücken': 'Press straight up',
   'Senkrecht nach unten, bis das hintere Knie knapp über dem Boden ist': 'Lower straight down until your back knee is just above the floor',
   'Senkrecht über die Schultern nach oben drücken': 'Press straight up over your shoulders',
-  'Setzt dein Wochenziel auf {0}×. Danach kannst du alles anpassen.': 'Sets your weekly goal to {0}×. You can adjust everything afterwards.',
+  'Setzt dein Wochenziel auf {0}×. Danach kannst du jede Übung tauschen, hinzufügen oder entfernen.':
+    'Sets your weekly goal to {0}×. Afterwards you can swap, add or remove any exercise.',
   Shrugs: 'Shrugs',
   'Shrugs (Maschine)': 'Shrugs (machine)',
   'Sich an den Haltegriffen festhalten – dann trägt das Gerät einen Teil deines Gewichts.': 'Holding on to the handrails – then the machine carries part of your weight.',
@@ -1273,6 +1277,7 @@ export const en: Record<string, string> = {
   '{0} melden': 'Report {0}',
   '{0} nach Muskel und Bewegung sortieren': 'Sort {0} by muscle and movement',
   '{0} starten': 'Start {0}',
+  '{0} tauschen': 'Swap {0}',
   '{0} vom Server abgelehnt': '{0} rejected by the server',
   '{0} waren schon da.': '{0} were already there.',
   '{0} weitere Übung anzeigen': 'Show {0} more exercise',
@@ -1336,6 +1341,7 @@ export const en: Record<string, string> = {
   'Übung oder Muskel suchen': 'Search exercise or muscle',
   'Übung suchen': 'Search exercise',
   'Übung suchen, z. B. „Latzug“': 'Search exercise, e.g. “Lat pulldown”',
+  'Übung tauschen': 'Swap exercise',
   Übungen: 'exercises',
   'Übungen anpassen': 'Adjust exercises',
   'Übungen antippen zum Auswählen': 'Tap exercises to select',

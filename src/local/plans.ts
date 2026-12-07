@@ -8,7 +8,8 @@ import { isDeloadWeek, nextDeloadWeek, type DeloadOverride } from '../domain/del
 import { weekStart } from '../domain/insights';
 import type { SharedPlan } from '../domain/planShare';
 
-export async function createPlanFromTemplate(templateId: string, frequency?: number) {
+/** @param easy Einsteiger/„fit bleiben“: Grundübungen mit 8–12 Wdh. */
+export async function createPlanFromTemplate(templateId: string, frequency?: number, easy = false) {
   const t = TEMPLATES.find((x) => x.id === templateId);
   if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
@@ -19,7 +20,7 @@ export async function createPlanFromTemplate(templateId: string, frequency?: num
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
     for (const [k, slotId] of d.slots.entries()) {
       const slot = slotById(slotId)!;
-      await save('planDayExercises', { planDayId: day.id, exerciseId: slot.alternatives[0], slotId, order: k, ...repsFor(slot) });
+      await save('planDayExercises', { planDayId: day.id, exerciseId: slot.alternatives[0], slotId, order: k, ...repsFor(slot, easy) });
     }
   }
   await setMeta('weeklyGoal', freq);

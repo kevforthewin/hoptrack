@@ -47,7 +47,9 @@ export function PlanGuideModal({ open, onClose, currentId, onPick }: { open: boo
   const list = [...TEMPLATES].sort((a, b) => Number(!!b.guide.beginner) - Number(!!a.guide.beginner));
   return (
     <Modal open={open} onClose={onClose} title={tr('Welcher Plan passt zu mir?')}>
-      <p className="mb-3 text-sm text-slate-400">{tr('Alle Pläne funktionieren – entscheidend ist, wie viele Tage du realistisch schaffst.')}</p>
+      <p className="mb-3 text-sm text-slate-400">
+        {tr('Alle Pläne funktionieren – entscheidend ist, wie viele Tage du realistisch schaffst. Du kannst später jederzeit wechseln oder einzelne Übungen tauschen.')}
+      </p>
       <div className="space-y-2">
         {list.map((t) => (
           <div key={t.id} className={`rounded-2xl p-3 ${t.id === currentId ? 'bg-slate-800 ring-1 ring-white/30' : 'bg-slate-800/60'}`}>

@@ -89,7 +89,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                   <Button className="w-full" onClick={() => take(t.id)}>
                     {tr('Übernehmen')}
                   </Button>
-                  <p className="text-[11px] text-slate-500">{tr('Setzt dein Wochenziel auf {0}×. Danach kannst du alles anpassen.', [f])}</p>
+                  <p className="text-[11px] text-slate-500">{tr('Setzt dein Wochenziel auf {0}×. Danach kannst du jede Übung tauschen, hinzufügen oder entfernen.', [f])}</p>
                 </div>
               )}
             </div>

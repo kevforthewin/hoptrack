@@ -40,7 +40,9 @@ export const SLOTS: Slot[] = [
 ];
 
 export const slotById = (id?: string) => SLOTS.find((s) => s.id === id);
-export const repsFor = (slot: Slot) => (slot.compound ? { sets: 3, repMin: 6, repMax: 10 } : { sets: 3, repMin: 10, repMax: 15 });
+/** Wdh.-Bereich je Platz; Einsteiger und „fit bleiben“: Grundübungen 8–12 statt 6–10 (etwas leichter, gut für die Technik) */
+export const repsFor = (slot: Slot, easy = false) =>
+  slot.compound ? { sets: 3, repMin: easy ? 8 : 6, repMax: easy ? 12 : 10 } : { sets: 3, repMin: 10, repMax: 15 };
 
 export interface Template {
   id: string;
@@ -100,7 +102,7 @@ export const TEMPLATES: Template[] = [
     },
     days: [
       { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'abs'] },
-      { name: tr('Ganzkörper B'), slots: ['hinge', 'vertical-push', 'horizontal-pull', 'leg-extension', 'biceps', 'triceps'] },
+      { name: tr('Ganzkörper B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps'] },
     ],
   },
   {

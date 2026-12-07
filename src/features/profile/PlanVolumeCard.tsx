@@ -15,7 +15,7 @@ import { Card } from '../../components/ui';
 import { getMeta, save } from '../../local/db';
 import { matchCatalog } from '../../import/legacyBackup';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { canonMuscle, MINOR_RANGE, planVolume, VOLUME_RANGE, type MuscleVolume } from '../../domain/planVolume';
+import { BUILD_RANGE, canonMuscle, MINOR_RANGE, planVolume, VOLUME_RANGE, type MuscleVolume } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
 
@@ -110,11 +110,11 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
       {list && (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            {tr('Arbeitssätze pro Woche. Empfohlen: {0}–{1}, kleine Muskeln (Bauch, Waden …) {2}–{3}. Mittrainierte Muskeln zählen halb.', [
+            {tr('Arbeitssätze pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.', [
               VOLUME_RANGE.min,
-              VOLUME_RANGE.max,
               MINOR_RANGE.min,
-              MINOR_RANGE.max,
+              BUILD_RANGE.min,
+              BUILD_RANGE.max,
             ])}
           </p>
           <ul className="mt-2 space-y-1.5">

@@ -6,7 +6,7 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, Link2, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowLeftRight, ArrowUp, Check, ChevronDown, Link2, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -262,6 +262,7 @@ function PdeRow({
   skippedIn: { id: string; name: string }[];
 }) {
   const [edit, setEdit] = useState(false);
+  const [swapping, setSwapping] = useState(false);
   const [v, setV] = useState({
     sets: pde.sets,
     repMin: pde.repMin,
@@ -315,10 +316,17 @@ function PdeRow({
             <ArrowUp size={16} />
           </button>
         )}
+        {/* links/rechts-Paare tauscht man nicht als Ganzes – dort entfernen und neu hinzufügen */}
+        {!partner && (
+          <button type="button" aria-label={tr('Übung tauschen')} className="px-2 text-slate-500" onClick={() => setSwapping(true)}>
+            <ArrowLeftRight size={16} />
+          </button>
+        )}
         <button type="button" aria-label={tr('Entfernen')} className="px-2 text-slate-500" onClick={() => both.forEach((x) => remove('planDayExercises', x.id))}>
           <X size={16} />
         </button>
       </div>
+      {swapping && <SwapPdeModal pde={pde} name={name} onClose={() => setSwapping(false)} />}
       {edit && (
         <div className="mt-2 flex items-end gap-2">
           {(['sets', 'repMin', 'repMax'] as const).map((k) => (
@@ -357,6 +365,28 @@ function PdeRow({
  * Filter nach Muskel, Bilder aus der 3D-Technik, Sätze/Wiederholungen setzt die App passend (Grund- oder Isolationsübung).
  * „Bewegungen“ (passen sich dem Gym an) gibt es weiter, aber eingeklappt für Fortgeschrittene.
  */
+/** Übung im Plan gegen eine andere tauschen – Sätze, Wdh. und Platz in der Reihenfolge bleiben */
+function SwapPdeModal({ pde, name, onClose }: { pde: PlanDayExercise; name: string; onClose: () => void }) {
+  const exercises = useLiveQuery(() => all('exercises'), []);
+  const current = exercises?.find((e) => e.id === pde.exerciseId);
+  return (
+    <Modal open onClose={onClose} title={tr('{0} tauschen', [trName(name)])}>
+      <ExerciseBrowser
+        exercises={(exercises ?? []).filter((e) => !isCardioExercise(e) && e.id !== pde.exerciseId)}
+        prefer={current?.split}
+        multi={false}
+        isOn={() => false}
+        onToggle={async (id) => {
+          // feste Übung statt Bewegungsplatz: du hast bewusst gewählt
+          await patch('planDayExercises', pde.id, { exerciseId: id, slotId: undefined });
+          onClose();
+        }}
+        create
+      />
+    </Modal>
+  );
+}
+
 function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [slotsOpen, setSlotsOpen] = useState(false);

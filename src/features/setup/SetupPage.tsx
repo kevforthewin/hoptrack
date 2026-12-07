@@ -12,7 +12,7 @@ import { AuthForm } from '../profile/AuthForm';
 import { PlanGuideModal } from '../profile/PlanGuide';
 import { TEMPLATES } from '../../domain/slots';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Check, MapPin, Plus, Search } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Check, MapPin, Plus, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { TechnikTile } from '../../components/Technik';
@@ -61,12 +61,12 @@ export function SetupPage() {
 
   const build = async (g: Goal) => {
     const t = templateFor(perWeek, g);
-    await buildFrom(t.id, t.freq);
+    await buildFrom(t.id, t.freq, g);
   };
   /** Plan aus einer Vorlage anlegen; beim Wechsel in der Erklärkarte ersetzt er den eben angelegten */
-  const buildFrom = async (templateId: string, freq: number) => {
+  const buildFrom = async (templateId: string, freq: number, g: Goal = goal) => {
     if (result) await remove('plans', result.planId);
-    const plan = await createPlanFromTemplate(templateId, freq);
+    const plan = await createPlanFromTemplate(templateId, freq, g === 'start' || g === 'fit');
     await setActivePlan(plan.id);
     await setMeta('weeklyGoal', freq);
     if (gym) await setMeta('lastStart', { gymId: gym.id, dayId: '' });
@@ -161,6 +161,11 @@ export function SetupPage() {
           <button type="button" className="mt-1 self-start text-sm font-semibold text-sky-300" onClick={() => setGuide(true)}>
             {tr('Warum dieser Plan? Pläne vergleichen')}
           </button>
+          {/* nimmt die Angst, sich festzulegen */}
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm text-slate-300">
+            <ArrowLeftRight size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden />
+            <span>{tr('Nichts ist festgelegt: Übungen tauschen, hinzufügen oder entfernen geht jederzeit – im Plan-Tab oder direkt im Training.')}</span>
+          </p>
           <PlanGuideModal
             open={guide}
             onClose={() => setGuide(false)}

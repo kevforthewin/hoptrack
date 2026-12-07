@@ -1,14 +1,17 @@
 /**
  * Wochenvolumen eines Plans je Muskel: Arbeitssätze pro Woche.
- * Hauptmuskel zählt voll, Nebenmuskeln halb. Empfehlung: 10–20 Sätze pro Muskel und Woche,
- * kleine Muskeln (Bauch, Waden, Nacken …) 4–16.
+ * Hauptmuskel zählt voll, Nebenmuskeln halb. „Gut“ ab 6 Sätzen pro Muskel und Woche – damit kommen gerade Einsteiger gut voran;
+ * für mehr Muskelaufbau 10–20 (nur als Hinweis). Kleine Muskeln (Bauch, Waden, Nacken …) ab 2.
  */
 import { secondaryOf } from './muscles';
 
-export const VOLUME_RANGE = { min: 10, max: 20 };
+export const VOLUME_RANGE = { min: 6, max: 20 };
+/** Hinweis „für mehr Muskelaufbau“ – keine Bewertung */
+export const BUILD_RANGE = { min: 10, max: 20 };
 /** Kleine Muskeln, die durch Grundübungen viel mitbekommen: niedrigerer Bereich, kein Hinweis wenn 0 */
-export const MINOR_RANGE = { min: 4, max: 16 };
-const MINOR = new Set(['Bauch', 'Waden', 'Nacken', 'Unterer Rücken', 'Adduktoren', 'Abduktoren']);
+export const MINOR_RANGE = { min: 2, max: 16 };
+// Hintere Schulter und Gesäß arbeiten bei Rudern, Beinpresse und Kreuzheben kräftig mit, zählen dort aber nur halb
+const MINOR = new Set(['Bauch', 'Waden', 'Nacken', 'Unterer Rücken', 'Adduktoren', 'Abduktoren', 'Hintere Schulter', 'Gesäß']);
 export const rangeOf = (muscle: string) => (MINOR.has(muscle) ? MINOR_RANGE : VOLUME_RANGE);
 export const isMinor = (muscle: string) => MINOR.has(muscle);
 
