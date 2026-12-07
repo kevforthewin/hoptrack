@@ -1,3 +1,4 @@
+import { slotById } from '../../domain/slots';
 import { tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -68,7 +69,8 @@ export function SummaryPage() {
     if (day) {
       const pdes = (await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive);
       planCount = pdes.length;
-      const inPlan = new Set(pdes.map((p) => p.exerciseId));
+      // im Plan = feste Übung, jede Alternative eines Bewegungsplatzes und was im Training für einen Platz gewählt/getauscht wurde
+      const inPlan = new Set([...pdes.flatMap((p) => [p.exerciseId, ...(slotById(p.slotId)?.alternatives ?? [])]), ...Object.values(session.exerciseFor ?? {})]);
       const work = sets.filter(counted).filter((x) => !x.isWarmup && !inPlan.has(x.exerciseId));
       for (const exId of new Set(work.map((x) => x.exerciseId))) {
         const ex = await db.exercises.get(exId);
