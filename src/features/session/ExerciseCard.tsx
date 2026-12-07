@@ -7,23 +7,7 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  Check,
-  Rotate3d,
-  ChevronDown,
-  ChevronUp,
-  Info,
-  LineChart,
-  MoreHorizontal,
-  Sparkles,
-  StickyNote,
-  TrendingDown,
-  TrendingUp,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, Rotate3d, ChevronDown, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -234,7 +218,7 @@ export function ExerciseCard({
               </h3>
               {!pair && showMachineLine && machineButton}
             </div>
-            {/* rechts nur zwei Ziele mit Abstand: Optionen und Zuklappen (gleiche Stelle wie der Pfeil im zugeklappten Zustand) */}
+            {/* rechts nur die Optionen; Zuklappen über den Namen */}
             <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
               <button
                 type="button"
@@ -244,16 +228,6 @@ export function ExerciseCard({
               >
                 <MoreHorizontal size={20} strokeWidth={2} />
               </button>
-              {onCollapse && (
-                <button
-                  type="button"
-                  aria-label={tr('Zuklappen')}
-                  onClick={onCollapse}
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 active:bg-slate-800"
-                >
-                  <ChevronUp size={20} strokeWidth={2} />
-                </button>
-              )}
             </div>
           </div>
           {tip}
@@ -269,7 +243,6 @@ export function ExerciseCard({
             <HintIcon size={14} strokeWidth={2.2} /> {hint}
           </span>
           {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label={tr('Notiz vorhanden')} />}
-          <Info size={14} className="ml-auto shrink-0 text-slate-600" />
         </button>
       )}
       {target && details && (

@@ -6,7 +6,7 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { ArrowDown, ArrowDownUp, ArrowLeftRight, ArrowUp, Check, ChevronDown, Link2, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronRight, Link2, MoreHorizontal, Pencil, Plus, Share2 } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -53,6 +53,15 @@ export function PlanPage() {
     const ex = (p: PlanDayExercise) => exercises?.get(p.exerciseId) ?? { id: p.exerciseId, name: '' };
     const sorted = [...list].sort((a, b) => compareExercises(ex(a), ex(b)) || a.order - b.order);
     for (const [k, p] of sorted.entries()) if (p.order !== k) await patch('planDayExercises', p.id, { order: k });
+  };
+  /** Zeile (mit links/rechts-Partner) um eins verschieben und den Tag neu durchnummerieren */
+  const moveRow = async (rows: { p: PlanDayExercise; partner?: PlanDayExercise }[], r: number, dir: -1 | 1) => {
+    const j = r + dir;
+    if (j < 0 || j >= rows.length) return;
+    const next = [...rows];
+    [next[r], next[j]] = [next[j], next[r]];
+    const flat = next.flatMap((x) => (x.partner ? [x.p, x.partner] : [x.p]));
+    for (const [k, p] of flat.entries()) if (p.order !== k) await patch('planDayExercises', p.id, { order: k });
   };
   const moveDay = async (d: PlanDay, dir: -1 | 1) => {
     const list = days ?? [];
@@ -120,27 +129,20 @@ export function PlanPage() {
               partnerOf.set(q.id, { other: p, second: true });
             }
           }
+          const rows = list.filter((p) => !partnerOf.get(p.id)?.second).map((p) => ({ p, partner: partnerOf.get(p.id)?.other }));
           return (
             <Card key={d.id} id={`day-${d.id}`} className="scroll-mt-4">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-lg font-bold">{d.name}</h2>
-                <span className="flex">
-                  {list.length > 1 && (
-                    <IconButton label={tr('{0} nach Muskel und Bewegung sortieren', [d.name])} className="h-9 w-9 bg-transparent" onClick={() => sortDay(list)}>
-                      <ArrowDownUp size={17} />
-                    </IconButton>
-                  )}
-                  <IconButton label={tr('Tag {0} bearbeiten', [d.name])} className="h-9 w-9 bg-transparent" onClick={() => setDayDialog({ day: d })}>
-                    <MoreHorizontal size={18} />
-                  </IconButton>
-                </span>
+                <IconButton label={tr('Tag {0} bearbeiten', [d.name])} className="h-9 w-9 bg-transparent" onClick={() => setDayDialog({ day: d })}>
+                  <MoreHorizontal size={18} />
+                </IconButton>
               </div>
               <ul className="divide-y divide-slate-800">
-                {list.map((p, i) => {
-                  if (partnerOf.has(p.id) && partnerOf.get(p.id)!.second) return null;
-                  const partner = partnerOf.get(p.id)?.other;
+                {rows.map(({ p, partner }, r) => {
                   // Übungsname vorn; bei Bewegungsplätzen stehen die Alternativen fürs jeweilige Gym klein darunter
                   const nm = exercises?.get(p.exerciseId)?.name ?? slotById(p.slotId)?.label ?? '?';
+                  const prev = rows[r - 1]?.p;
                   return (
                     <PdeRow
                       key={p.id}
@@ -158,9 +160,11 @@ export function PlanPage() {
                             })()
                           : undefined
                       }
-                      prev={list[i - 1]}
-                      prevName={list[i - 1] ? (exercises?.get(list[i - 1].exerciseId)?.name ?? slotById(list[i - 1].slotId)?.label) : undefined}
-                      inSuperset={!!p.supersetWithPrev || !!list[i + 1]?.supersetWithPrev}
+                      prevName={prev ? (exercises?.get(prev.exerciseId)?.name ?? slotById(prev.slotId)?.label ?? '') : undefined}
+                      canUp={r > 0}
+                      canDown={r < rows.length - 1}
+                      onMove={(dir) => moveRow(rows, r, dir)}
+                      inSuperset={!!p.supersetWithPrev || !!rows[r + 1]?.p.supersetWithPrev}
                       muscle={exercises?.get(p.exerciseId)?.muscleGroup}
                       skippedIn={(p.skipGyms ?? []).filter((g) => gymName.has(g)).map((g) => ({ id: g, name: gymName.get(g)! }))}
                     />
@@ -214,6 +218,11 @@ export function PlanPage() {
             setDayDialog(null);
           }}
           onMove={(dir) => dayDialog.day && moveDay(dayDialog.day, dir)}
+          onSort={async () => {
+            if (!dayDialog.day) return;
+            await sortDay(pdes?.filter((p) => p.planDayId === dayDialog.day!.id) ?? []);
+            setDayDialog(null);
+          }}
           onDelete={async () => {
             if (!dayDialog.day || !(await askConfirm(tr('Tag „{0}“ löschen? Bisherige Trainings bleiben erhalten.', [dayDialog.day.name]), { ok: tr('Löschen') }))) return;
             await remove('planDays', dayDialog.day.id);
@@ -242,8 +251,10 @@ function PdeRow({
   partner,
   name,
   hint,
-  prev,
   prevName,
+  canUp,
+  canDown,
+  onMove,
   inSuperset,
   muscle,
   skippedIn,
@@ -253,23 +264,36 @@ function PdeRow({
   partner?: PlanDayExercise;
   name: string;
   hint?: string;
-  prev?: PlanDayExercise;
+  /** Übung darüber (für Supersatz) */
   prevName?: string;
+  canUp: boolean;
+  canDown: boolean;
+  onMove: (dir: -1 | 1) => void;
   /** Teil eines Supersatzes (mit der Übung darüber oder darunter) */
   inSuperset?: boolean;
   muscle?: string;
   /** Gyms, in denen die Übung nicht gezeigt wird („In X nicht mehr zeigen“ im Training) */
   skippedIn: { id: string; name: string }[];
 }) {
-  const [edit, setEdit] = useState(false);
+  const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
-  const [v, setV] = useState({
-    sets: pde.sets,
-    repMin: pde.repMin,
-    repMax: pde.repMax,
-  });
   const both = partner ? [pde, partner] : [pde];
+  const set = (v: Partial<PlanDayExercise>) => both.forEach((x) => patch('planDayExercises', x.id, v));
   const showIn = (gymId: string) => both.forEach((x) => patch('planDayExercises', x.id, { skipGyms: (x.skipGyms ?? []).filter((g) => g !== gymId) }));
+  const step = (label: string, value: string, dec: () => void, inc: () => void) => (
+    <div className="flex items-center justify-between py-1.5">
+      <span className="text-slate-300">{label}</span>
+      <span className="flex items-center gap-2">
+        <IconButton label={tr('{0} weniger', [label])} className="h-10 w-10" onClick={dec}>
+          –
+        </IconButton>
+        <span className="w-16 text-center text-lg font-bold tabular-nums">{value}</span>
+        <IconButton label={tr('{0} mehr', [label])} className="h-10 w-10" onClick={inc}>
+          +
+        </IconButton>
+      </span>
+    </div>
+  );
   return (
     <li className={`py-2 ${inSuperset ? 'border-l-2 border-amber-400 pl-2' : ''}`}>
       {pde.supersetWithPrev && (
@@ -279,79 +303,89 @@ function PdeRow({
       )}
       <div className="flex items-center gap-2">
         <TechnikTile exercise={{ id: pde.exerciseId, name, muscleGroup: muscle }} />
-        <div className="min-w-0 flex-1">
-          <button type="button" className="w-full text-left" onClick={() => setEdit((e) => !e)}>
+        <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen(true)} aria-label={tr('{0} bearbeiten', [trName(name)])}>
+          <span className="min-w-0 flex-1">
             <ExerciseName name={name} />
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-              <span className="chip gap-1 bg-slate-800 px-2 py-0.5 tabular-nums text-slate-300">
-                {pde.sets} × {pde.repMin}–{pde.repMax} <Pencil size={11} />
+            <span className="mt-0.5 block truncate text-xs text-slate-500">
+              <span className="tabular-nums text-slate-300">
+                {pde.sets} × {pde.repMin}–{pde.repMax}
               </span>
-              {hint && <span className="truncate">{hint}</span>}
+              {skippedIn.length > 0 && ` · ${tr('nicht in')} ${skippedIn.map((g) => g.name).join(', ')}`}
             </span>
-          </button>
-          {skippedIn.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className="mt-1 mr-1.5 inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400"
-              onClick={() => showIn(g.id)}
-              aria-label={tr('In {0} wieder zeigen', [g.name])}
-            >
-              {tr('nicht in')} {g.name} <X size={11} />
-            </button>
-          ))}
-        </div>
-        {prev && (
-          <button
-            type="button"
-            aria-label={tr('Nach oben')}
-            className="px-2 text-slate-500"
-            onClick={async () => {
-              await patch('planDayExercises', pde.id, { order: prev.order });
-              await patch('planDayExercises', prev.id, {
-                order: pde.order === prev.order ? pde.order + 1 : pde.order,
-              });
-            }}
-          >
-            <ArrowUp size={16} />
-          </button>
-        )}
-        <button type="button" aria-label={tr('Übung tauschen')} className="px-2 text-slate-500" onClick={() => setSwapping(true)}>
-          <ArrowLeftRight size={16} />
-        </button>
-        <button type="button" aria-label={tr('Entfernen')} className="px-2 text-slate-500" onClick={() => both.forEach((x) => remove('planDayExercises', x.id))}>
-          <X size={16} />
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-slate-500" />
         </button>
       </div>
-      {swapping && <SwapPdeModal pde={pde} partner={partner} name={name} onClose={() => setSwapping(false)} />}
-      {edit && (
-        <div className="mt-2 flex items-end gap-2">
-          {(['sets', 'repMin', 'repMax'] as const).map((k) => (
-            <label key={k} className="flex-1">
-              <span className="label text-xs">{k === 'sets' ? tr('Sätze') : k === 'repMin' ? tr('Wdh. min') : tr('Wdh. max')}</span>
-              <input className="input text-center" inputMode="numeric" value={v[k]} onChange={(e) => setV({ ...v, [k]: Number(e.target.value) || 0 })} />
-            </label>
-          ))}
-          <Button
-            onClick={async () => {
-              for (const x of both) await patch('planDayExercises', x.id, v);
-              setEdit(false);
-            }}
-          >
-            OK
-          </Button>
-        </div>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title={trName(name)}>
+          {hint && <p className="-mt-2 mb-3 text-sm text-slate-400">{hint}</p>}
+          <div className="rounded-2xl bg-slate-800/60 px-3 py-1">
+            {step(
+              tr('Sätze'),
+              String(pde.sets),
+              () => set({ sets: Math.max(1, pde.sets - 1) }),
+              () => set({ sets: Math.min(10, pde.sets + 1) }),
+            )}
+            {step(
+              tr('Wdh.'),
+              `${pde.repMin}–${pde.repMax}`,
+              () => set({ repMin: Math.max(1, pde.repMin - 1), repMax: Math.max(2, pde.repMax - 1) }),
+              () => set({ repMin: pde.repMin + 1, repMax: pde.repMax + 1 }),
+            )}
+          </div>
+          <div className="mt-3 space-y-2">
+            <Button variant="secondary" className="w-full" onClick={() => setSwapping(true)}>
+              <ArrowLeftRight size={16} /> {tr('Andere Übung wählen')}
+            </Button>
+            {(canUp || canDown) && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" disabled={!canUp} onClick={() => onMove(-1)}>
+                  <ArrowUp size={16} /> {tr('Nach oben')}
+                </Button>
+                <Button variant="secondary" disabled={!canDown} onClick={() => onMove(1)}>
+                  <ArrowDown size={16} /> {tr('Nach unten')}
+                </Button>
+              </div>
+            )}
+            {prevName !== undefined && (
+              <button
+                type="button"
+                className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm ${pde.supersetWithPrev ? 'bg-amber-400/15 text-amber-200' : 'bg-slate-800'}`}
+                onClick={() => set({ supersetWithPrev: !pde.supersetWithPrev || undefined })}
+              >
+                <Link2 size={16} />
+                <span className="flex-1">{tr('Im Supersatz mit „{0}“ (abwechselnd)', [trName(prevName)])}</span>
+                {pde.supersetWithPrev && <Check size={16} />}
+              </button>
+            )}
+            {skippedIn.map((g) => (
+              <Button key={g.id} variant="secondary" className="w-full" onClick={() => showIn(g.id)}>
+                {tr('In {0} wieder zeigen', [g.name])}
+              </Button>
+            ))}
+            <Button
+              variant="ghost"
+              className="w-full text-red-400"
+              onClick={() => {
+                both.forEach((x) => remove('planDayExercises', x.id));
+                setOpen(false);
+              }}
+            >
+              {tr('Aus dem Tag entfernen')}
+            </Button>
+          </div>
+        </Modal>
       )}
-      {edit && prev && (
-        <button
-          type="button"
-          className={`mt-2 flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm ${pde.supersetWithPrev ? 'bg-amber-400/15 text-amber-200' : 'bg-slate-800'}`}
-          onClick={() => both.forEach((x) => patch('planDayExercises', x.id, { supersetWithPrev: !pde.supersetWithPrev || undefined }))}
-        >
-          <Link2 size={16} />
-          <span className="flex-1">{tr('Im Supersatz mit „{0}“ (abwechselnd)', [prevName ? trName(prevName) : ''])}</span>
-          {pde.supersetWithPrev && <Check size={16} />}
-        </button>
+      {swapping && (
+        <SwapPdeModal
+          pde={pde}
+          partner={partner}
+          name={name}
+          onClose={() => {
+            setSwapping(false);
+            setOpen(false);
+          }}
+        />
       )}
     </li>
   );
@@ -477,6 +511,7 @@ function DayDialog({
   onClose,
   onSave,
   onMove,
+  onSort,
   onDelete,
 }: {
   day?: PlanDay;
@@ -485,6 +520,7 @@ function DayDialog({
   onClose: () => void;
   onSave: (name: string) => void;
   onMove: (dir: -1 | 1) => void;
+  onSort: () => void;
   onDelete: () => void;
 }) {
   const [name, setName] = useState(day?.name ?? '');
@@ -516,6 +552,9 @@ function DayDialog({
               <ArrowDown size={16} /> {tr('Nach unten')}
             </Button>
           </div>
+          <Button variant="secondary" className="w-full" onClick={onSort}>
+            <ArrowDownUp size={16} /> {tr('Übungen automatisch ordnen')}
+          </Button>
           <Button variant="ghost" className="w-full text-red-400" onClick={onDelete}>
             {tr('Tag löschen')}
           </Button>

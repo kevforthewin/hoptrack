@@ -6,9 +6,9 @@ import { tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, ClipboardList, Dumbbell, MapPin, Minus, Plus, Rotate3d } from 'lucide-react';
+import { Check, ChevronRight, Minus, Plus, Rotate3d } from 'lucide-react';
 import { thumbUrl } from '../../domain/technik';
-import { Button, Card, Modal, PageHeader, SectionHeader } from '../../components/ui';
+import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta, setMeta } from '../../local/db';
 import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
 import { myGyms } from '../../local/queries';
@@ -17,7 +17,6 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { canonMuscle } from '../../domain/planVolume';
 import { TemplatePicker } from '../profile/TemplatePicker';
 import { AddGymModal } from '../gyms/AddGymModal';
-import { AddMachineModal } from '../gyms/MachineForm';
 
 export function PlanHubPage() {
   const data = useLiveQuery(async () => {
@@ -68,7 +67,6 @@ export function PlanHubPage() {
     <>
       <PageHeader title={tr('Plan')} />
       <div className="space-y-4">
-        <QuickAdd hasPlan={plans.length > 0} onPlan={() => setPicker(true)} />
         <section>
           {plans.length > 0 && <SectionHeader title={tr('Aktiver Plan')} action={tr('Neuer Plan')} onAction={() => setPicker(true)} />}
           {!active ? (
@@ -86,7 +84,7 @@ export function PlanHubPage() {
             <Card>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="truncate text-xl font-bold">{active.name}</h2>
+                  <h2 className="text-xl font-bold leading-tight">{active.name}</h2>
                   <p className="text-sm text-slate-500">
                     {activeDays.length} {activeDays.length === 1 ? tr('Trainingstag') : tr('Trainingstage')}
                     {active.deloadEvery ? tr(' · Deload alle {0} Wochen', [active.deloadEvery]) : ''}
@@ -229,57 +227,6 @@ function GymsSection() {
         </ul>
       )}
       <AddGymModal open={adding} onClose={() => setAdding(false)} />
-    </section>
-  );
-}
-
-/** Oben im Plan-Tab: Gerät, Plan oder Gym mit einem Tipp anlegen, ohne erst das Gym zu öffnen. */
-function QuickAdd({ hasPlan, onPlan }: { hasPlan: boolean; onPlan: () => void }) {
-  // Gyms nach letztem Besuch, damit das aktuelle Studio oben steht
-  const gyms = useLiveQuery(async () => {
-    const [list, sessions] = await Promise.all([myGyms(), all('sessions')]);
-    const last = new Map<string, number>();
-    for (const s of sessions) if (s.gymId) last.set(s.gymId, Math.max(last.get(s.gymId) ?? 0, s.startedAt));
-    return list.sort((a, b) => (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0));
-  }, []);
-  const [choosing, setChoosing] = useState(false);
-  const [machineGym, setMachineGym] = useState<string | null>(null);
-  const [addingGym, setAddingGym] = useState(false);
-  const machine = () => {
-    if (!gyms?.length) return setAddingGym(true);
-    if (gyms.length === 1) return setMachineGym(gyms[0].id);
-    setChoosing(true);
-  };
-  // ganz am Anfang stehen dieselben Knöpfe schon groß darunter
-  if (!gyms || (!hasPlan && gyms.length === 0)) return null;
-  const tile = 'flex flex-col items-center gap-1 rounded-card bg-slate-900 py-3 text-sm font-semibold';
-  return (
-    <section>
-      <div className="grid grid-cols-3 gap-2">
-        <button type="button" className={tile} onClick={machine}>
-          <Dumbbell size={20} className="text-slate-300" aria-hidden /> {tr('+ Gerät')}
-        </button>
-        <button type="button" className={tile} onClick={onPlan}>
-          <ClipboardList size={20} className="text-slate-300" aria-hidden /> {tr('+ Plan')}
-        </button>
-        <button type="button" className={tile} onClick={() => setAddingGym(true)}>
-          <MapPin size={20} className="text-slate-300" aria-hidden /> {tr('+ Gym')}
-        </button>
-      </div>
-      <Modal open={choosing} onClose={() => setChoosing(false)} title={tr('In welchem Gym?')}>
-        <ul className="divide-y divide-slate-800 rounded-2xl bg-slate-800/50">
-          {gyms?.map((g) => (
-            <li key={g.id}>
-              <button type="button" className="flex w-full items-center gap-2 px-4 py-3 text-left" onClick={() => (setChoosing(false), setMachineGym(g.id))}>
-                <span className="min-w-0 flex-1 truncate font-medium">{g.name}</span>
-                <ChevronRight size={18} className="shrink-0 text-slate-600" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Modal>
-      {machineGym && <AddMachineModal gymId={machineGym} open onClose={() => setMachineGym(null)} />}
-      <AddGymModal open={addingGym} onClose={() => setAddingGym(false)} />
     </section>
   );
 }

@@ -172,10 +172,13 @@ export function HomePage() {
       ) : (
         <>
           <Card className="space-y-4">
-            <div>
-              <span className="label">{tr('Wo trainierst du heute?')}</span>
-              {gyms && <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />}
-            </div>
+            {/* nur ein Gym: nichts zu wählen (der Name steht in der Vorschau) */}
+            {gyms && gyms.length > 1 && (
+              <div>
+                <span className="label">{tr('Wo trainierst du heute?')}</span>
+                <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
+              </div>
+            )}
             <div>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="label">{tr('Was steht an?')}</span>

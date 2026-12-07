@@ -154,6 +154,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
               type={type}
               onNumber={logged ? () => setMenuFor(logged) : undefined}
               onOpen={useEditor && (logged || i === sets.length) ? () => setFocusIdx(i) : undefined}
+              later={!logged && i > sets.length}
               onSave={async (v) => {
                 await onSave(v);
                 setFocusIdx(null);
@@ -242,6 +243,7 @@ function Row({
   type,
   onNumber,
   onOpen,
+  later,
   onSave,
 }: {
   n: string;
@@ -253,6 +255,8 @@ function Row({
   onNumber?: () => void;
   /** Kompakte Anzeige; Antippen öffnet den großen Editor */
   onOpen?: () => void;
+  /** spätere Sätze: nur Vorschau, kein Haken */
+  later?: boolean;
   onSave: (v: Partial<SetEntry>) => Promise<void>;
 }) {
   const endurance = type === 'time_distance';
@@ -371,17 +375,21 @@ function Row({
             PR
           </span>
         )}
-        <button
-          type="button"
-          aria-label={doneRow ? tr('Satz {0} erledigt', [n]) : tr('Satz {0} speichern', [n])}
-          disabled={!doneRow && !v}
-          onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
-          className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-            doneRow ? 'bg-emerald-500 text-black' : 'bg-slate-800 text-slate-400 active:bg-emerald-500 active:text-black disabled:opacity-40'
-          }`}
-        >
-          <Check size={18} strokeWidth={3} />
-        </button>
+        {later ? (
+          <span className="block h-9 w-9" />
+        ) : (
+          <button
+            type="button"
+            aria-label={doneRow ? tr('Satz {0} erledigt', [n]) : tr('Satz {0} speichern', [n])}
+            disabled={!doneRow && !v}
+            onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
+            className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
+              doneRow ? 'bg-emerald-500 text-black' : 'bg-slate-800 text-slate-400 active:bg-emerald-500 active:text-black disabled:opacity-40'
+            }`}
+          >
+            <Check size={18} strokeWidth={3} />
+          </button>
+        )}
       </span>
     </div>
   );
