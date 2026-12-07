@@ -13,7 +13,6 @@ import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
 import { NewExerciseButton, QuickCreate } from '../../components/QuickCreate';
-import { TechnikHint } from '../technik/TechnikHint';
 import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -318,7 +317,6 @@ export function ActiveSessionPage() {
       key={`${u.key}${side ?? ''}`}
       pair={pair}
       side={side}
-      tip={pair !== 'second' && u.key === groups.find((g) => g[0].key === focusKey)?.[0].key ? <TechnikHint /> : undefined}
       hideNewHere={pair === 'second'}
       onCollapse={pair === 'second' ? undefined : () => setFocus({ key: '', wasDone: false })}
       decideAlso={

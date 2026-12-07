@@ -5,7 +5,6 @@ import { Rotate3d } from 'lucide-react';
 import { technikFor } from '../domain/technik';
 import { ExplainModal } from './ExplainModal';
 import { MuscleTile } from './MuscleIcon';
-import { setMeta } from '../local/db';
 
 type Ex = { id: string; name: string; muscleGroup?: string };
 
@@ -33,7 +32,6 @@ export function TechnikTile({ exercise, size = 'md', className = '' }: { exercis
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          void setMeta('technikHintSeen', true);
           t.open();
         }}
         aria-label={tr('Technik: {0}', [trName(exercise.name)])}

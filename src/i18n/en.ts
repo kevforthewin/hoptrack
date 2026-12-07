@@ -1040,7 +1040,6 @@ export const en: Record<string, string> = {
   'Tempo so wählen, dass du dich noch unterhalten kannst': 'Choose a pace at which you can still hold a conversation',
   'Text kopiert – füg ihn in eine Mail oder Nachricht ein.': 'Text copied – paste it into an email or message.',
   'Tipp schließen': 'Close tip',
-  'Tipp: Bild antippen – die Figur zeigt dir die Technik in 3D.': 'Tip: tap the image – the figure shows you the technique in 3D.',
   'Tippe auf +, um Übungen anzuheften.': 'Tap + to pin exercises.',
   'Tippe aufs Gewicht, um es einzugeben.': 'Tap the weight to enter it.',
   'Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':

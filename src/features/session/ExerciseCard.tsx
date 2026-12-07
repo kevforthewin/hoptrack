@@ -2,7 +2,7 @@ import { tr, trName } from '../../i18n';
 import { freeLabel } from '../../domain/labels';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -75,8 +75,6 @@ interface Props {
   side?: 'links' | 'rechts';
   /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
   decideAlso?: (same: boolean) => Promise<void>;
-  /** einmaliger Tipp unter dem Kopf (z. B. „Bild antippen = Technik in 3D“) */
-  tip?: ReactNode;
   /** Karte zuklappen (Kopf antippen oder Pfeil) */
   onCollapse?: () => void;
   hideNewHere?: boolean;
@@ -105,7 +103,6 @@ export function ExerciseCard({
   pair,
   decideAlso,
   hideNewHere,
-  tip,
   onCollapse,
   side,
 }: Props) {
@@ -256,7 +253,6 @@ export function ExerciseCard({
               )}
             </div>
           </div>
-          {tip}
 
           {sideRow}
         </>
