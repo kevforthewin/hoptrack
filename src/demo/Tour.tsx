@@ -103,7 +103,7 @@ function ModelVisual() {
 function StartVisual() {
   const steps = [
     { t: tr('Gym wählen'), d: tr('Viele Kölner Studios sind schon drin.') },
-    { t: tr('Vorlage nehmen'), d: tr('Upper/Lower, Push/Pull/Legs, Ganzkörper.') },
+    { t: tr('Vorlage nehmen'), d: tr('Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen/Beine.') },
     { t: tr('Einfach trainieren'), d: tr('Geräte entstehen beim Training.') },
   ];
   return (

@@ -80,8 +80,8 @@ describe('splitBalance', () => {
     expect(by.pull.sets).toBe(9);
     expect(by.legs).toMatchObject({ sets: 6, daysSince: 23 });
     expect(by.push.share + by.pull.share + by.legs.share).toBeCloseTo(1);
-    expect(balanceWarnings(st)).toEqual(['Legs: zuletzt vor 23 Tagen']);
-    expect(balanceWarnings(splitBalance(sessions.slice(0, 2), sets, NOW - 28 * 86400000, NOW))).toEqual(['Legs: nur 0 % der Sätze, noch nie trainiert']);
+    expect(balanceWarnings(st)).toEqual(['Beine: zuletzt vor 23 Tagen']);
+    expect(balanceWarnings(splitBalance(sessions.slice(0, 2), sets, NOW - 28 * 86400000, NOW))).toEqual(['Beine: nur 0 % der Sätze, noch nie trainiert']);
   });
 });
 

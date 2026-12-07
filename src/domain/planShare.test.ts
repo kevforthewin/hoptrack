@@ -10,7 +10,7 @@ describe('Pläne teilen', () => {
 
   it('Export → Link → Import ergibt denselben Plan (inkl. eigener Übung, Umlaute)', async () => {
     const plan = await createPlanFromTemplate('upper-lower');
-    const day = (await all('planDays')).find((d) => d.name === 'Upper A')!;
+    const day = (await all('planDays')).find((d) => d.name === 'Oberkörper A')!;
     const custom = await save('exercises', { name: 'Kabel-Außenrotation', type: 'weight_reps', muscleGroup: 'Hintere Schulter', split: 'pull' });
     await save('planDayExercises', { planDayId: day.id, exerciseId: custom.id, order: 99, sets: 2, repMin: 12, repMax: 15 });
     const link = encodePlan(await exportPlan(plan.id));
@@ -19,8 +19,8 @@ describe('Pläne teilen', () => {
 
     await resetDb();
     const p = decodePlan(link);
-    expect(p.name).toBe('Upper / Lower');
-    expect(p.days.map((d) => d.n)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
+    expect(p.name).toBe('Oberkörper / Unterkörper');
+    expect(p.days.map((d) => d.n)).toEqual(['Oberkörper A', 'Unterkörper A', 'Oberkörper B', 'Unterkörper B']);
     await importSharedPlan(p);
     const pdes = await all('planDayExercises');
     expect(pdes.filter((x) => x.slotId).length).toBe(26);

@@ -54,25 +54,25 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
-    name: tr('Upper / Lower'),
-    description: tr('Oberkörper und Unterkörper im Wechsel, je zwei Varianten.'),
+    name: tr('Oberkörper / Unterkörper'),
+    description: tr('Oberkörper und Beine im Wechsel, je zwei Varianten.'),
     frequencies: [4],
     days: [
-      { name: tr('Upper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
-      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
-      { name: tr('Upper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
-      { name: tr('Lower B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
+      { name: tr('Oberkörper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
+      { name: tr('Unterkörper A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
+      { name: tr('Oberkörper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
+      { name: tr('Unterkörper B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
     ],
   },
   {
     id: 'ppl',
-    name: tr('Push / Pull / Legs'),
-    description: tr('Drücken, Ziehen, Beine – einmal oder zweimal pro Woche durch.'),
+    name: tr('Drücken / Ziehen / Beine'),
+    description: tr('Drücken (Brust, Schultern, Trizeps), Ziehen (Rücken, Bizeps), Beine.'),
     frequencies: [3, 6],
     days: [
-      { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
-      { name: 'Pull', slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'] },
-      { name: 'Legs', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
+      { name: tr('Drücken'), slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
+      { name: tr('Ziehen'), slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'] },
+      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
     ],
   },
   {
@@ -87,15 +87,15 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'bro-split',
-    name: 'Bro-Split',
+    name: tr('Ein Muskel pro Tag'),
     description: tr('Jeder Muskelbereich hat seinen eigenen Tag.'),
     frequencies: [5],
     days: [
-      { name: 'Brust', slots: ['horizontal-push', 'incline-push', 'chest-iso', 'triceps'] },
+      { name: tr('Brust'), slots: ['horizontal-push', 'incline-push', 'chest-iso', 'triceps'] },
       { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'hinge', 'rear-delt'] },
-      { name: 'Schultern', slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'shrug'] },
-      { name: 'Beine', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves'] },
-      { name: 'Arme', slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs'] },
+      { name: tr('Schultern'), slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'shrug'] },
+      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves'] },
+      { name: tr('Arme'), slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs'] },
     ],
   },
 ];

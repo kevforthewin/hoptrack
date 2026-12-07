@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 /**
  * Freies Training → Trainingstag: Übungen in der Reihenfolge, in der sie gemacht wurden,
- * Sätze und Wiederholungsbereich aus dem, was tatsächlich geschafft wurde. Name aus dem Schwerpunkt (Push/Pull/Legs).
+ * Sätze und Wiederholungsbereich aus dem, was tatsächlich geschafft wurde. Name aus dem Schwerpunkt (Drücken/Ziehen/Beine).
  */
 import type { Exercise, SetEntry, Split } from '../model/types';
 
@@ -12,7 +12,7 @@ export interface DayDraftItem {
   repMax: number;
 }
 
-const SPLIT_NAME: Record<Split, string> = { push: 'Push', pull: 'Pull', legs: 'Legs', other: 'Rumpf' };
+const SPLIT_NAME: Record<Split, string> = { push: tr('Drücken'), pull: tr('Ziehen'), legs: tr('Beine'), other: tr('Rumpf') };
 
 export function dayFromSession(sets: SetEntry[], exercises: Map<string, Exercise>, takenNames: string[] = []): { name: string; items: DayDraftItem[] } {
   const work = sets.filter((s) => !s.isWarmup && !s.excluded && !s.deletedAt).sort((a, b) => a.createdAt - b.createdAt);

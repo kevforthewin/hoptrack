@@ -68,5 +68,5 @@ export function muscleSections<T extends GroupEx>(list: T[]): MuscleSection<T>[]
 /** Bereich eines Trainingstags aus seinem Namen („Push A“ → push) */
 export function splitOfDayName(name: string): Split | undefined {
   const n = name.toLowerCase();
-  return /push|brust|schulter/.test(n) ? 'push' : /pull|rücken|ruecken/.test(n) ? 'pull' : /leg|bein|lower/.test(n) ? 'legs' : undefined;
+  return /push|drück|brust|schulter/.test(n) ? 'push' : /pull|zieh|rücken|ruecken/.test(n) ? 'pull' : /leg|bein|lower|unterk/.test(n) ? 'legs' : undefined;
 }

@@ -423,7 +423,7 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
   );
 }
 
-const DAY_NAMES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', tr('Ganzkörper')];
+const DAY_NAMES = [tr('Drücken'), tr('Ziehen'), tr('Beine'), tr('Oberkörper'), tr('Unterkörper'), tr('Ganzkörper')];
 
 /** Trainingstag anlegen oder bearbeiten (Name, Reihenfolge, löschen) */
 function DayDialog({
