@@ -128,6 +128,12 @@ const RULES: [string[], string][] = [
   [['kniebeuge'], 'squat'],
   [['kreuzheben'], 'deadlift'],
   [['dips'], 'dips'],
+  // Bauch
+  [['crunch', 'kabel'], 'cable-crunch'],
+  [['crunch', 'cable'], 'cable-crunch'],
+  [['bauch', 'maschine'], 'ab-crunch'],
+  [['abdominal'], 'ab-crunch'],
+  [['beinheben', 'häng'], 'hanging-leg-raise'],
 ];
 
 /** Freitext-Cardio der alten App („Laufband“, „Zone 2 Rad“ …) auf feste Arten abbilden */
