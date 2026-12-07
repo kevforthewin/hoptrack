@@ -103,7 +103,8 @@ export function GymPage() {
     const list = sec.groups.flatMap((g) => g.variants.map((v) => v.exercise.machine));
     return { muscle: sec.muscle, split: sec.split, count: list.length, body: <ul className="divide-y divide-slate-800">{list.map(machineRow)}</ul> };
   });
-  const lastVisit = stats?.last ? relDay(stats.last, true) : '—';
+  // Text statt Zahl: etwas kleiner und ohne Umbruch, damit „vor 5 T.“ in die schmale Spalte passt
+  const lastVisit = <span className="whitespace-nowrap text-lg">{stats?.last ? relDay(stats.last, true) : '—'}</span>;
   const leave = async () => {
     if (!(await askConfirm(tr('„{0}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.', [gym.name]), { ok: tr('Entfernen') }))) return;
     for (const l of (await all('userGyms')).filter((l) => l.gymId === id)) await remove('userGyms', l.id);
