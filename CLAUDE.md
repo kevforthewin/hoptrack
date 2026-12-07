@@ -28,4 +28,6 @@ npx tsc -b && npx vitest run && npm run build
 - Nutzer: GitHub Pro + Repo privat; c/o-Adresse + App-E-Mail; Apple-Developer-Konto; später Gewerbe; Supabase-AVV.
 - Danach: Impressum/Datenschutz, Signieren + TestFlight-Upload, Premium-Stufe (Ziel: Urban-Sports-Club-App-Katalog) – Konzept vorher abstimmen.
 - Ein Freund testet 3–4 Wochen (FitX Viersen). Feedback sammeln, fehlende Übungen ergänzen, keine großen Umbauten währenddessen.
-- Ideen später: 3D für Übungen in NO_ANIMATION_YET, Körperfigur-Varianten.
+- E-Mail: Supabase „Confirm email“ ist AUS (Dez. 2026) – eingebauter Supabase-Mailversand erreicht nur Team-Mitglieder, Vorlagen erst mit eigenem SMTP änderbar. Damit geht auch „Passwort vergessen“ für Tester nicht.
+  Sobald die App-E-Mail steht: SMTP (z. B. Resend/Brevo) in Supabase eintragen, „Confirm email“ wieder an, Vorlage „Confirm signup“ mit Code `{{ .Token }}` statt Link (App hat die Code-Eingabe schon: `AuthForm`, `verifySignupCode`).
+- Ideen später: 3D für Übungen in NO_ANIMATION_YET, Körperfigur-Varianten; Gyms deutschlandweit (z. B. OpenStreetMap, Lizenz/Quellenangabe vorher klären), online in Supabase durchsuchbar statt im Bundle.
