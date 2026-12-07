@@ -95,6 +95,8 @@ export function pickForSlot(alternatives: string[], ctx: DayContext, used: Set<s
     }
     const free = pool.find((a) => ctx.freeWeight.has(a));
     if (free) return { exerciseId: free, reason: 'free' };
+    // lieber eine noch nicht genutzte Alternative (Gerät wird im Training gewählt) als dieselbe Übung zweimal am Tag
+    if (pool === fresh && fresh.length) return { exerciseId: fresh[0], reason: 'missing' };
   }
   return { exerciseId: alternatives[0], reason: 'missing' };
 }

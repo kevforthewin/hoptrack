@@ -366,10 +366,15 @@ function PdeRow({
 function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; partner?: PlanDayExercise; name: string; onClose: () => void }) {
   const exercises = useLiveQuery(() => all('exercises'), []);
   const current = exercises?.find((e) => e.id === pde.exerciseId);
+  // Übungen, die an diesem Tag schon fest drin sind, nicht nochmal anbieten (sonst steht sie doppelt im Training)
+  const inDay = useLiveQuery(
+    async () => new Set((await db.planDayExercises.where('planDayId').equals(pde.planDayId).toArray()).filter((p) => alive(p) && !p.slotId).map((p) => p.exerciseId)),
+    [pde.planDayId],
+  );
   return (
     <Modal open onClose={onClose} title={tr('{0} tauschen', [trName(name)])}>
       <ExerciseBrowser
-        exercises={(exercises ?? []).filter((e) => !isCardioExercise(e) && e.id !== pde.exerciseId && e.id !== partner?.exerciseId)}
+        exercises={(exercises ?? []).filter((e) => !isCardioExercise(e) && e.id !== pde.exerciseId && e.id !== partner?.exerciseId && !inDay?.has(e.id))}
         prefer={current?.split}
         multi={false}
         isOn={() => false}

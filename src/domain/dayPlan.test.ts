@@ -93,3 +93,16 @@ describe('Trainingstag im Gym auflösen', () => {
     expect(preferMachinesFor(0, 'functional')).toBe(false);
   });
 });
+
+describe('keine Übung doppelt am Tag', () => {
+  it('Platz weicht einer festen Übung aus, auch wenn die Alternative hier noch kein Gerät hat', () => {
+    const r = resolveDay(
+      [
+        { id: 'a', exerciseId: 'butterfly' },
+        { id: 'b', exerciseId: 'butterfly', slotId: 'chest-iso' },
+      ],
+      ctx({ machines: [{ id: 'm1', exerciseId: 'butterfly' }], lastHere: new Map([['butterfly', 5]]) }),
+    );
+    expect(r[1].exerciseId).toBe('cable-fly');
+  });
+});
