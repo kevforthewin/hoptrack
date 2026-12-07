@@ -49,6 +49,8 @@ export interface Template {
   /** mögliche Trainings pro Woche (erste = Standard) */
   frequencies: number[];
   days: { name: string; slots: string[] }[];
+  /** Erklärkarte: für wen, was daran gut ist, was man wissen sollte – bewusst neutral formuliert */
+  guide: { fits: string; pro: string; note: string; beginner?: boolean };
 }
 
 export const TEMPLATES: Template[] = [
@@ -57,6 +59,11 @@ export const TEMPLATES: Template[] = [
     name: tr('Oberkörper / Unterkörper'),
     description: tr('Oberkörper und Beine im Wechsel, je zwei Varianten.'),
     frequencies: [4],
+    guide: {
+      fits: tr('du vier Tage pro Woche einplanen kannst.'),
+      pro: tr('Mehr Übungen pro Muskel – und trotzdem kommt jeder Muskel zweimal pro Woche dran.'),
+      note: tr('Läuft am besten mit festen Tagen, z. B. Mo, Di, Do, Fr.'),
+    },
     days: [
       { name: tr('Oberkörper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
       { name: tr('Unterkörper A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
@@ -69,6 +76,11 @@ export const TEMPLATES: Template[] = [
     name: tr('Drücken / Ziehen / Beine'),
     description: tr('Drücken (Brust, Schultern, Trizeps), Ziehen (Rücken, Bizeps), Beine.'),
     frequencies: [3, 6],
+    guide: {
+      fits: tr('du drei oder sechs Tage pro Woche trainieren willst.'),
+      pro: tr('Klare Tage: Brust und Schultern, Rücken und Bizeps, Beine.'),
+      note: tr('Mit drei Tagen kommt jeder Muskel einmal pro Woche dran, mit sechs Tagen zweimal.'),
+    },
     days: [
       { name: tr('Drücken'), slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
       { name: tr('Ziehen'), slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'] },
@@ -80,6 +92,12 @@ export const TEMPLATES: Template[] = [
     name: tr('Ganzkörper'),
     description: tr('Zwei Ganzkörper-Einheiten im Wechsel – ideal bei wenig Zeit.'),
     frequencies: [3, 2],
+    guide: {
+      fits: tr('du neu dabei bist oder zwei bis drei Tage pro Woche hast.'),
+      pro: tr('Jeder Muskel kommt in jedem Training dran – fällt mal ein Tag aus, ist trotzdem alles trainiert.'),
+      note: tr('Pro Muskel ein, zwei Übungen je Training – dafür öfter in der Woche.'),
+      beginner: true,
+    },
     days: [
       { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'abs'] },
       { name: tr('Ganzkörper B'), slots: ['hinge', 'vertical-push', 'horizontal-pull', 'leg-extension', 'biceps', 'triceps'] },
@@ -90,6 +108,11 @@ export const TEMPLATES: Template[] = [
     name: tr('Ein Muskel pro Tag'),
     description: tr('Jeder Muskelbereich hat seinen eigenen Tag.'),
     frequencies: [5],
+    guide: {
+      fits: tr('du fünf Tage pro Woche trainierst und viele Übungen pro Muskel magst.'),
+      pro: tr('Viel Abwechslung – jeder Muskelbereich bekommt seinen eigenen Tag.'),
+      note: tr('Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.'),
+    },
     days: [
       { name: tr('Brust'), slots: ['horizontal-push', 'incline-push', 'chest-iso', 'triceps'] },
       { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'hinge', 'rear-delt'] },

@@ -1,10 +1,22 @@
-import { tr } from '../../i18n';
+import { tr, trName } from '../../i18n';
+import { CATALOG_EXERCISES } from '../../catalog/catalog';
+import { splitName } from '../../components/ExerciseName';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
 import { slotById, TEMPLATES } from '../../domain/slots';
 import { all, save } from '../../local/db';
 import { createPlanFromTemplate } from '../../local/plans';
+import { TemplateFacts } from './PlanGuide';
+
+/** Beispielübung statt Fachbegriff („Brustpresse“ statt „Horizontal drücken“) – im Gym kann es eine Alternative werden */
+const exampleName = (slotId: string) => {
+  const slot = slotById(slotId);
+  const e = CATALOG_EXERCISES.find((x) => x.id === slot?.alternatives[0]);
+  return e ? splitName(trName(e.name)).title : (slot?.label ?? '');
+};
+// Einsteiger-Empfehlung zuerst
+const ORDERED = [...TEMPLATES].sort((a, b) => Number(!!b.guide.beginner) - Number(!!a.guide.beginner));
 
 /** Neuer Plan: aus Vorlage oder leer */
 export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -27,11 +39,9 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Modal open={open} onClose={onClose} title={tr('Neuer Plan')}>
-      <p className="mb-3 text-sm text-slate-400">
-        {tr('Vorlagen enthalten Bewegungen statt fester Geräte. Im Gym wird automatisch die passende Übung gewählt – je nachdem, was dort steht.')}
-      </p>
+      <p className="mb-3 text-sm text-slate-400">{tr('Antippen für Details. Im Gym wählt HopTrack automatisch die passende Übung – je nachdem, welche Geräte dort stehen.')}</p>
       <div className="space-y-2">
-        {TEMPLATES.map((t) => {
+        {ORDERED.map((t) => {
           const f = freq[t.id] ?? t.frequencies[0];
           const expanded = openId === t.id;
           return (
@@ -39,18 +49,29 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
               <button type="button" className="flex w-full items-start justify-between text-left" onClick={() => setOpenId(expanded ? null : t.id)}>
                 <span>
                   <span className="block font-semibold">{t.name}</span>
-                  <span className="block text-xs text-slate-400">{t.description}</span>
+                  <span className="block text-xs text-slate-400">{tr('Passt, wenn {0}', [t.guide.fits])}</span>
+                  {t.guide.beginner && !expanded && <span className="chip mt-1.5 bg-emerald-500/15 text-emerald-300">{tr('Für Einsteiger empfohlen')}</span>}
                 </span>
-                <span className="chip ml-2 shrink-0 bg-slate-700 text-slate-200">{tr('{0}× pro Woche', [t.frequencies.join(' / ')])}</span>
+                <span className="chip ml-2 shrink-0 bg-slate-700 text-slate-200">
+                  {tr('{0}×', [
+                    t.frequencies
+                      .slice()
+                      .sort((a, b) => a - b)
+                      .join(' / '),
+                  ])}
+                </span>
               </button>
               {expanded && (
                 <div className="mt-3 space-y-3">
-                  {t.days.map((d) => (
-                    <div key={d.name}>
-                      <p className="text-sm font-semibold">{d.name}</p>
-                      <p className="text-xs text-slate-400">{d.slots.map((s) => slotById(s)?.label).join(' · ')}</p>
-                    </div>
-                  ))}
+                  <TemplateFacts t={t} hideFits hideFreq />
+                  <div className="space-y-2 rounded-xl bg-black/30 p-2.5">
+                    {t.days.map((d) => (
+                      <div key={d.name}>
+                        <p className="text-sm font-semibold">{d.name}</p>
+                        <p className="text-xs text-slate-400">{d.slots.map(exampleName).join(' · ')}</p>
+                      </div>
+                    ))}
+                  </div>
                   {t.frequencies.length > 1 && (
                     <div className="flex gap-2">
                       {t.frequencies.map((x) => (

@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, useSyncStore } from '../../sync/useSync';
 import { AuthForm } from '../profile/AuthForm';
+import { PlanGuideModal } from '../profile/PlanGuide';
+import { TEMPLATES } from '../../domain/slots';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, MapPin, Plus, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -53,21 +55,27 @@ export function SetupPage() {
   const [gym, setGym] = useState<Gym | null>(null);
   const [perWeek, setPerWeek] = useState(3);
   const [goal, setGoal] = useState<Goal>('build');
-  const [result, setResult] = useState<{ planId: string; days: { id: string; name: string; items: DayPreviewItem[] }[] } | null>(null);
+  const [guide, setGuide] = useState(false);
+  const [result, setResult] = useState<{ planId: string; templateId: string; freq: number; days: { id: string; name: string; items: DayPreviewItem[] }[] } | null>(null);
   const exercises = useLiveQuery(async () => new Map((await all('exercises')).map((e) => [e.id, e])), []);
 
   const build = async (g: Goal) => {
     const t = templateFor(perWeek, g);
-    const plan = await createPlanFromTemplate(t.id, t.freq);
+    await buildFrom(t.id, t.freq);
+  };
+  /** Plan aus einer Vorlage anlegen; beim Wechsel in der Erklärkarte ersetzt er den eben angelegten */
+  const buildFrom = async (templateId: string, freq: number) => {
+    if (result) await remove('plans', result.planId);
+    const plan = await createPlanFromTemplate(templateId, freq);
     await setActivePlan(plan.id);
-    await setMeta('weeklyGoal', perWeek);
+    await setMeta('weeklyGoal', freq);
     if (gym) await setMeta('lastStart', { gymId: gym.id, dayId: '' });
     // erster Tag des neuen Plans auf der Startseite vorausgewählt
     const firstDay = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order)[0];
     if (firstDay) await setMeta('lastStart', { gymId: gym?.id ?? '', dayId: firstDay.id });
     const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
     const withItems = await Promise.all(days.map(async (d) => ({ id: d.id, name: d.name, items: gym ? await planDayForGym(d.id, gym.id) : [] })));
-    setResult({ planId: plan.id, days: withItems });
+    setResult({ planId: plan.id, templateId, freq, days: withItems });
     setStep(3);
   };
 
@@ -148,8 +156,22 @@ export function SetupPage() {
         <div className="flex flex-1 flex-col">
           <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Dein Plan steht.')}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {tr('{0}× pro Woche · {1}{2}', [perWeek, result.days.map((d) => d.name).join(' · '), gym ? tr(' · Übungen passend zu {0}', [gym.name]) : ''])}
+            {tr('{0}× pro Woche · {1}{2}', [result.freq, result.days.map((d) => d.name).join(' · '), gym ? tr(' · Übungen passend zu {0}', [gym.name]) : ''])}
           </p>
+          <button type="button" className="mt-1 self-start text-sm font-semibold text-sky-300" onClick={() => setGuide(true)}>
+            {tr('Warum dieser Plan? Pläne vergleichen')}
+          </button>
+          <PlanGuideModal
+            open={guide}
+            onClose={() => setGuide(false)}
+            currentId={result.templateId}
+            onPick={async (id) => {
+              setGuide(false);
+              const t = TEMPLATES.find((x) => x.id === id)!;
+              // passende Häufigkeit: deine Wahl, wenn die Vorlage sie anbietet, sonst ihre Standard-Häufigkeit
+              await buildFrom(id, t.frequencies.includes(perWeek) ? perWeek : t.frequencies[0]);
+            }}
+          />
           <div className="mt-4 flex-1 space-y-3">
             {result.days.map((d, i) => (
               <DayCard key={d.id} name={d.name} first={i === 0} items={d.items} dayId={d.id} exercises={exercises} />
