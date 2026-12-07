@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, PageHeader } from '../../components/ui';
 import { db, getMeta, setMeta } from '../../local/db';
+import { REST_OPTIONS, restLabel, useRestSec } from '../session/RestTimer';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
 import { deleteAccount, runSync, signOut, useSyncStore } from '../../sync/useSync';
@@ -86,6 +87,8 @@ export function ProfilePage() {
         </Card>
 
         <Feedback />
+
+        <TrainingSettings />
 
         <Card className="space-y-2">
           <h2 className="font-semibold">{tr('Hilfe')}</h2>
@@ -266,6 +269,27 @@ function Account() {
       <h2 className="font-semibold">{tr('Anmelden')}</h2>
       <p className="text-sm text-slate-500">{tr('Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.')}</p>
       <AuthForm />
+    </Card>
+  );
+}
+
+/** Einstellungen fürs Training: Pause nach jedem Satz */
+function TrainingSettings() {
+  const restSec = useRestSec();
+  if (restSec === undefined) return null;
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-semibold">{tr('Training')}</h2>
+      <label className="flex items-center justify-between gap-3 py-1 text-sm">
+        <span>{tr('Pause nach jedem Satz')}</span>
+        <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
+          {[...REST_OPTIONS, 0].map((o) => (
+            <option key={o} value={o}>
+              {restLabel(o)}
+            </option>
+          ))}
+        </select>
+      </label>
     </Card>
   );
 }

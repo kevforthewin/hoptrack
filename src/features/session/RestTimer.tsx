@@ -1,22 +1,31 @@
 import { tr } from '../../i18n';
-/** Pause nach jedem Satz: Countdown unten am Bildschirm, ±15 s, Überspringen. Startet aus dem Zeitpunkt des letzten Satzes – übersteht Neuladen. */
+/** Pause nach jedem Satz: Countdown unten am Bildschirm, ±15 s, Überspringen. Startet aus dem Zeitpunkt des letzten Satzes – übersteht Neuladen.
+ *  Länge als Einstellung „restSec“ (0 = aus), änderbar im Profil oder durch Tippen auf die Zeit. */
 import { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { getMeta, setMeta } from '../../local/db';
 import { Timer, X } from 'lucide-react';
 
 export const DEFAULT_REST_SEC = 90;
+export const REST_OPTIONS = [60, 90, 120, 180];
+/** eingestellte Pause in Sekunden (0 = aus) */
+export const useRestSec = () => useLiveQuery(async () => (await getMeta<number>('restSec')) ?? DEFAULT_REST_SEC, []);
+export const restLabel = (s: number) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : tr('Aus'));
 /** nach Ablauf noch kurz „Weiter geht's“ zeigen */
 const DONE_SHOW_MS = 6000;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export function RestTimer({ lastSetAt, enabled, restSec = DEFAULT_REST_SEC }: { lastSetAt?: number; enabled: boolean; restSec?: number }) {
+export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled: boolean }) {
+  const restSec = useRestSec() ?? DEFAULT_REST_SEC;
+  const [picking, setPicking] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [extra, setExtra] = useState({ for: 0, sec: 0 });
   const [skipped, setSkipped] = useState(0);
   const buzzed = useRef(0);
   const add = lastSetAt && extra.for === lastSetAt ? extra.sec : 0;
   const end = lastSetAt ? lastSetAt + (restSec + add) * 1000 : 0;
-  const visible = enabled && !!lastSetAt && skipped !== lastSetAt && now < end + DONE_SHOW_MS;
+  const visible = enabled && restSec > 0 && !!lastSetAt && skipped !== lastSetAt && now < end + DONE_SHOW_MS;
 
   useEffect(() => {
     if (!visible) return;
@@ -50,10 +59,10 @@ export function RestTimer({ lastSetAt, enabled, restSec = DEFAULT_REST_SEC }: { 
           {!done && <div className="absolute inset-y-0 left-0 bg-white/5" style={{ width: `${pct * 100}%` }} aria-hidden />}
           <div className="relative flex items-center gap-2 px-3 py-2">
             <Timer size={20} className={done ? 'text-emerald-300' : 'text-slate-400'} aria-hidden />
-            <div className="min-w-0 flex-1 leading-tight">
+            <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => setPicking((x) => !x)} aria-expanded={picking}>
               <div className="text-xl font-bold tabular-nums">{done ? tr("Weiter geht's") : mmss(left)}</div>
-              <div className="text-[11px] text-slate-400">{done ? tr('Nächster Satz') : tr('Pause')}</div>
-            </div>
+              <div className="text-[11px] text-slate-400">{done ? tr('Nächster Satz') : tr('Pause · Zeit ändern')}</div>
+            </button>
             {!done && (
               <>
                 <button type="button" className={btn} onClick={() => shift(-15)} aria-label={tr('15 Sekunden weniger')}>
@@ -68,6 +77,25 @@ export function RestTimer({ lastSetAt, enabled, restSec = DEFAULT_REST_SEC }: { 
               <X size={18} />
             </button>
           </div>
+          {picking && (
+            <div className="relative flex items-center gap-1.5 border-t border-white/10 px-3 py-2">
+              <span className="mr-1 text-xs text-slate-400">{tr('Pause:')}</span>
+              {[...REST_OPTIONS, 0].map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  className={`h-8 flex-1 rounded-lg text-sm font-semibold tabular-nums ${o === restSec ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}
+                  onClick={async () => {
+                    await setMeta('restSec', o);
+                    setExtra({ for: 0, sec: 0 });
+                    setPicking(false);
+                  }}
+                >
+                  {restLabel(o)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </>

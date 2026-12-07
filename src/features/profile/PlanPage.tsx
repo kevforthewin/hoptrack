@@ -316,17 +316,14 @@ function PdeRow({
             <ArrowUp size={16} />
           </button>
         )}
-        {/* links/rechts-Paare tauscht man nicht als Ganzes – dort entfernen und neu hinzufügen */}
-        {!partner && (
-          <button type="button" aria-label={tr('Übung tauschen')} className="px-2 text-slate-500" onClick={() => setSwapping(true)}>
-            <ArrowLeftRight size={16} />
-          </button>
-        )}
+        <button type="button" aria-label={tr('Übung tauschen')} className="px-2 text-slate-500" onClick={() => setSwapping(true)}>
+          <ArrowLeftRight size={16} />
+        </button>
         <button type="button" aria-label={tr('Entfernen')} className="px-2 text-slate-500" onClick={() => both.forEach((x) => remove('planDayExercises', x.id))}>
           <X size={16} />
         </button>
       </div>
-      {swapping && <SwapPdeModal pde={pde} name={name} onClose={() => setSwapping(false)} />}
+      {swapping && <SwapPdeModal pde={pde} partner={partner} name={name} onClose={() => setSwapping(false)} />}
       {edit && (
         <div className="mt-2 flex items-end gap-2">
           {(['sets', 'repMin', 'repMax'] as const).map((k) => (
@@ -366,19 +363,31 @@ function PdeRow({
  * „Bewegungen“ (passen sich dem Gym an) gibt es weiter, aber eingeklappt für Fortgeschrittene.
  */
 /** Übung im Plan gegen eine andere tauschen – Sätze, Wdh. und Platz in der Reihenfolge bleiben */
-function SwapPdeModal({ pde, name, onClose }: { pde: PlanDayExercise; name: string; onClose: () => void }) {
+function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; partner?: PlanDayExercise; name: string; onClose: () => void }) {
   const exercises = useLiveQuery(() => all('exercises'), []);
   const current = exercises?.find((e) => e.id === pde.exerciseId);
   return (
     <Modal open onClose={onClose} title={tr('{0} tauschen', [trName(name)])}>
       <ExerciseBrowser
-        exercises={(exercises ?? []).filter((e) => !isCardioExercise(e) && e.id !== pde.exerciseId)}
+        exercises={(exercises ?? []).filter((e) => !isCardioExercise(e) && e.id !== pde.exerciseId && e.id !== partner?.exerciseId)}
         prefer={current?.split}
         multi={false}
         isOn={() => false}
         onToggle={async (id) => {
           // feste Übung statt Bewegungsplatz: du hast bewusst gewählt
           await patch('planDayExercises', pde.id, { exerciseId: id, slotId: undefined });
+          if (partner) {
+            // links/rechts-Paar: Gegenseite der neuen Übung mitnehmen, sonst wird es eine einzelne Übung
+            const chosen = splitSide(exercises?.find((e) => e.id === id)?.name ?? '');
+            const other = chosen.side
+              ? exercises?.find((e) => {
+                  const o = splitSide(e.name);
+                  return e.id !== id && o.side && o.side !== chosen.side && o.base.toLowerCase() === chosen.base.toLowerCase();
+                })
+              : undefined;
+            if (other) await patch('planDayExercises', partner.id, { exerciseId: other.id, slotId: undefined });
+            else await remove('planDayExercises', partner.id);
+          }
           onClose();
         }}
         create
