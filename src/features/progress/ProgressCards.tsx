@@ -33,7 +33,10 @@ interface CardData {
 
 const PINS = 'pinnedProgress';
 
-async function buildCards(): Promise<{ cards: CardData[]; available: Exercise[] }> {
+async function buildCards(): Promise<{
+  cards: CardData[];
+  available: Exercise[];
+}> {
   const [sets, sessions, exercises, machines] = await Promise.all([all('sets'), all('sessions'), all('exercises'), all('gymMachines')]);
   const start = new Map(sessions.map((s) => [s.id, s.startedAt]));
   const ex = new Map(exercises.map((e) => [e.id, e]));
@@ -122,7 +125,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-xl font-bold">{tr('Angeheftet')}</h2>
         <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
-          <Plus size={15} strokeWidth={2.4} /> {tr('Chart')}
+          <Plus size={15} strokeWidth={2.4} /> {tr('Übung')}
         </button>
       </div>
       <div className="space-y-3">
@@ -184,7 +187,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
         {data && data.cards.length === 0 && <p className="text-sm text-slate-500">{tr('Tippe auf +, um Übungen anzuheften.')}</p>}
       </div>
 
-      <Modal open={!!menu} onClose={() => setMenu(null)} title={tr('Chart')}>
+      <Modal open={!!menu} onClose={() => setMenu(null)} title={tr('Übung')}>
         <div className="space-y-2">
           <Button
             variant="secondary"
@@ -210,7 +213,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
         </div>
       </Modal>
 
-      <Modal open={adding} onClose={() => setAdding(false)} title={tr('Chart hinzufügen')}>
+      <Modal open={adding} onClose={() => setAdding(false)} title={tr('Übung anheften')}>
         {(['push', 'pull', 'legs', 'other'] as Split[]).map((s) => {
           const list = (data?.available ?? []).filter((e) => e.split === s && !pins.includes(e.id)).sort(compareExercises);
           if (!list.length) return null;

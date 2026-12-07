@@ -20,6 +20,8 @@ interface Row {
   split: keyof typeof SPLIT_LABEL;
   sessions: number;
   last: number;
+  /** bester Satz im letzten Training – angezeigt wird der echte Satz, nicht das geschätzte Maximalgewicht */
+  lastSet: { w?: number; r?: number };
   lastTs: number;
   pct: number | null;
   unit: string;
@@ -44,7 +46,11 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
       if (!ex || ex.type === 'time_distance') continue;
       const bw = ex.type === 'bodyweight' && [...bySess.values()].flat().every((x) => !x.w);
       const pts = [...bySess]
-        .map(([sid, l]) => ({ ts: started.get(sid) ?? 0, v: Math.max(...l.map((x) => (bw ? (x.r ?? 0) : e1rm(x.w ?? 0, x.r ?? 0)))) }))
+        .map(([sid, l]) => {
+          const val = (x: { w?: number; r?: number }) => (bw ? (x.r ?? 0) : e1rm(x.w ?? 0, x.r ?? 0));
+          const best = l.reduce((a, b) => (val(b) > val(a) ? b : a));
+          return { ts: started.get(sid) ?? 0, v: val(best), set: best };
+        })
         .filter((p) => p.v > 0)
         .sort((a, b) => a.ts - b.ts);
       if (!pts.length) continue;
@@ -57,6 +63,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         split: ex.split,
         sessions: pts.length,
         last: last.v,
+        lastSet: last.set,
         lastTs: last.ts,
         pct: pts.length > 1 && first > 0 ? (last.v - first) / first : null,
         unit: bw ? tr('Wdh.') : 'kg',
@@ -82,7 +89,15 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-sm font-bold tabular-nums">
-            {fmtNumber(r.last, r.unit === 'kg' ? 1 : 0)} <span className="text-xs font-normal text-slate-500">{r.unit}</span>
+            {r.unit === 'kg' ? (
+              <>
+                {fmtNumber(r.lastSet.w ?? 0, 1)} <span className="text-xs font-normal text-slate-500">kg ×</span> {r.lastSet.r ?? 0}
+              </>
+            ) : (
+              <>
+                {fmtNumber(r.last, 0)} <span className="text-xs font-normal text-slate-500">{r.unit}</span>
+              </>
+            )}
           </span>
           {r.pct !== null && (
             <span className={`block text-xs tabular-nums ${r.pct > 0.005 ? 'text-emerald-400' : 'text-slate-500'}`}>
@@ -121,8 +136,16 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           )}
           <h3 className="label">{tr('Nach Muskel')}</h3>
           <MuscleAccordion
-            sections={MUSCLE_ORDER.map((m) => ({ m, list: rows.filter((r) => canonMuscle(r.muscle ?? '') === m).sort(byName) }))
-              .concat([{ m: 'Sonstiges', list: rows.filter((r) => !MUSCLE_ORDER.includes(canonMuscle(r.muscle ?? ''))).sort(byName) }])
+            sections={MUSCLE_ORDER.map((m) => ({
+              m,
+              list: rows.filter((r) => canonMuscle(r.muscle ?? '') === m).sort(byName),
+            }))
+              .concat([
+                {
+                  m: 'Sonstiges',
+                  list: rows.filter((r) => !MUSCLE_ORDER.includes(canonMuscle(r.muscle ?? ''))).sort(byName),
+                },
+              ])
               .filter((x) => x.list.length)
               .map(({ m, list }) => ({
                 muscle: m,
@@ -133,7 +156,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           />
         </>
       )}
-      <p className="mt-3 text-[11px] text-slate-500">{tr('Wert: bestes geschätztes Maximalgewicht (1RM) im letzten Training · Veränderung seit dem ersten Training.')}</p>
+      <p className="mt-3 text-[11px] text-slate-500">{tr('Bester Satz im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
     </>
   );
 }

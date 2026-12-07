@@ -49,12 +49,19 @@ function MoreVolume({ data }: { data: ProgressData }) {
 
 const WEEKS = 6;
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const DATE_FMT = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+const DATE_FMT = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
 
 function cellStyle(c: DayCell): React.CSSProperties {
   const colors = c.splits.map((s) => SPLIT_COLOR[s]);
   if (colors.length === 1) return { background: colors[0] };
-  if (colors.length > 1) return { background: `linear-gradient(135deg, ${colors[0]} 50%, ${colors[1]} 50%)` };
+  if (colors.length > 1)
+    return {
+      background: `linear-gradient(135deg, ${colors[0]} 50%, ${colors[1]} 50%)`,
+    };
   if (c.cardioMin > 0) return { background: CARDIO_COLOR };
   return {};
 }
@@ -87,7 +94,12 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
         <Stat label={c.inGoalWeeks === 1 ? tr('Woche im Ziel') : tr('Wochen im Ziel')} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
       </dl>
 
-      <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
+      <div
+        className="mt-4 grid gap-1"
+        style={{
+          gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem',
+        }}
+      >
         <span />
         {WEEKDAYS.map((d) => (
           <span key={d} className="text-center text-[10px] text-slate-500">
@@ -236,18 +248,16 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
               <button key={h.exerciseId} type="button" onClick={() => onOpen(h.exerciseId)} className="rounded-2xl bg-slate-800/60 p-3 text-left active:bg-slate-800">
                 <ExerciseName name={h.name} className="h-10 text-sm font-semibold leading-5" />
                 <Sparkline h={h} color={data.gymColor} />
-                <p className="mt-1 flex items-baseline justify-between text-xs">
-                  <span className="font-bold tabular-nums text-white">
-                    {fmtNumber(main.last, h.unit === 'kg' ? 1 : 0)} {h.unit}
-                  </span>
-                  <span className={`tabular-nums ${main.pct > 0.005 ? 'text-emerald-400' : 'text-slate-500'}`}>{pctText(main.pct)}</span>
+                {/* nur die Veränderung – ein absoluter Wert wäre das geschätzte Maximalgewicht und passt nicht zum besten Satz */}
+                <p className={`mt-1 text-xs font-bold tabular-nums ${main.pct > 0.005 ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  {h.unit === 'kg' ? tr('{0} Kraft', [pctText(main.pct)]) : tr('{0} Wdh.', [pctText(main.pct)])}
                 </p>
               </button>
             );
           })}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · geschätztes Maximalgewicht (1RM) pro Training.')}</p>
+      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · Linie: Kraft pro Training, Prozent: Veränderung in 12 Wochen.')}</p>
     </Card>
   );
 }
@@ -269,9 +279,27 @@ function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerc
   const [open, setOpen] = useState<Bucket | null>(null);
   const total = r.up.length + r.flat.length + r.down.length;
   const tiles = [
-    { key: 'up' as const, label: tr('stärker'), Icon: TrendingUp, color: GOOD, list: r.up },
-    { key: 'flat' as const, label: 'gehalten', Icon: ArrowRight, color: GREY, list: r.flat },
-    { key: 'down' as const, label: tr('schwächer'), Icon: TrendingDown, color: PEACH, list: r.down },
+    {
+      key: 'up' as const,
+      label: tr('stärker'),
+      Icon: TrendingUp,
+      color: GOOD,
+      list: r.up,
+    },
+    {
+      key: 'flat' as const,
+      label: 'gehalten',
+      Icon: ArrowRight,
+      color: GREY,
+      list: r.flat,
+    },
+    {
+      key: 'down' as const,
+      label: tr('schwächer'),
+      Icon: TrendingDown,
+      color: PEACH,
+      list: r.down,
+    },
   ];
   return (
     <Card>
@@ -304,7 +332,13 @@ function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerc
             {tiles
               .filter((t) => t.list.length)
               .map((t) => (
-                <div key={t.key} style={{ width: `${(t.list.length / total) * 100}%`, background: t.color }} />
+                <div
+                  key={t.key}
+                  style={{
+                    width: `${(t.list.length / total) * 100}%`,
+                    background: t.color,
+                  }}
+                />
               ))}
           </div>
           {open && (

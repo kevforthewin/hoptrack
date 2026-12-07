@@ -121,7 +121,12 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
         label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : tr('Freihantel · alle Gyms'),
         sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? trName(m.exercise.name) : '',
         modelId: m ? keys.get(m.id) : undefined,
-        points: [...bySession.values()].map((l) => ({ date: Math.min(...l.map((s) => s.date)), value: score(l) })).sort((a, b) => a.date - b.date),
+        points: [...bySession.values()]
+          .map((l) => ({
+            date: Math.min(...l.map((s) => s.date)),
+            value: score(l),
+          }))
+          .sort((a, b) => a.date - b.date),
       };
     });
     return series.sort((a, b) => (b.points.at(-1)?.date ?? 0) - (a.points.at(-1)?.date ?? 0));
@@ -129,7 +134,8 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
 
   const [focus, setFocus] = useState<string>('all');
   const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? tr('Wdh.') : 'kg';
-  const metric = exercise.type === 'time_distance' ? tr('Bestwert (km bzw. min)') : exercise.type === 'bodyweight' ? tr('Max. Wiederholungen') : tr('Geschätztes 1RM (kg)');
+  const metric =
+    exercise.type === 'time_distance' ? tr('Bestwert (km bzw. min)') : exercise.type === 'bodyweight' ? tr('Max. Wiederholungen') : tr('Geschätztes Maximalgewicht (kg)');
 
   const visible = useMemo(() => {
     if (!data) return [];

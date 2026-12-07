@@ -146,6 +146,8 @@ export const en: Record<string, string> = {
   'Beispieldaten laden': 'Load sample data',
   'Beleidigend oder unangemessen': 'Offensive or inappropriate',
   'Belt Squat': 'Belt squat',
+  'Bester Satz im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.':
+    'Best set in your last workout · Percent: how much stronger you are since your first workout.',
   'Bestwert (km bzw. min)': 'Best (km or min)',
   Bestätigen: 'Confirm',
   Besuche: 'Visits',
@@ -188,8 +190,6 @@ export const en: Record<string, string> = {
   'Cardio eintragen': 'Log cardio',
   'Cardio {0} min': 'Cardio {0} min',
   'Cardio:': 'Cardio:',
-  Chart: 'Chart',
-  'Chart hinzufügen': 'Add chart',
   'Cloud nicht konfiguriert': 'Cloud not configured',
   'Code erneut senden': 'Resend code',
   Crosstrainer: 'Cross trainer',
@@ -224,7 +224,8 @@ export const en: Record<string, string> = {
   'Deine Kontodaten speichern wir, bis du dein Konto löschst. Beim Löschen werden alle privaten Daten und der Login sofort entfernt; Feedback wird anonymisiert, von dir angelegte Gyms und Geräte bleiben ohne Bezug zu dir erhalten. Technische Protokolle der Dienstleister werden nach deren Fristen gelöscht.':
     'We store your account data until you delete your account. On deletion, all private data and your login are removed immediately; feedback is anonymised, and gyms and machines you created remain without any link to you. Technical logs of our service providers are deleted according to their retention periods.',
   'Deine Rechte': 'Your rights',
-  'Deine meisttrainierten Übungen · geschätztes Maximalgewicht (1RM) pro Training.': 'Your most-trained exercises · estimated one-rep max (1RM) per workout.',
+  'Deine meisttrainierten Übungen · Linie: Kraft pro Training, Prozent: Veränderung in 12 Wochen.':
+    'Your most trained exercises · Line: strength per workout, percent: change over 12 weeks.',
   Deload: 'Deload',
   'Deload-Woche': 'Deload week',
   'Deload-Woche: weniger Sätze und etwa 10 % leichter – Erholung, kein Rekordversuch.': 'Deload week: fewer sets and about 10 % lighter – recovery, not a record attempt.',
@@ -417,7 +418,7 @@ export const en: Record<string, string> = {
   Geschafft: 'Done',
   'Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Satz.':
     'Estimated from {0} (max strength ≈ {1} kg), with a safety margin. If it feels too light, increase on the next set.',
-  'Geschätztes 1RM (kg)': 'Estimated 1RM (kg)',
+  'Geschätztes Maximalgewicht (kg)': 'Estimated max weight (kg)',
   Gesteigert: 'Improved',
   Gestern: 'Yesterday',
   'Gestrichelt: dieselbe Maschine in anderen Gyms.': 'Dashed: the same machine in other gyms.',
@@ -1102,8 +1103,6 @@ export const en: Record<string, string> = {
   'Wenn du Feedback oder eine Meldung schickst, speichern wir den Text, App-Version und Browserkennung, mit Konto zusätzlich deine Nutzer-ID und E-Mail-Adresse, damit wir antworten können (Art. 6 Abs. 1 lit. f DSGVO – Verbesserung der App, Bearbeitung von Meldungen).':
     'When you send feedback or a report, we store the text, app version and browser identifier, and with an account also your user ID and email address so we can reply (Art. 6(1)(f) GDPR – improving the app, handling reports).',
   'Wenn du Gyms oder Geräte anlegst oder benennst:': 'When you create or name gyms or machines:',
-  'Wert: bestes geschätztes Maximalgewicht (1RM) im letzten Training · Veränderung seit dem ersten Training.':
-    'Value: best estimated one-rep max (1RM) in the last workout · change since the first workout.',
   Wertung: 'Counting',
   'Widerstand so wählen, dass die Trittfrequenz bei etwa 80–90 bleibt': 'Choose a resistance that keeps your cadence around 80–90',
   'Wie beim Bankdrücken, aber Hände etwa schulterbreit auf der Stange.': 'As for the bench press, but with your hands about shoulder width on the bar.',
@@ -1219,6 +1218,7 @@ export const en: Record<string, string> = {
   '{0} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)': '{0} Advanced: movement instead of a fixed exercise (adapts to the gym)',
   '{0} Geräte': '{0} machines',
   '{0} Geräte sind doppelt': '{0} machines are duplicated',
+  '{0} Kraft': '{0} strength',
   '{0} Sätze': '{0} sets',
   '{0} Sätze{1}': '{0} sets{1}',
   '{0} Tage': '{0} days',
@@ -1290,6 +1290,7 @@ export const en: Record<string, string> = {
   'Überzüge am Kabel': 'Straight-arm pulldown',
   Übung: 'exercise',
   'Übung allgemein': 'exercise in general',
+  'Übung anheften': 'Pin exercise',
   'Übung für „{0}“': 'Exercise for “{0}”',
   'Übung hinzufügen': 'Add exercise',
   'Übung ist': 'exercise is',
