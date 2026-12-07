@@ -49,6 +49,8 @@ export function runSync(): Promise<void> {
         const { mergeSidedPairs, repairSidedMerges } = await import('../local/dedupe');
         await mergeSidedPairs();
         await repairSidedMerges();
+        // Bewegungsplätze von einem Gerät mit älterer App-Version → feste Übungen
+        await (await import('../local/plans')).fixSlotEntries();
       }
       set({ state: 'idle', lastSyncAt: Date.now() });
     } catch (e) {

@@ -23,8 +23,17 @@ describe('Pläne teilen', () => {
     expect(p.days.map((d) => d.n)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
     await importSharedPlan(p);
     const pdes = await all('planDayExercises');
-    expect(pdes.filter((x) => x.slotId).length).toBe(26);
+    expect(pdes.length).toBe(27);
+    expect(pdes.some((x) => x.slotId)).toBe(false);
     expect((await all('exercises')).some((e) => e.name === 'Kabel-Außenrotation')).toBe(true);
+  });
+
+  it('alter Link mit Bewegungsplätzen wird zu festen Übungen', async () => {
+    await resetDb();
+    await importSharedPlan({ v: 1, name: 'Alt', days: [{ n: 'A', x: [{ s: 'horizontal-push', e: 'unbekannt', k: 3, a: 6, b: 10 }] }] });
+    const [p] = await all('planDayExercises');
+    expect(p).toMatchObject({ exerciseId: 'chest-press' });
+    expect(p.slotId).toBeUndefined();
   });
 
   it('ungültige Links werden abgelehnt bzw. begrenzt', () => {

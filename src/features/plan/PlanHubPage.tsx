@@ -12,7 +12,6 @@ import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta, setMeta } from '../../local/db';
 import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
 import { myGyms } from '../../local/queries';
-import { slotById } from '../../domain/slots';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { canonMuscle } from '../../domain/planVolume';
 import { TemplatePicker } from '../profile/TemplatePicker';
@@ -37,7 +36,7 @@ export function PlanHubPage() {
         .map((d) => {
           const items = pdes.filter((p) => p.planDayId === d.id);
           // links/rechts als eine Übung zählen
-          const names = new Set(items.map((p) => (p.slotId ? `slot:${p.slotId}` : splitSide(ex.get(p.exerciseId)?.name ?? p.exerciseId).base.toLowerCase())));
+          const names = new Set(items.map((p) => splitSide(ex.get(p.exerciseId)?.name ?? p.exerciseId).base.toLowerCase()));
           const muscles = new Map<string, number>();
           for (const p of items) {
             const m = ex.get(p.exerciseId)?.muscleGroup;
@@ -47,7 +46,7 @@ export function PlanHubPage() {
             .sort((a, b) => b[1] - a[1])
             .slice(0, 3)
             .map(([m]) => m);
-          return { day: d, count: names.size, top, slots: items.some((p) => slotById(p.slotId)) };
+          return { day: d, count: names.size, top };
         });
     return {
       plans: plans.sort((a, b) => a.order - b.order),

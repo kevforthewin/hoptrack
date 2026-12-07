@@ -13,7 +13,7 @@ export interface DayPreviewItem extends DayItem {
   last?: { w: number; r: number; at: number; sameMachine: boolean };
 }
 
-async function dayContext(gymId: string) {
+export async function dayContext(gymId: string) {
   const [sessions, sets, raw, exercises, gyms, keys] = await Promise.all([all('sessions'), all('sets'), all('gymMachines'), all('exercises'), all('gyms'), deviceKeys()]);
   // „Modell“ = Gerät-Schlüssel: eigene Verknüpfung „gleiches Gerät“, sonst Herstellermodell
   const machines = raw.map((m) => ({ ...m, modelId: keys.get(m.id) }));
@@ -51,7 +51,7 @@ export async function planDayForGym(dayId: string, gymId: string): Promise<DayPr
   const pdes = (await db.planDayExercises.where('planDayId').equals(dayId).toArray()).filter((p) => !p.deletedAt).sort((a, b) => a.order - b.order);
   const { ctx, sets, sessionById } = await dayContext(gymId);
   const items = resolveDay(
-    pdes.map((p) => ({ id: p.id, exerciseId: p.exerciseId, slotId: p.slotId, skipped: !!p.skipGyms?.includes(gymId) })),
+    pdes.map((p) => ({ id: p.id, exerciseId: p.insteadIn?.[gymId] ?? p.exerciseId, skipped: !!p.skipGyms?.includes(gymId) })),
     ctx,
   );
   // letzter Arbeitssatz: erst dieses Gerät, sonst die Übung allgemein
@@ -68,13 +68,14 @@ export async function planDayForGym(dayId: string, gymId: string): Promise<DayPr
   });
 }
 
-/** Vorschlag in ein neues Training übernehmen (Übung je Platz, Gerät je Übung) */
+/** Vorschlag in ein neues Training übernehmen (Ersatz-Übung pro Gym, Gerät je Übung) */
 export async function sessionMappingFor(dayId: string, gymId: string) {
   const items = await planDayForGym(dayId, gymId);
+  const pdes = new Map((await db.planDayExercises.where('planDayId').equals(dayId).toArray()).map((p) => [p.id, p]));
   const exerciseFor: Record<string, string> = {};
   const machineFor: Record<string, string> = {};
   for (const it of items) {
-    if (it.slotId) exerciseFor[it.id] = it.exerciseId;
+    if (it.exerciseId !== pdes.get(it.id)?.exerciseId) exerciseFor[it.id] = it.exerciseId;
     if (it.machineId !== undefined) machineFor[it.id] = it.machineId;
   }
   return { exerciseFor, machineFor };

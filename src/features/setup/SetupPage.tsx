@@ -66,7 +66,7 @@ export function SetupPage() {
   /** Plan aus einer Vorlage anlegen; beim Wechsel in der Erklärkarte ersetzt er den eben angelegten */
   const buildFrom = async (templateId: string, freq: number, g: Goal = goal) => {
     if (result) await remove('plans', result.planId);
-    const plan = await createPlanFromTemplate(templateId, freq, g === 'start' || g === 'fit');
+    const plan = await createPlanFromTemplate(templateId, freq, g === 'start' || g === 'fit', gym?.id);
     await setActivePlan(plan.id);
     await setMeta('weeklyGoal', freq);
     if (gym) await setMeta('lastStart', { gymId: gym.id, dayId: '' });

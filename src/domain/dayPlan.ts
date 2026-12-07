@@ -1,20 +1,10 @@
 import { tr } from '../i18n';
 /**
- * Trainingstag × Gym → konkrete Übungen und Geräte.
+ * Trainingstag × Gym → Geräte und Hinweise für die Vorschau und den Start des Trainings.
  *
- * Ein Plantag besteht aus festen Übungen und Bewegungsplätzen („Horizontal drücken“). Für ein Gym wird
- * daraus ein Vorschlag, der genau so auch beim Start des Trainings übernommen wird:
- *
- * Übung für einen Platz (Reihenfolge der Kriterien):
- *  1. die Alternative, die du in diesem Gym zuletzt gemacht hast
- *  2. eine Alternative mit Gerät, dessen Herstellermodell du schon aus einem anderen Gym kennst
- *     (deine Gewichte sind dann direkt vergleichbar)
- *  3. die erste Alternative mit Gerät in diesem Gym (Vorzugsreihenfolge des Platzes)
- *  4. die erste Freihantel-Alternative
- * Übungen, die an diesem Tag schon vorkommen, werden übersprungen, solange es eine andere Möglichkeit gibt
- * (z. B. „Bizeps“ und „Bizeps (Variante)“ nicht zweimal Kabelcurls).
- *
- * Gerät für eine Übung: zuletzt hier benutzt → bekanntes Modell → erstes erfasstes Gerät; Freihantel ohne Gerät.
+ * Im Plan stehen feste Übungen (Ersatz pro Gym schon eingerechnet). Gerät: zuletzt hier benutzt → bekanntes
+ * Modell → erstes erfasstes Gerät; Freihantel ohne Gerät.
+ * Nur beim Anlegen aus einer Vorlage wird je Bewegungsplatz einmal eine Übung gewählt (pickTemplateDay).
  */
 import { slotById } from './slots';
 
@@ -22,8 +12,8 @@ export type DayReason = 'last-here' | 'model-known' | 'machine' | 'free' | 'miss
 
 export interface DayInputItem {
   id: string;
+  /** Übung in diesem Gym (Ersatz pro Gym schon eingerechnet) */
   exerciseId: string;
-  slotId?: string;
   /** in diesem Gym ausgeblendet */
   skipped?: boolean;
 }
@@ -45,7 +35,6 @@ export interface DayContext {
 
 export interface DayItem {
   id: string;
-  slotId?: string;
   exerciseId: string;
   /** Gerät-ID; '' = Freihantel ohne Gerät; undefined = kein passendes Gerät erfasst */
   machineId?: string;
@@ -102,23 +91,23 @@ export function pickForSlot(alternatives: string[], ctx: DayContext, used: Set<s
 }
 
 export function resolveDay(items: DayInputItem[], ctx: DayContext): DayItem[] {
-  // feste Übungen belegen ihre Übung zuerst, damit Plätze ihnen ausweichen
-  const used = new Set(items.filter((i) => !i.slotId && !i.skipped).map((i) => i.exerciseId));
   return items.map((it) => {
-    const slot = slotById(it.slotId);
-    let exerciseId = it.exerciseId;
-    let reason: DayReason;
-    if (slot) {
-      const r = pickForSlot(slot.alternatives, ctx, used);
-      exerciseId = r.exerciseId;
-      reason = r.reason;
-      if (!it.skipped) used.add(exerciseId);
-    } else {
-      reason = hasMachine(exerciseId, ctx) ? (ctx.lastHere.has(exerciseId) ? 'last-here' : 'machine') : ctx.freeWeight.has(exerciseId) ? 'free' : 'missing';
-    }
+    const exerciseId = it.exerciseId;
+    let reason: DayReason = hasMachine(exerciseId, ctx) ? (ctx.lastHere.has(exerciseId) ? 'last-here' : 'machine') : ctx.freeWeight.has(exerciseId) ? 'free' : 'missing';
     const m = pickMachine(exerciseId, ctx);
     if (reason === 'machine' && m.knownFrom) reason = 'model-known';
-    return { id: it.id, slotId: it.slotId, exerciseId, machineId: m.machineId, reason, knownFrom: m.knownFrom, skipped: !!it.skipped };
+    return { id: it.id, exerciseId, machineId: m.machineId, reason, knownFrom: m.knownFrom, skipped: !!it.skipped };
+  });
+}
+
+/** Vorlage → feste Übungen: je Platz einmal die passende Alternative fürs Gym wählen, ohne Doppelungen am Tag */
+export function pickTemplateDay(slotIds: string[], ctx?: DayContext): string[] {
+  const used = new Set<string>();
+  return slotIds.map((id) => {
+    const alts = slotById(id)?.alternatives ?? [];
+    const ex = ctx ? pickForSlot(alts, ctx, used).exerciseId : (alts.find((a) => !used.has(a)) ?? alts[0]);
+    used.add(ex);
+    return ex;
   });
 }
 

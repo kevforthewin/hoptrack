@@ -9,6 +9,7 @@ import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
 import {
   ArrowDown,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
   Check,
@@ -50,6 +51,8 @@ const HINT_STYLE = {
 } as const;
 
 interface Props {
+  /** Plan-Übung durch eine andere ersetzen (gibt's hier nicht / nur heute) */
+  onReplace?: () => void;
   sessionId: string;
   gymId: string;
   exercise: Exercise;
@@ -78,7 +81,6 @@ interface Props {
   /** Karte zuklappen (Kopf antippen oder Pfeil) */
   onCollapse?: () => void;
   hideNewHere?: boolean;
-  slot?: { label: string; options: { exercise: Exercise; inGym: boolean }[]; onSwap: (exerciseId: string) => void };
 }
 
 const scoreOf = (type: Exercise['type'], s: WorkSet) =>
@@ -96,7 +98,7 @@ export function ExerciseCard({
   ensureMachine,
   onMove,
   onRemove,
-  slot,
+  onReplace,
   deload,
   onSkip,
   plan,
@@ -186,13 +188,11 @@ export function ExerciseCard({
       : machine.label
     : exercise.freeWeight
       ? freeLabel(exercise)
-      : needsMachine
-        ? tr('Gerät wählen')
-        : tr('Gerät hier');
+      : tr('Gerät wählen');
   const subText = machine && !sameName && linkedGym ? tr('wie in {0}', [linkedGym]) : !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
 
-  // ohne Gerät und ohne Auswahl gibt es nichts zu wählen – „Gerät hier“ wäre nur Rauschen (benennen geht über „…“)
-  const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight;
+  // ohne Gerät: Zeile trotzdem zeigen, wenn man die Übung hier ersetzen kann (Gerät gibt's hier nicht)
+  const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight || !!onReplace;
   const sideSplit = side ? { base: exercise.name, side } : pair ? splitSide(exercise.name) : undefined;
   const machineButton = (
     <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
@@ -344,30 +344,17 @@ export function ExerciseCard({
               <X size={18} /> {tr('Heute überspringen')}
             </Button>
           )}
-          {slot && (
-            <section className="mb-2">
-              <h3 className="label">{tr('Übung für „{0}“', [slot.label])}</h3>
-              <ul className="divide-y divide-slate-800 rounded-2xl bg-slate-800/50">
-                {slot.options.map((o) => (
-                  <li key={o.exercise.id}>
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between px-3 py-2.5 text-left"
-                      onClick={() => {
-                        slot.onSwap(o.exercise.id);
-                        setMenu(false);
-                      }}
-                    >
-                      <span>
-                        {o.exercise.id === exercise.id && '✓ '}
-                        {trName(o.exercise.name)}
-                      </span>
-                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? freeLabel(o.exercise) : o.inGym ? tr('schon hier gemacht') : ''}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {onReplace && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setMenu(false);
+                onReplace();
+              }}
+            >
+              <ArrowLeftRight size={18} /> {tr('Andere Übung')}
+            </Button>
           )}
           <Button
             variant="secondary"
@@ -475,6 +462,7 @@ export function PickMachineModal({
   machines,
   onPick,
   onAddNew,
+  onReplace,
 }: {
   open: boolean;
   onClose: () => void;
@@ -482,6 +470,8 @@ export function PickMachineModal({
   machines: GymMachine[];
   onPick: (id: string | undefined) => void;
   onAddNew: (label: string) => void;
+  /** Übung gibt's in diesem Gym nicht → andere wählen */
+  onReplace?: () => void;
 }) {
   const [label, setLabel] = useState('');
   const ids = machines.map((m) => m.id).join();
@@ -530,6 +520,12 @@ export function PickMachineModal({
           </Button>
         </div>
       </div>
+      {onReplace && (
+        <button type="button" className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-slate-800/60 px-4 py-3 text-left" onClick={onReplace}>
+          <ArrowLeftRight size={18} className="shrink-0 text-slate-400" />
+          <span className="flex-1 font-medium">{tr('Gibt’s hier nicht – andere Übung')}</span>
+        </button>
+      )}
     </Modal>
   );
 }

@@ -12,8 +12,6 @@ export interface VisUnit {
   key: string;
   exerciseId: string;
   name: string;
-  /** Platz aus einer Vorlage (dann gilt nur dieser Platz als Gruppe) */
-  slotId?: string;
   freeWeight?: boolean;
   hasMachineInGym: boolean;
   workSets: number;
@@ -39,7 +37,7 @@ export function hiddenUnits(units: VisUnit[], skipped: string[] = [], shown: str
       continue;
     }
     // exakt gleiche Übung schon weiter oben (z. B. aus einem Plan für mehrere Gyms) → nur einmal zeigen
-    const first = units.find((x) => x.exerciseId === u.exerciseId && x.side === u.side && !u.slotId && !x.gymExcluded);
+    const first = units.find((x) => x.exerciseId === u.exerciseId && x.side === u.side && !x.gymExcluded);
     if (first && first.key !== u.key && !skipped.includes(first.key)) {
       out.set(u.key, { type: 'duplicate', of: first.name });
       continue;

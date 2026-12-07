@@ -19,9 +19,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, remove, save } from '../../local/db';
 import { decideNewHere, lastMachineFor, prescriptionOf } from '../../local/queries';
-import { resolveSlotInGym } from '../../local/plans';
 import { planDayForGym } from '../../local/dayPlan';
-import { slotById } from '../../domain/slots';
+import { alternativesFor } from '../../domain/slots';
+import { ReplaceExerciseModal } from './ReplaceExerciseModal';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
@@ -63,6 +63,8 @@ export function ActiveSessionPage() {
   }, [id]);
 
   const [picking, setPicking] = useState<Unit | null>(null);
+  /** „Andere Übung“: Plan-Übung in diesem Gym ersetzen */
+  const [replacing, setReplacing] = useState<Unit | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
   /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
@@ -71,7 +73,8 @@ export function ActiveSessionPage() {
   const units: Unit[] = useMemo(() => {
     if (!data) return [];
     const { session, pdes, sets, exercises } = data;
-    const planUnits = pdes.map((p) => ({ key: p.id, exercise: exercises.get((p.slotId && session.exerciseFor?.[p.id]) || p.exerciseId)!, pde: p })).filter((u) => u.exercise);
+    // Ersatz (im Gym gemerkt oder nur heute) steht in exerciseFor
+    const planUnits = pdes.map((p) => ({ key: p.id, exercise: exercises.get(session.exerciseFor?.[p.id] || p.exerciseId)!, pde: p })).filter((u) => u.exercise);
     const extraKeys = (session.order ?? []).filter((k) => k.startsWith('ex:'));
     const extras = extraKeys.map((k) => ({ key: k, exercise: exercises.get(exOfKey(k))! })).filter((u) => u.exercise);
     // Sätze ohne passende Einheit (z. B. importiert) als eigene Einheiten zeigen
@@ -91,23 +94,20 @@ export function ActiveSessionPage() {
       .map((x) => x.u);
   }, [data]);
 
-  // Plätze aus Vorlagen auflösen (welche Übung in diesem Gym) und Geräte zuordnen
+  // Ersatz pro Gym übernehmen (falls das Training nicht über die Vorschau gestartet wurde) und Geräte zuordnen
   // (zuletzt in diesem Gym genutztes Gerät der Übung)
   useEffect(() => {
     if (!data) return;
     const ef = data.session.exerciseFor ?? {};
     const mf = data.session.machineFor ?? {};
-    const slotMissing = units.filter((u) => u.pde?.slotId && !(u.key in ef));
-    const machineMissing = units.filter((u) => !(u.key in mf) && !(u.pde?.slotId && !(u.key in ef)));
-    if (!slotMissing.length && !machineMissing.length) return;
+    const gymId = data.session.gymId;
+    const insteadMissing = units.filter((u) => u.pde?.insteadIn?.[gymId] && !(u.key in ef));
+    const machineMissing = units.filter((u) => !(u.key in mf) && !insteadMissing.includes(u));
+    if (!insteadMissing.length && !machineMissing.length) return;
     (async () => {
       const nextEf = { ...ef };
-      // gleiche Auflösung wie die Vorschau (ohne doppelte Übungen am Tag); einzelne Plätze notfalls direkt
-      const planned = data.session.planDayId ? await planDayForGym(data.session.planDayId, data.session.gymId) : [];
-      for (const u of slotMissing) {
-        const ex = planned.find((p) => p.id === u.key)?.exerciseId ?? (await resolveSlotInGym(u.pde!.slotId!, data.session.gymId));
-        if (ex) nextEf[u.key] = ex;
-      }
+      for (const u of insteadMissing) nextEf[u.key] = u.pde!.insteadIn![gymId];
+      const planned = data.session.planDayId ? await planDayForGym(data.session.planDayId, gymId) : [];
       const nextMf = { ...mf };
       for (const u of machineMissing) {
         const p = planned.find((x) => x.id === u.key && x.exerciseId === u.exercise.id && x.machineId);
@@ -177,10 +177,16 @@ export function ActiveSessionPage() {
     [keys[i], keys[j]] = [keys[j], keys[i]];
     setOrder(keys);
   };
-  const swapExercise = async (u: Unit, exerciseId: string) => {
+  /** Plan-Übung in diesem Training ersetzen; `remember` merkt den Ersatz für dieses Gym (null = Ersatz im Gym aufheben) */
+  const swapExercise = async (u: Unit, exerciseId: string, remember: boolean | null) => {
     const nextMf = { ...mf };
     delete nextMf[u.key];
     await patch('sessions', session.id, { exerciseFor: { ...(session.exerciseFor ?? {}), [u.key]: exerciseId }, machineFor: nextMf });
+    if (!u.pde || remember === false) return;
+    const insteadIn = { ...(u.pde.insteadIn ?? {}) };
+    if (remember && exerciseId !== u.pde.exerciseId) insteadIn[session.gymId] = exerciseId;
+    else delete insteadIn[session.gymId];
+    await patch('planDayExercises', u.pde.id, { insteadIn: Object.keys(insteadIn).length ? insteadIn : undefined });
   };
   /** Gerät entsteht beim Trainieren: beim ersten Satz bzw. per Stichwort („Matrix“) in diesem Gym anlegen */
   const createMachine = async (u: Unit, label?: string) => {
@@ -237,7 +243,6 @@ export function ActiveSessionPage() {
       key: u.key,
       exerciseId: u.exercise.id,
       name: u.exercise.name,
-      slotId: u.pde?.slotId,
       freeWeight: u.exercise.freeWeight,
       hasMachineInGym: machines.some((m) => m.exerciseId === u.exercise.id),
       workSets: setsOf(u).filter((s) => !s.isWarmup).length,
@@ -351,18 +356,7 @@ export function ActiveSessionPage() {
             }
           : undefined
       }
-      slot={
-        u.pde?.slotId && setsOf(u).length === 0
-          ? {
-              label: slotById(u.pde.slotId)?.label ?? '',
-              options: (slotById(u.pde.slotId)?.alternatives ?? [])
-                .map((id) => data.exercises.get(id))
-                .filter((e): e is Exercise => !!e)
-                .map((e) => ({ exercise: e, inGym: machines.some((m) => m.exerciseId === e.id) || !!e.freeWeight })),
-              onSwap: (id: string) => swapExercise(u, id),
-            }
-          : undefined
-      }
+      onReplace={u.pde && group.length === 1 && setsOf(u).length === 0 ? () => setReplacing(u) : undefined}
     />
   );
 
@@ -479,6 +473,14 @@ export function ActiveSessionPage() {
         exercise={picking?.exercise}
         machines={machinesFor(picking ?? undefined)}
         onPick={(mid) => picking && pickMachine(picking, mid)}
+        onReplace={
+          picking?.pde && setsOf(picking).length === 0 && !groups.some((g) => g.length > 1 && g.includes(picking))
+            ? () => {
+                setReplacing(picking);
+                setPicking(null);
+              }
+            : undefined
+        }
         onAddNew={async (label) => {
           if (picking) await createMachine(picking, label);
           setPicking(null);
@@ -492,6 +494,22 @@ export function ActiveSessionPage() {
         prefer={splitOfDayName(day?.name ?? '')}
         onAdd={addExercise}
       />
+      {replacing?.pde && (
+        <ReplaceExerciseModal
+          planned={data.exercises.get(replacing.pde.exerciseId) ?? replacing.exercise}
+          current={replacing.exercise}
+          gymName={gym?.name ?? tr('diesem Gym')}
+          options={alternativesFor(replacing.pde.exerciseId)
+            .map((id) => data.exercises.get(id))
+            .filter((e): e is Exercise => !!e)
+            .map((e) => ({ exercise: e, note: machines.some((m) => m.exerciseId === e.id) ? tr('Gerät hier') : e.freeWeight ? tr('Freihantel') : undefined }))}
+          all={[...data.exercises.values()]}
+          taken={new Set(visible.filter((x) => x.key !== replacing.key).map((x) => x.exercise.id))}
+          onPick={(id, remember) => swapExercise(replacing, id, remember)}
+          onReset={() => swapExercise(replacing, replacing.pde!.exerciseId, null)}
+          onClose={() => setReplacing(null)}
+        />
+      )}
       {/* Pause nach jedem Satz, außer nach dem letzten geplanten */}
       <RestTimer lastSetAt={lastSetAt} enabled={!session.finishedAt && doneSets < plannedSets} />
     </>

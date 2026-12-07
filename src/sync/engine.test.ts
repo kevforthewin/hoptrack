@@ -100,4 +100,23 @@ describe('sync', () => {
     const { getMeta } = await import('../local/db');
     expect(await getMeta<string[]>('syncRejected')).toHaveLength(1);
   });
+
+  it('Spalte fehlt auf dem Server (Migration noch nicht ausgeführt): Zeile geht ohne sie hoch', async () => {
+    const s = fakeServer();
+    const upsert = s.api.upsert;
+    s.api.upsert = async (table, rows) => {
+      if (rows.some((r) => 'instead_in' in r)) throw new Error("Could not find the 'instead_in' column of 'plan_day_exercises' in the schema cache");
+      return upsert(table, rows);
+    };
+    await setMeta('userId', 'u');
+    const p = await save('planDayExercises', { planDayId: 'd', exerciseId: 'butterfly', order: 0, sets: 3, repMin: 8, repMax: 12, insteadIn: { g: 'cable-fly' } });
+    await push(s.api);
+    const remote = s.tables.get('plan_day_exercises')!.get(p.id)!;
+    expect(remote.exercise_id).toBe('butterfly');
+    expect('instead_in' in remote).toBe(false);
+    expect((await db.planDayExercises.get(p.id))?.insteadIn).toEqual({ g: 'cable-fly' });
+    // eigenes Echo vom Server überschreibt das lokale Feld nicht
+    await pull(s.api);
+    expect((await db.planDayExercises.get(p.id))?.insteadIn).toEqual({ g: 'cable-fly' });
+  });
 });

@@ -124,13 +124,6 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
-/**
- * Welche Übung wird im Gym für einen Platz genommen?
- * @param available Übungen, für die es im Gym ein Gerät gibt
- * @param freeWeight Freihantel-Übungen (gehen überall)
- * @param lastUsed zuletzt in diesem Gym gemachte Alternative dieses Platzes
- */
-export function resolveSlot(slot: Slot, available: Set<string>, freeWeight: Set<string>, lastUsed?: string): string {
-  if (lastUsed && slot.alternatives.includes(lastUsed) && (available.has(lastUsed) || freeWeight.has(lastUsed))) return lastUsed;
-  return slot.alternatives.find((a) => available.has(a)) ?? slot.alternatives.find((a) => freeWeight.has(a)) ?? slot.alternatives[0];
-}
+/** Vorschläge, wenn es eine Übung im Gym nicht gibt: die anderen Alternativen aller Plätze, in denen sie vorkommt */
+export const alternativesFor = (exerciseId: string): string[] =>
+  [...new Set(SLOTS.filter((s) => s.alternatives.includes(exerciseId)).flatMap((s) => s.alternatives))].filter((x) => x !== exerciseId);

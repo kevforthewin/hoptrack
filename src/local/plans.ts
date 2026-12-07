@@ -1,6 +1,9 @@
 import { tr } from '../i18n';
 /** Pläne aus Vorlagen anlegen und Plätze im Gym auflösen. */
-import { repsFor, resolveSlot, slotById, TEMPLATES } from '../domain/slots';
+import { repsFor, slotById, TEMPLATES } from '../domain/slots';
+import { pickTemplateDay } from '../domain/dayPlan';
+import { fixSlots } from '../domain/slotMigration';
+import { dayContext } from './dayPlan';
 import { planDuplicates } from '../domain/planDedupe';
 import { nextPlanDay } from '../domain/planRotation';
 import { all, db, getMeta, patch, remove, save, setMeta } from './db';
@@ -8,42 +11,41 @@ import { isDeloadWeek, nextDeloadWeek, type DeloadOverride } from '../domain/del
 import { weekStart } from '../domain/insights';
 import type { SharedPlan } from '../domain/planShare';
 
-/** @param easy Einsteiger/„fit bleiben“: Grundübungen mit 8–12 Wdh. */
-export async function createPlanFromTemplate(templateId: string, frequency?: number, easy = false) {
+/**
+ * Plan aus einer Vorlage: je Platz wird einmal die passende Übung fürs Gym gewählt und fest gespeichert.
+ * @param easy Einsteiger/„fit bleiben“: Grundübungen mit 8–12 Wdh.
+ */
+export async function createPlanFromTemplate(templateId: string, frequency?: number, easy = false, gymId?: string) {
   const t = TEMPLATES.find((x) => x.id === templateId);
   if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
   const plans = await all('plans');
   const name = t.frequencies.length > 1 ? tr('{0} ({1}×/Woche)', [t.name, freq]) : t.name;
   const plan = await save('plans', { name, order: plans.length });
+  const ctx = gymId ? (await dayContext(gymId)).ctx : undefined;
   for (const [i, d] of t.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
+    const picked = pickTemplateDay(d.slots, ctx);
     for (const [k, slotId] of d.slots.entries()) {
-      const slot = slotById(slotId)!;
-      await save('planDayExercises', { planDayId: day.id, exerciseId: slot.alternatives[0], slotId, order: k, ...repsFor(slot, easy) });
+      await save('planDayExercises', { planDayId: day.id, exerciseId: picked[k], order: k, ...repsFor(slotById(slotId)!, easy) });
     }
   }
   await setMeta('weeklyGoal', freq);
   return plan;
 }
 
-/** Übung für einen Platz in einem Gym (zuletzt dort gemachte Alternative bevorzugt). */
-export async function resolveSlotInGym(slotId: string, gymId: string): Promise<string | undefined> {
-  const slot = slotById(slotId);
-  if (!slot) return undefined;
-  const [machines, exercises] = await Promise.all([db.gymMachines.where('gymId').equals(gymId).toArray(), all('exercises')]);
-  const available = new Set(machines.filter((m) => !m.deletedAt).map((m) => m.exerciseId));
-  const free = new Set(exercises.filter((e) => e.freeWeight).map((e) => e.id));
-  // zuletzt in diesem Gym gemachte Alternative
-  const sessions = new Map((await db.sessions.where('gymId').equals(gymId).toArray()).filter((s) => !s.deletedAt).map((s) => [s.id, s.startedAt]));
-  let last: { ex: string; ts: number } | undefined;
-  for (const ex of slot.alternatives) {
-    for (const s of await db.sets.where('exerciseId').equals(ex).toArray()) {
-      const ts = sessions.get(s.sessionId);
-      if (ts !== undefined && !s.deletedAt && (!last || ts > last.ts)) last = { ex, ts };
-    }
-  }
-  return resolveSlot(slot, available, free, last?.ex);
+/** Alte Bewegungsplätze einmalig in feste Übungen umwandeln (mit Ersatz pro Gym aus deinen Trainings) */
+export async function fixSlotEntries() {
+  const pdes = (await all('planDayExercises')).filter((p) => p.slotId);
+  if (!pdes.length) return 0;
+  const [sessions, worked] = await Promise.all([all('sessions'), sessionsWithWork()]);
+  for (const f of fixSlots(
+    pdes,
+    sessions.filter((s) => worked.has(s.id)),
+  ))
+    await patch('planDayExercises', f.id, { exerciseId: f.exerciseId, insteadIn: f.insteadIn, slotId: undefined });
+  await dedupePlanEntries();
+  return pdes.length;
 }
 
 /** Nächster Trainingstag: Tag nach dem zuletzt trainierten Tag desselben Plans. */
@@ -132,7 +134,7 @@ export async function exportPlan(planId: string): Promise<SharedPlan> {
         .sort((a, b) => a.order - b.order)
         .map((p) => {
           used.add(p.exerciseId);
-          return { s: p.slotId, e: p.exerciseId, k: p.sets, a: p.repMin, b: p.repMax };
+          return { e: p.exerciseId, k: p.sets, a: p.repMin, b: p.repMax };
         }),
     })),
   };
@@ -151,10 +153,10 @@ export async function importSharedPlan(p: SharedPlan) {
   for (const [i, d] of p.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.n, order: i });
     for (const [k, it] of d.x.entries()) {
-      const slot = slotById(it.s);
-      const exerciseId = exists.has(it.e) ? it.e : slot?.alternatives[0];
-      if (!exerciseId) continue; // unbekannte Übung ohne Platz → weglassen
-      await save('planDayExercises', { planDayId: day.id, exerciseId, slotId: slot?.id, order: k, sets: it.k, repMin: it.a, repMax: it.b });
+      // ältere geteilte Pläne enthalten noch Bewegungsplätze → erste Alternative als feste Übung
+      const exerciseId = exists.has(it.e) ? it.e : slotById(it.s)?.alternatives[0];
+      if (!exerciseId) continue; // unbekannte Übung → weglassen
+      await save('planDayExercises', { planDayId: day.id, exerciseId, order: k, sets: it.k, repMin: it.a, repMax: it.b });
     }
   }
   if (p.perWeek) await setMeta('weeklyGoal', p.perWeek);

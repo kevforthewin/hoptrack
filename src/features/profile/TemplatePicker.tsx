@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
 import { slotById, TEMPLATES } from '../../domain/slots';
-import { all, save } from '../../local/db';
+import { all, getMeta, save } from '../../local/db';
 import { createPlanFromTemplate } from '../../local/plans';
 import { TemplateFacts } from './PlanGuide';
 
@@ -26,7 +26,9 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
 
   const take = async (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id)!;
-    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0]);
+    // Übungen passend zum zuletzt genutzten Gym wählen
+    const gymId = (await getMeta<{ gymId?: string }>('lastStart'))?.gymId || undefined;
+    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0], false, gymId);
     onClose();
     nav(`/plan/${plan.id}`);
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
-import { repsFor, resolveSlot, slotById, SLOTS, TEMPLATES } from './slots';
+import { alternativesFor, repsFor, slotById, SLOTS, TEMPLATES } from './slots';
 
 describe('Bewegungsplätze und Vorlagen', () => {
   it('alle Alternativen und Plätze existieren', () => {
@@ -14,14 +14,10 @@ describe('Bewegungsplätze und Vorlagen', () => {
     expect(repsFor(slotById('biceps')!)).toEqual({ sets: 3, repMin: 10, repMax: 15 });
   });
 
-  it('Auflösung im Gym: zuletzt genutzt > Gerät vorhanden > Freihantel', () => {
-    const slot = slotById('horizontal-push')!;
-    const free = new Set(['bench-press', 'db-bench-press']);
-    expect(resolveSlot(slot, new Set(['chest-press']), free)).toBe('chest-press');
-    expect(resolveSlot(slot, new Set(), free)).toBe('bench-press');
-    expect(resolveSlot(slot, new Set(['chest-press']), free, 'db-bench-press')).toBe('db-bench-press');
-    // zuletzt genutzt, aber im Gym nicht (mehr) vorhanden → normale Reihenfolge
-    const lat = slotById('vertical-pull')!;
-    expect(resolveSlot(lat, new Set(['assisted-pullup']), new Set(['pullup']), 'lat-pulldown')).toBe('assisted-pullup');
+  it('Vorschläge, wenn es eine Übung im Gym nicht gibt', () => {
+    expect(alternativesFor('chest-press')).toEqual(['bench-press', 'db-bench-press']);
+    expect(alternativesFor('cable-curl')).toEqual(expect.arrayContaining(['biceps-curl-machine', 'hammer-curl', 'db-curl']));
+    expect(alternativesFor('cable-curl')).not.toContain('cable-curl');
+    expect(alternativesFor('unbekannt')).toEqual([]);
   });
 });

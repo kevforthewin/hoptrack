@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { all, db, getMeta, patch, resetDb, save } from './db';
 import { targetFor } from './queries';
-import { createPlanFromTemplate, deloadState, resolveSlotInGym, setDeloadThisWeek, suggestNextDay } from './plans';
+import { createPlanFromTemplate, deloadState, fixSlotEntries, setDeloadThisWeek, suggestNextDay } from './plans';
 import { toRemote } from '../sync/mapping';
 
 describe('Pläne aus Vorlagen', () => {
@@ -9,31 +9,50 @@ describe('Pläne aus Vorlagen', () => {
     await resetDb();
   });
 
-  it('Upper/Lower: 4 Tage mit Plätzen, Wochenziel 4', async () => {
+  it('Upper/Lower: 4 Tage mit festen Übungen, Wochenziel 4', async () => {
     const plan = await createPlanFromTemplate('upper-lower');
     const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
     expect(days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
     const pdes = await all('planDayExercises');
-    expect(pdes.every((p) => p.slotId)).toBe(true);
-    const bench = pdes.find((p) => p.slotId === 'horizontal-push')!;
+    expect(pdes.some((p) => p.slotId)).toBe(false);
+    const bench = pdes.find((p) => p.exerciseId === 'chest-press')!;
     expect([bench.sets, bench.repMin, bench.repMax]).toEqual([3, 6, 10]);
-    expect(toRemote(bench as unknown as Record<string, unknown>).slot_id).toBe('horizontal-push');
+    expect(toRemote(bench as unknown as Record<string, unknown>).exercise_id).toBe('chest-press');
     expect(await getMeta('weeklyGoal')).toBe(4);
     const ppl = await createPlanFromTemplate('ppl', 6);
     expect(ppl.name).toBe('Push / Pull / Legs (6×/Woche)');
     expect(await getMeta('weeklyGoal')).toBe(6);
   });
 
-  it('Platz wird im Gym aufgelöst: Gerät > Freihantel, zuletzt genutzt bevorzugt', async () => {
+  it('Vorlage mit Gym: Übung passend zu den Geräten dort, fest gespeichert', async () => {
     const gymA = await save('gyms', { name: 'A' });
-    const gymB = await save('gyms', { name: 'B' });
-    await save('gymMachines', { gymId: gymA.id, exerciseId: 'chest-press', label: 'BP', weightStepKg: 2.5 });
-    expect(await resolveSlotInGym('horizontal-push', gymA.id)).toBe('chest-press');
-    expect(await resolveSlotInGym('horizontal-push', gymB.id)).toBe('bench-press');
-    // in Gym A zuletzt KH-Bankdrücken gemacht → bleibt dabei
-    const s = await save('sessions', { gymId: gymA.id, startedAt: 10 });
-    await save('sets', { sessionId: s.id, exerciseId: 'db-bench-press', setIndex: 1, isWarmup: false, createdAt: 10, weightKg: 24, reps: 10 });
-    expect(await resolveSlotInGym('horizontal-push', gymA.id)).toBe('db-bench-press');
+    await save('gymMachines', { gymId: gymA.id, exerciseId: 'cable-fly', label: 'Kabel', weightStepKg: 2.5 });
+    for (let i = 0; i < 12; i++) await save('gymMachines', { gymId: gymA.id, exerciseId: `x${i}`, label: 'x', weightStepKg: 2.5 });
+    await createPlanFromTemplate('upper-lower', 4, false, gymA.id);
+    const pdes = await all('planDayExercises');
+    expect(pdes.some((p) => p.exerciseId === 'cable-fly')).toBe(true);
+    expect(pdes.some((p) => p.exerciseId === 'butterfly')).toBe(false);
+  });
+
+  it('alte Bewegungsplätze werden zu festen Übungen, mit Ersatz pro Gym; Doppel am Tag verschwindet', async () => {
+    const day = await save('planDays', { planId: 'p', name: 'Push', order: 0 });
+    const fixed = await save('planDayExercises', { planDayId: day.id, exerciseId: 'butterfly', order: 0, sets: 3, repMin: 10, repMax: 15 });
+    const slotFly = await save('planDayExercises', { planDayId: day.id, exerciseId: 'butterfly', slotId: 'chest-iso', order: 1, sets: 3, repMin: 10, repMax: 15 });
+    const slotPress = await save('planDayExercises', { planDayId: day.id, exerciseId: 'chest-press', slotId: 'horizontal-push', order: 2, sets: 3, repMin: 6, repMax: 10 });
+    const train = async (gymId: string, at: number, exerciseFor: Record<string, string>) => {
+      const s = await save('sessions', { gymId, planDayId: day.id, startedAt: at, exerciseFor });
+      await save('sets', { sessionId: s.id, exerciseId: Object.values(exerciseFor)[0], setIndex: 1, isWarmup: false, createdAt: at, weightKg: 40, reps: 8 });
+    };
+    await train('A', 1, { [slotFly.id]: 'butterfly', [slotPress.id]: 'chest-press' });
+    await train('A', 2, { [slotPress.id]: 'chest-press' });
+    await train('B', 3, { [slotPress.id]: 'db-bench-press' });
+    expect(await fixSlotEntries()).toBe(2);
+    const pdes = (await all('planDayExercises')).sort((a, b) => a.order - b.order);
+    expect(pdes.map((p) => p.exerciseId)).toEqual(['butterfly', 'chest-press']);
+    expect(pdes[0].id).toBe(fixed.id);
+    expect(pdes[1]).toMatchObject({ insteadIn: { B: 'db-bench-press' } });
+    expect(pdes.some((p) => p.slotId)).toBe(false);
+    expect(await fixSlotEntries()).toBe(0);
   });
 
   it('nächster Tag folgt dem zuletzt trainierten Tag desselben Plans', async () => {

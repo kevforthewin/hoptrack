@@ -56,12 +56,18 @@ export async function push(remote: RemoteApi): Promise<number> {
  * nicht endlos erneut versucht – der nächste Pull stellt den Serverstand wieder her.
  */
 async function upsertTolerant(remote: RemoteApi, table: SyncTable, rows: Row[]) {
-  const mapped = rows.map((r) => toRemote(r as unknown as Record<string, unknown>));
-  try {
-    await remote.upsert(REMOTE_TABLE[table], mapped);
-    return;
-  } catch (e) {
-    if (isNetworkError(e)) throw e;
+  let mapped = rows.map((r) => toRemote(r as unknown as Record<string, unknown>));
+  // neue Spalte, deren Migration auf dem Server noch fehlt: ohne sie hochladen statt die Zeilen abzulehnen
+  for (let tries = 0; ; tries++) {
+    try {
+      await remote.upsert(REMOTE_TABLE[table], mapped);
+      return;
+    } catch (e) {
+      if (isNetworkError(e)) throw e;
+      const col = missingColumn(e);
+      if (!col || tries >= 5 || !mapped.some((r) => col in r)) break;
+      mapped = mapped.map(({ [col]: _drop, ...rest }) => rest); // eslint-disable-line @typescript-eslint/no-unused-vars
+    }
   }
   const rejected: string[] = [];
   for (const r of mapped) {
@@ -81,6 +87,9 @@ async function upsertTolerant(remote: RemoteApi, table: SyncTable, rows: Row[]) 
     await setMeta(`pull:${table}`, null);
   }
 }
+
+/** PostgREST: „Could not find the 'x' column of 'y' in the schema cache“ (PGRST204) */
+export const missingColumn = (e: unknown): string | undefined => (e instanceof Error ? /Could not find the '([a-z0-9_]+)' column/.exec(e.message)?.[1] : undefined);
 
 export const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof Error && /fetch|network|offline/i.test(e.message));
 
@@ -115,7 +124,9 @@ async function merge(table: SyncTable, rows: Row[]) {
       if (pending.has(r.id) && l.updatedAt > r.updatedAt) return false;
       return r.updatedAt >= l.updatedAt;
     });
-    await tbl(table).bulkPut(winners);
+    // gleicher Stand wie lokal (z. B. eigenes Echo): lokale Felder behalten, die der Server (noch) nicht kennt
+    const byId = new Map(local.filter((l): l is Row => !!l).map((l) => [l.id, l]));
+    await tbl(table).bulkPut(winners.map((r) => (byId.get(r.id)?.updatedAt === r.updatedAt ? { ...byId.get(r.id)!, ...r } : r)));
   });
 }
 

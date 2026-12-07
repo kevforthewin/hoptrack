@@ -131,8 +131,10 @@ export interface PlanDayExercise extends Owned {
   repMax: number;
   targetDurationSec?: number;
   targetDistanceM?: number;
-  /** Bewegungsplatz aus einer Vorlage (z. B. „horizontal-push“) – Übung wird je Gym aufgelöst */
+  /** veraltet: Bewegungsplatz aus alten Vorlagen – wird beim Start einmalig in eine feste Übung umgewandelt (fixSlotEntries) */
   slotId?: string;
+  /** Ersatz pro Gym: in diesem Gym statt `exerciseId` diese Übung (z. B. weil es das Gerät dort nicht gibt) */
+  insteadIn?: Record<string, string>;
   /** Supersatz: abwechselnd mit der Übung direkt darüber */
   supersetWithPrev?: boolean;
   /** Gyms, in denen diese Übung nicht angezeigt wird (z. B. weil es dort kein passendes Gerät gibt) */
@@ -146,7 +148,7 @@ export interface Session extends Owned {
   finishedAt?: number;
   /** Plan-Übung → im Training verwendetes Gerät (Mapping/Tausch) */
   machineFor?: Record<string, string>;
-  /** Plan-Übung mit Bewegungsplatz → in diesem Training gewählte Übung */
+  /** Plan-Übung → in diesem Training stattdessen gemachte Übung (Ersatz im Gym oder nur heute) */
   exerciseFor?: Record<string, string>;
   /** „Heute nicht“ ausgeblendete Übungen (Einheiten-Schlüssel) */
   skipped?: string[];

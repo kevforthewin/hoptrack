@@ -6,7 +6,7 @@ import { askConfirm } from '../../components/confirm';
 import { useEffect, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { ArrowDown, ArrowDownUp, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronRight, Link2, MoreHorizontal, Pencil, Plus, Share2 } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronRight, Link2, MoreHorizontal, Pencil, Share2 } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,7 +16,7 @@ import { Button, Card, IconButton, Modal, PageHeader } from '../../components/ui
 import { encodePlan } from '../../domain/planShare';
 import { activePlan, exportPlan, setActivePlan } from '../../local/plans';
 import { alive, all, db, patch, remove, save } from '../../local/db';
-import { repsFor, slotById, SLOTS } from '../../domain/slots';
+import { SLOTS } from '../../domain/slots';
 import { PlanVolumeCard } from './PlanVolumeCard';
 import { DeloadCard } from './DeloadCard';
 import { isCardioExercise, type PlanDay, type PlanDayExercise } from '../../model/types';
@@ -117,7 +117,7 @@ export function PlanPage() {
           // Links/Rechts derselben Übung als eine Zeile
           const partnerOf = new Map<string, { other: PlanDayExercise; second: boolean }>();
           for (const p of list) {
-            if (partnerOf.has(p.id) || p.slotId) continue;
+            if (partnerOf.has(p.id)) continue;
             const a = splitSide(exercises?.get(p.exerciseId)?.name ?? '');
             if (!a.side) continue;
             const q = list.find((x) => {
@@ -141,26 +141,18 @@ export function PlanPage() {
               <ul className="divide-y divide-slate-800">
                 {rows.map(({ p, partner }, r) => {
                   // Übungsname vorn; bei Bewegungsplätzen stehen die Alternativen fürs jeweilige Gym klein darunter
-                  const nm = exercises?.get(p.exerciseId)?.name ?? slotById(p.slotId)?.label ?? '?';
+                  const nm = exercises?.get(p.exerciseId)?.name ?? '?';
                   const prev = rows[r - 1]?.p;
                   return (
                     <PdeRow
                       key={p.id}
                       pde={p}
                       partner={partner}
-                      name={partner ? `${splitSide(nm).base} (links + rechts)` : exercises?.get(p.exerciseId)?.unilateral && !p.slotId ? `${nm} (links + rechts)` : nm}
-                      hint={
-                        p.slotId
-                          ? (() => {
-                              const alt = (slotById(p.slotId)?.alternatives ?? [])
-                                .filter((a) => a !== p.exerciseId)
-                                .map((a) => exercises?.get(a)?.name)
-                                .filter(Boolean);
-                              return alt.length ? tr('oder {0} – je nach Gym', [alt.join(' / ')]) : undefined;
-                            })()
-                          : undefined
-                      }
-                      prevName={prev ? (exercises?.get(prev.exerciseId)?.name ?? slotById(prev.slotId)?.label ?? '') : undefined}
+                      name={partner ? `${splitSide(nm).base} (links + rechts)` : exercises?.get(p.exerciseId)?.unilateral ? `${nm} (links + rechts)` : nm}
+                      instead={Object.entries(p.insteadIn ?? {})
+                        .filter(([g]) => gymName.has(g))
+                        .map(([g, e]) => ({ id: g, gym: gymName.get(g)!, name: trName(exercises?.get(e)?.name ?? '?') }))}
+                      prevName={prev ? (exercises?.get(prev.exerciseId)?.name ?? '') : undefined}
                       canUp={r > 0}
                       canDown={r < rows.length - 1}
                       onMove={(dir) => moveRow(rows, r, dir)}
@@ -250,7 +242,7 @@ function PdeRow({
   pde,
   partner,
   name,
-  hint,
+  instead,
   prevName,
   canUp,
   canDown,
@@ -263,7 +255,8 @@ function PdeRow({
   /** Gegenstück (links/rechts) – Änderungen gelten für beide */
   partner?: PlanDayExercise;
   name: string;
-  hint?: string;
+  /** Ersatz pro Gym („in Gym B: Bankdrücken“) */
+  instead: { id: string; gym: string; name: string }[];
   /** Übung darüber (für Supersatz) */
   prevName?: string;
   canUp: boolean;
@@ -310,6 +303,7 @@ function PdeRow({
               <span className="tabular-nums text-slate-300">
                 {pde.sets} × {pde.repMin}–{pde.repMax}
               </span>
+              {instead.map((x) => ` · ${tr('in {0}: {1}', [x.gym, x.name])}`).join('')}
               {skippedIn.length > 0 && ` · ${tr('nicht in')} ${skippedIn.map((g) => g.name).join(', ')}`}
             </span>
           </span>
@@ -318,7 +312,6 @@ function PdeRow({
       </div>
       {open && (
         <Modal open onClose={() => setOpen(false)} title={trName(name)}>
-          {hint && <p className="-mt-2 mb-3 text-sm text-slate-400">{hint}</p>}
           <div className="rounded-2xl bg-slate-800/60 px-3 py-1">
             {step(
               tr('Sätze'),
@@ -358,6 +351,22 @@ function PdeRow({
                 {pde.supersetWithPrev && <Check size={16} />}
               </button>
             )}
+            {instead.map((x) => (
+              <Button
+                key={x.id}
+                variant="secondary"
+                className="w-full"
+                onClick={() =>
+                  both.forEach((y) => {
+                    const rest = { ...(y.insteadIn ?? {}) };
+                    delete rest[x.id];
+                    patch('planDayExercises', y.id, { insteadIn: Object.keys(rest).length ? rest : undefined });
+                  })
+                }
+              >
+                {tr('In {0} wieder {1}', [x.gym, trName(name)])}
+              </Button>
+            ))}
             {skippedIn.map((g) => (
               <Button key={g.id} variant="secondary" className="w-full" onClick={() => showIn(g.id)}>
                 {tr('In {0} wieder zeigen', [g.name])}
@@ -402,7 +411,7 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
   const current = exercises?.find((e) => e.id === pde.exerciseId);
   // Übungen, die an diesem Tag schon fest drin sind, nicht nochmal anbieten (sonst steht sie doppelt im Training)
   const inDay = useLiveQuery(
-    async () => new Set((await db.planDayExercises.where('planDayId').equals(pde.planDayId).toArray()).filter((p) => alive(p) && !p.slotId).map((p) => p.exerciseId)),
+    async () => new Set((await db.planDayExercises.where('planDayId').equals(pde.planDayId).toArray()).filter(alive).map((p) => p.exerciseId)),
     [pde.planDayId],
   );
   return (
@@ -413,8 +422,7 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
         multi={false}
         isOn={() => false}
         onToggle={async (id) => {
-          // feste Übung statt Bewegungsplatz: du hast bewusst gewählt
-          await patch('planDayExercises', pde.id, { exerciseId: id, slotId: undefined });
+          await patch('planDayExercises', pde.id, { exerciseId: id });
           if (partner) {
             // links/rechts-Paar: Gegenseite der neuen Übung mitnehmen, sonst wird es eine einzelne Übung
             const chosen = splitSide(exercises?.find((e) => e.id === id)?.name ?? '');
@@ -424,7 +432,7 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
                   return e.id !== id && o.side && o.side !== chosen.side && o.base.toLowerCase() === chosen.base.toLowerCase();
                 })
               : undefined;
-            if (other) await patch('planDayExercises', partner.id, { exerciseId: other.id, slotId: undefined });
+            if (other) await patch('planDayExercises', partner.id, { exerciseId: other.id });
             else await remove('planDayExercises', partner.id);
           }
           onClose();
@@ -437,7 +445,6 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
 
 function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
-  const [slotsOpen, setSlotsOpen] = useState(false);
   const exercises = useLiveQuery(() => all('exercises'), []);
   const inDay = useLiveQuery(async () => new Set((await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).map((p) => p.exerciseId)), [day.id]);
   const base = (exercises ?? []).filter((e) => !isCardioExercise(e));
@@ -457,18 +464,6 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
     }
     onClose();
   };
-  const addSlot = async (slotId: string) => {
-    const sl = slotById(slotId)!;
-    await save('planDayExercises', {
-      planDayId: day.id,
-      exerciseId: sl.alternatives[0],
-      slotId,
-      order: count + picked.length,
-      ...repsFor(sl),
-    });
-    onClose();
-  };
-
   return (
     <Modal open onClose={onClose} title={tr('Übungen für {0}', [day.name])}>
       <CleanupHint />
@@ -480,18 +475,6 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
         note={(id) => (inDay?.has(id) ? tr('schon im Tag') : undefined)}
         create
       />
-      <button type="button" className="mb-2 w-full py-2 text-left text-xs font-semibold text-slate-500" onClick={() => setSlotsOpen(!slotsOpen)}>
-        {tr('{0} Für Fortgeschrittene: Bewegung statt fester Übung (passt sich dem Gym an)', [slotsOpen ? '▾' : '▸'])}
-      </button>
-      {slotsOpen && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {SLOTS.map((sl) => (
-            <button key={sl.id} type="button" onClick={() => addSlot(sl.id)} className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
-              <Plus size={14} /> {sl.label}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="sticky bottom-0 -mx-5 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">
         <Button className="w-full" disabled={!picked.length} onClick={addAll}>
           {picked.length ? tr('{0} {1} hinzufügen', [picked.length, picked.length === 1 ? tr('Übung') : tr('Übungen')]) : tr('Übungen antippen zum Auswählen')}
