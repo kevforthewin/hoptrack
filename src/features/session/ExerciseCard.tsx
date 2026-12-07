@@ -1,4 +1,5 @@
 import { tr, trName } from '../../i18n';
+import { freeLabel } from '../../domain/labels';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
 import { useState, type ReactNode } from 'react';
@@ -187,7 +188,7 @@ export function ExerciseCard({
         : tr('Gerät ändern')
       : machine.label
     : exercise.freeWeight
-      ? tr('Freihantel')
+      ? freeLabel(exercise)
       : needsMachine
         ? tr('Gerät wählen')
         : tr('Gerät hier');
@@ -366,7 +367,7 @@ export function ExerciseCard({
                         {o.exercise.id === exercise.id && '✓ '}
                         {trName(o.exercise.name)}
                       </span>
-                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? tr('Freihantel') : o.inGym ? tr('schon hier gemacht') : ''}</span>
+                      <span className="text-xs text-slate-500">{o.exercise.freeWeight ? freeLabel(o.exercise) : o.inGym ? tr('schon hier gemacht') : ''}</span>
                     </button>
                   </li>
                 ))}
@@ -513,7 +514,7 @@ export function PickMachineModal({
         {exercise.freeWeight && (
           <li>
             <button type="button" className="w-full py-2.5 text-left" onClick={() => onPick(undefined)}>
-              {tr('Freihantel (ohne Gerät)')}
+              {exercise.type === 'bodyweight' ? tr('Ohne Gerät') : tr('Freihantel (ohne Gerät)')}
             </button>
           </li>
         )}

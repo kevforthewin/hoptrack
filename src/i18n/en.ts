@@ -785,6 +785,7 @@ export const en: Record<string, string> = {
   'Oberkörper und Beine im Wechsel': 'Upper body and legs alternating',
   'Oberkörper und Unterkörper im Wechsel, je zwei Varianten.': 'Upper and lower body alternating, two variations each.',
   'Offline – wird nachgeholt': 'Offline – will catch up later',
+  'Ohne Gerät': 'No machine',
   'Ohne Konto bleiben alle Daten auf deinem Handy.': 'Without an account, all data stays on your phone.',
   'Ohne Konto bleiben deine Daten ausschließlich auf deinem Gerät.': 'Without an account, your data stays exclusively on your device.',
   'Ohne Konto weiter': 'Continue without an account',

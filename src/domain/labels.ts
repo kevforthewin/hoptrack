@@ -6,3 +6,6 @@ export const EXERCISE_TYPE_LABEL: Record<ExerciseType, string> = {
   bodyweight: tr('Körpergewicht'),
   time_distance: tr('Zeit / Distanz'),
 };
+
+/** Übung ohne Gerät: „Körpergewicht“ (Klimmzüge, Dips …) statt „Freihantel“ */
+export const freeLabel = (e?: { type?: ExerciseType }) => (e?.type === 'bodyweight' ? tr('Körpergewicht') : tr('Freihantel'));

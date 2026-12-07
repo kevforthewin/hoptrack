@@ -1,4 +1,5 @@
 import { tr, trName } from '../../i18n';
+import { freeLabel } from '../../domain/labels';
 import { LOCALE } from '../../i18n';
 import { ReportLink } from '../legal/ReportLink';
 import { askConfirm } from '../../components/confirm';
@@ -61,7 +62,7 @@ export function GymPage() {
             <ExerciseName name={m.label} className="block text-[15px] font-semibold leading-snug" />
             <span className="line-clamp-1 text-xs text-slate-500">
               {m.exercise?.freeWeight
-                ? tr('Freihantel')
+                ? freeLabel(m.exercise)
                 : m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase()
                   ? trName(m.exercise.name)
                   : trName(m.exercise?.muscleGroup)}

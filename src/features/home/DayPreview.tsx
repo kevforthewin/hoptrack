@@ -1,4 +1,5 @@
 import { tr, trName } from '../../i18n';
+import { freeLabel } from '../../domain/labels';
 /**
  * Vorschau „So läuft dein Training heute in diesem Gym“: Übungen des Plantags, aufgelöst auf die Geräte des Gyms,
  * mit dem letzten Arbeitssatz. Genau diese Zuordnung wird beim Start übernommen.
@@ -80,7 +81,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
               // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname; sonst warum diese Übung
               const base = ex.name.toLowerCase().replace(/\s*\(.*\)/, '');
               const label = m && !m.label.toLowerCase().includes(base) && !base.includes(m.label.toLowerCase()) ? m.label : undefined;
-              const where = it.machineId === '' ? tr('Freihantel') : label || REASON_LABEL[it.reason];
+              const where = it.machineId === '' ? freeLabel(ex) : label || REASON_LABEL[it.reason];
               return (
                 <li key={it.id} className="flex items-center gap-3 py-2">
                   <TechnikTile exercise={ex} size="sm" />
