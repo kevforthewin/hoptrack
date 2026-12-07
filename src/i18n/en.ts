@@ -380,8 +380,6 @@ export const en: Record<string, string> = {
   'Für Konto und Synchronisierung nutzen wir Supabase (Supabase Inc.) als Auftragsverarbeiter, mit Datenspeicherung in der EU (Irland). Gespeichert werden: E-Mail-Adresse, Passwort (nur als sicherer Hash), deine Trainings, Sätze, Pläne, Notizen, Cardio-Einheiten, Körpergewicht sowie die Gyms und Geräte, die du nutzt. Zweck ist die Bereitstellung der App und die Synchronisierung zwischen deinen Geräten (Art. 6 Abs. 1 lit. b DSGVO).':
     'For accounts and sync we use Supabase (Supabase Inc.) as a processor, with data stored in the EU (Ireland). Stored are: email address, password (only as a secure hash), your workouts, sets, plans, notes, cardio sessions, bodyweight and the gyms and machines you use. The purpose is to provide the app and sync between your devices (Art. 6(1)(b) GDPR).',
   'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.': 'An account already exists for this email – please sign in.',
-  'Für ein neues Konto: Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos. Details in den':
-    'For a new account: I consent to my workout and body data (e.g. bodyweight) being stored in my account. You can withdraw at any time by deleting your account. Details in the',
   'Füße auf die Plattform, Knie leicht gebeugt, Rücken gerade.': 'Feet on the platform, knees slightly bent, back straight.',
   'Füße direkt unter der Stange – dann kippen die Knie weit nach vorne.': 'Feet directly under the bar – then your knees tip far forward.',
   'Füße etwa schulterbreit, Zehen leicht nach außen.': 'Feet about shoulder width, toes slightly out.',
@@ -528,6 +526,8 @@ export const en: Record<string, string> = {
   'Hüfte weit nach hinten schieben': 'Push your hips far back',
   'Ich fange gerade an': 'I’m just starting out',
   'Ich habe schon ein Konto': 'I already have an account',
+  'Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos. Details in den':
+    'I consent to my workout and body data (e.g. bodyweight) being stored in my account. You can withdraw at any time by deleting your account. Details in the',
   'Im Supersatz mit „{0}“ (abwechselnd)': 'Superset with “{0}” (alternating)',
   'Im Training': 'During your workout',
   Import: 'Import',
@@ -735,6 +735,7 @@ export const en: Record<string, string> = {
   'Negativ-Brustpresse (Maschine)': 'Decline chest press (machine)',
   Nein: 'No',
   'Nein, andere': 'No, different',
+  'Neu hier? Konto erstellen': 'New here? Create account',
   'Neue Bestwerte': 'New personal bests',
   'Neue Übung': 'New exercise',
   'Neue Übung anlegen': 'Create new exercise',
@@ -744,7 +745,6 @@ export const en: Record<string, string> = {
   'Neuer Trainingstag': 'New training day',
   'Neues Gerät – Startgewicht wählen': 'New machine – choose starting weight',
   'Neues Gym anlegen': 'Create new gym',
-  'Neues Konto erstellen': 'Create new account',
   'Neues Passwort': 'New password',
   'Neues Passwort (mind. 6 Zeichen)': 'New password (min. 6 characters)',
   'Neues Studio, bekannte Maschine': 'New gym, familiar machine',
@@ -804,6 +804,7 @@ export const en: Record<string, string> = {
   'Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.': 'Guidance only, not coaching advice – stop if anything hurts.',
   Passend: 'Matching',
   'Passend zu {0}': 'Matches {0}',
+  Passwort: 'Password',
   'Passwort (mind. 6 Zeichen)': 'Password (min. 6 characters)',
   'Passwort geändert. Melde dich jetzt in HopTrack mit deiner E-Mail und dem neuen Passwort an.': 'Password changed. Now sign in to HopTrack with your email and new password.',
   'Passwort speichern': 'Save password',

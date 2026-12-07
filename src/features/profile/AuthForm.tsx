@@ -8,9 +8,13 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { NotConfirmedError, requestPasswordReset, resendSignupCode, signInWithPassword, signUpWithPassword, verifySignupCode } from '../../sync/useSync';
 
+/** Passwort-Mail braucht eigenes SMTP in Supabase (sonst kommen Mails nur bei Team-Adressen an). Danach auf true. */
+const PASSWORD_RESET = false;
+
 export function AuthForm({ signupFirst = false, onDone }: { /** „Konto erstellen“ als Hauptknopf (Einrichtung) */ signupFirst?: boolean; onDone?: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<'signup' | 'signin'>(signupFirst ? 'signup' : 'signin');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -93,52 +97,56 @@ export function AuthForm({ signupFirst = false, onDone }: { /** „Konto erstell
       </div>
     );
 
-  const primary = signupFirst ? { label: tr('Konto erstellen'), onClick: signUp } : { label: tr('Anmelden'), onClick: signIn };
-  const secondary = signupFirst ? { label: tr('Ich habe schon ein Konto'), onClick: signIn } : { label: tr('Neues Konto erstellen'), onClick: signUp };
+  const signup = mode === 'signup';
+  const switchMode = () => (setMode(signup ? 'signin' : 'signup'), setErr(''));
   return (
     <div className="space-y-2">
       <input className="input" type="email" autoComplete="email" placeholder="E-Mail" value={email} onChange={(e) => setEmail(e.target.value)} />
       <input
         className="input"
         type="password"
-        autoComplete={signupFirst ? 'new-password' : 'current-password'}
-        placeholder={tr('Passwort (mind. 6 Zeichen)')}
+        autoComplete={signup ? 'new-password' : 'current-password'}
+        placeholder={signup ? tr('Passwort (mind. 6 Zeichen)') : tr('Passwort')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <label className="flex items-start gap-2 py-1 text-xs text-slate-400">
-        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-white" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>
-          {tr(
-            'Für ein neues Konto: Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos. Details in den',
-          )}{' '}
-          <Link to="/rechtliches?s=datenschutz" className="underline">
-            {tr('Datenschutzhinweisen')}
-          </Link>
-          .
-        </span>
-      </label>
-      <Button className="w-full" disabled={!valid || busy} onClick={primary.onClick}>
-        {primary.label}
-      </Button>
-      <Button variant="secondary" className="w-full" disabled={!valid || busy} onClick={secondary.onClick}>
-        {secondary.label}
+      {signup && (
+        <label className="flex items-start gap-2 py-1 text-xs text-slate-400">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-white" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>
+            {tr(
+              'Ich willige ein, dass meine Trainings- und Körperdaten (z. B. Körpergewicht) in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos. Details in den',
+            )}{' '}
+            <Link to="/rechtliches?s=datenschutz" className="underline">
+              {tr('Datenschutzhinweisen')}
+            </Link>
+            .
+          </span>
+        </label>
+      )}
+      <Button className="w-full" disabled={!valid || busy || (signup && !consent)} onClick={signup ? signUp : signIn}>
+        {signup ? tr('Konto erstellen') : tr('Anmelden')}
       </Button>
       {err && <p className="text-sm text-red-400">{err}</p>}
-      <button
-        type="button"
-        className="w-full pt-1 text-center text-sm text-slate-400 underline disabled:no-underline disabled:opacity-60"
-        disabled={busy}
-        onClick={() => {
-          if (!/\S+@\S+\.\S+/.test(email)) return setErr(tr('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.'));
-          run(async () => {
-            await requestPasswordReset(email.trim());
-            setResetSent(true);
-          });
-        }}
-      >
-        {tr('Passwort vergessen?')}
+      <button type="button" className="w-full pt-1 text-center text-sm text-slate-400 underline" onClick={switchMode}>
+        {signup ? tr('Ich habe schon ein Konto') : tr('Neu hier? Konto erstellen')}
       </button>
+      {!signup && PASSWORD_RESET && (
+        <button
+          type="button"
+          className="w-full pt-1 text-center text-sm text-slate-400 underline disabled:no-underline disabled:opacity-60"
+          disabled={busy}
+          onClick={() => {
+            if (!/\S+@\S+\.\S+/.test(email)) return setErr(tr('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.'));
+            run(async () => {
+              await requestPasswordReset(email.trim());
+              setResetSent(true);
+            });
+          }}
+        >
+          {tr('Passwort vergessen?')}
+        </button>
+      )}
       {resetSent && (
         <p className="text-sm text-emerald-300">
           {tr(
