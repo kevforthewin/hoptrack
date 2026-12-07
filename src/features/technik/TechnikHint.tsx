@@ -1,12 +1,21 @@
 import { tr } from '../../i18n';
-/** Einmaliger kleiner Tipp unter der ersten Übung: „Bild antippen = Technik in 3D“ – verschwindet nach dem Schließen dauerhaft */
+/** Kleiner Tipp unter der aktuellen Übung: „Bild antippen = Technik in 3D“ – verschwindet nach dem Schließen, dem ersten Öffnen der Technik oder nach drei Übungen */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Rotate3d, X } from 'lucide-react';
+import { useEffect } from 'react';
 import { getMeta, setMeta } from '../../local/db';
 
 export function TechnikHint() {
   // undefined = lädt noch, danach true/false
   const seen = useLiveQuery(async () => (await getMeta<boolean>('technikHintSeen')) ?? false, []);
+  useEffect(() => {
+    void (async () => {
+      if (await getMeta<boolean>('technikHintSeen')) return;
+      const n = ((await getMeta<number>('technikHintShown')) ?? 0) + 1;
+      await setMeta('technikHintShown', n);
+      if (n > 3) await setMeta('technikHintSeen', true);
+    })();
+  }, []);
   if (seen !== false) return null;
   return (
     <div className="mt-2 flex items-center gap-2 text-xs text-orange-200">
