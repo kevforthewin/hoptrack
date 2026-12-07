@@ -39,7 +39,7 @@ export interface DayContext {
   lastMachineHere: Map<string, string>;
   /** Modell → Name eines anderen Gyms, in dem du darauf trainiert hast */
   knownModels: Map<string, string>;
-  /** Gym mit Maschinen, aber noch ohne erfasste Geräte: Maschinen-Alternative statt Freihantel vorschlagen */
+  /** Studio mit noch wenigen erfassten Geräten: Maschinen-Alternative statt Freihantel vorschlagen (preferMachinesFor) */
   preferMachines?: boolean;
 }
 
@@ -65,6 +65,14 @@ export function pickMachine(exerciseId: string, ctx: DayContext): { machineId?: 
   return { machineId: ms[0].id };
 }
 
+/**
+ * Solange in einem Studio erst wenige Geräte erfasst sind, heißt „kein Gerät erfasst“ nicht „gibt es hier nicht“ –
+ * dann die Maschinen-Alternative vorschlagen statt auf Freihantel auszuweichen (sonst kippt nach dem ersten
+ * Training mit einem einzigen erfassten Gerät jeder Platz auf Freihantel/Klimmzüge). Functional-Boxen ausgenommen.
+ */
+export const SPARSE_GYM_MACHINES = 10;
+export const preferMachinesFor = (machineCount: number, kind?: string) => kind !== 'functional' && machineCount < SPARSE_GYM_MACHINES;
+
 const hasMachine = (ex: string, ctx: DayContext) => ctx.machines.some((m) => m.exerciseId === ex);
 const knownModelFor = (ex: string, ctx: DayContext) => ctx.machines.find((m) => m.exerciseId === ex && m.modelId && ctx.knownModels.has(m.modelId));
 
@@ -80,7 +88,7 @@ export function pickForSlot(alternatives: string[], ctx: DayContext, used: Set<s
     if (known) return { exerciseId: known, reason: 'model-known' };
     const machine = pool.find((a) => hasMachine(a, ctx));
     if (machine) return { exerciseId: machine, reason: 'machine' };
-    // neues Gym ohne erfasste Geräte: erste (Maschinen-)Alternative – das Gerät wird im Training gewählt
+    // Studio mit noch wenigen erfassten Geräten: erste (Maschinen-)Alternative – das Gerät wird im Training gewählt
     if (ctx.preferMachines) {
       const mach = pool.find((a) => !ctx.freeWeight.has(a));
       if (mach) return { exerciseId: mach, reason: 'missing' };

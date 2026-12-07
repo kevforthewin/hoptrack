@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveDay, type DayContext } from './dayPlan';
+import { preferMachinesFor, resolveDay, SPARSE_GYM_MACHINES, type DayContext } from './dayPlan';
 
 const ctx = (over: Partial<DayContext> = {}): DayContext => ({
   machines: [],
@@ -78,5 +78,18 @@ describe('Trainingstag im Gym auflösen', () => {
   it('meldet fehlende Geräte bei festen Übungen', () => {
     const r = resolveDay([{ id: 'a', exerciseId: 'leg-extension' }], ctx());
     expect(r[0]).toMatchObject({ reason: 'missing', machineId: undefined });
+  });
+
+  it('Studio mit erst einem erfassten Gerät: Latzug statt Klimmzüge', () => {
+    const c = ctx({ machines: [{ id: 'm1', exerciseId: 'chest-press' }], freeWeight: new Set(['pullup']), preferMachines: preferMachinesFor(1) });
+    const r = resolveDay([{ id: 'a', exerciseId: 'lat-pulldown', slotId: 'vertical-pull' }], c);
+    expect(r[0]).toMatchObject({ exerciseId: 'lat-pulldown', reason: 'missing' });
+  });
+
+  it('Maschinen bevorzugen nur, solange wenige Geräte erfasst sind (nicht in Functional-Boxen)', () => {
+    expect(preferMachinesFor(0)).toBe(true);
+    expect(preferMachinesFor(SPARSE_GYM_MACHINES - 1)).toBe(true);
+    expect(preferMachinesFor(SPARSE_GYM_MACHINES)).toBe(false);
+    expect(preferMachinesFor(0, 'functional')).toBe(false);
   });
 });

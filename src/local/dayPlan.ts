@@ -4,7 +4,7 @@ import { shortGymName } from '../domain/gymName';
  * Wird in der Vorschau auf „Training“, im Plan (Gym-Filter) und beim Start des Trainings verwendet –
  * so trainierst du genau das, was die Vorschau gezeigt hat.
  */
-import { resolveDay, type DayContext, type DayItem } from '../domain/dayPlan';
+import { preferMachinesFor, resolveDay, type DayContext, type DayItem } from '../domain/dayPlan';
 import { all, db } from './db';
 import { deviceKeys } from './queries';
 
@@ -34,14 +34,14 @@ async function dayContext(gymId: string) {
       if (m?.modelId && !knownModels.has(m.modelId)) knownModels.set(m.modelId, gymName.get(ses.gymId) ?? 'einem anderen Gym');
     }
   }
+  const freeIds = new Set(exercises.filter((e) => e.freeWeight).map((e) => e.id));
   const ctx: DayContext = {
     machines: machines.filter((m) => m.gymId === gymId),
-    freeWeight: new Set(exercises.filter((e) => e.freeWeight).map((e) => e.id)),
+    freeWeight: freeIds,
     lastHere,
     lastMachineHere: new Map([...lastMachineHere].map(([k, v]) => [k, v.id])),
     knownModels,
-    // Studio (keine Functional-Box) ohne erfasste Geräte: Maschinen vorschlagen
-    preferMachines: !machines.some((m) => m.gymId === gymId) && gyms.find((g) => g.id === gymId)?.kind !== 'functional',
+    preferMachines: preferMachinesFor(machines.filter((m) => m.gymId === gymId && !freeIds.has(m.exerciseId)).length, gyms.find((g) => g.id === gymId)?.kind),
   };
   return { ctx, sets, sessionById };
 }
