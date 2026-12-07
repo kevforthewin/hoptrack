@@ -43,7 +43,7 @@ export async function loadDemo(now = Date.now()) {
   ];
   const userGyms: UserGym[] = gyms.map((g) => ({ id: `demo-ug-${g.id}`, gymId: g.id, userId: DEMO_USER, updatedAt: t }));
   const plan: Plan = { id: 'demo-plan', name: tr('Beispiel: Push / Pull / Legs'), order: 99, userId: DEMO_USER, updatedAt: t };
-  const days: PlanDay[] = [tr('Drücken'), tr('Ziehen'), tr('Beine')].map((name, i) => ({ id: `demo-day-${i}`, planId: plan.id, name, order: i, userId: DEMO_USER, updatedAt: t }));
+  const days: PlanDay[] = ['Push', 'Pull', 'Legs'].map((name, i) => ({ id: `demo-day-${i}`, planId: plan.id, name, order: i, userId: DEMO_USER, updatedAt: t }));
   const dayEx: [number, string][] = [
     [0, 'chest-press'],
     [0, 'shoulder-press'],

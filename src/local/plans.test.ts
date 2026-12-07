@@ -12,7 +12,7 @@ describe('Pläne aus Vorlagen', () => {
   it('Upper/Lower: 4 Tage mit Plätzen, Wochenziel 4', async () => {
     const plan = await createPlanFromTemplate('upper-lower');
     const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
-    expect(days.map((d) => d.name)).toEqual(['Oberkörper A', 'Unterkörper A', 'Oberkörper B', 'Unterkörper B']);
+    expect(days.map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
     const pdes = await all('planDayExercises');
     expect(pdes.every((p) => p.slotId)).toBe(true);
     const bench = pdes.find((p) => p.slotId === 'horizontal-push')!;
@@ -20,7 +20,7 @@ describe('Pläne aus Vorlagen', () => {
     expect(toRemote(bench as unknown as Record<string, unknown>).slot_id).toBe('horizontal-push');
     expect(await getMeta('weeklyGoal')).toBe(4);
     const ppl = await createPlanFromTemplate('ppl', 6);
-    expect(ppl.name).toBe('Drücken / Ziehen / Beine (6×/Woche)');
+    expect(ppl.name).toBe('Push / Pull / Legs (6×/Woche)');
     expect(await getMeta('weeklyGoal')).toBe(6);
   });
 

@@ -103,7 +103,7 @@ function ModelVisual() {
 function StartVisual() {
   const steps = [
     { t: tr('Gym wählen'), d: tr('Suchen oder in Sekunden selbst anlegen.') },
-    { t: tr('Vorlage nehmen'), d: tr('Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen/Beine.') },
+    { t: tr('Vorlage nehmen'), d: tr('Ganzkörper, Upper/Lower, Push/Pull/Legs.') },
     { t: tr('Einfach trainieren'), d: tr('Geräte entstehen beim Training.') },
   ];
   return (

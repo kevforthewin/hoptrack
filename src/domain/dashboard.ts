@@ -12,7 +12,7 @@ const DAY = 86400000;
 
 export type Split = 'push' | 'pull' | 'legs' | 'other';
 export const SPLITS: Split[] = ['push', 'pull', 'legs', 'other'];
-export const SPLIT_LABEL: Record<Split, string> = { push: tr('Drücken'), pull: tr('Ziehen'), legs: tr('Beine'), other: tr('Frei') };
+export const SPLIT_LABEL: Record<Split, string> = { push: 'Push', pull: 'Pull', legs: 'Legs', other: tr('Frei') };
 
 /** Trainingstag-Name -> Split ("Push", "Beine", "Legs (A)" …). */
 export function splitOfDayName(name?: string): Split {

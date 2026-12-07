@@ -41,8 +41,7 @@ export const SLOTS: Slot[] = [
 
 export const slotById = (id?: string) => SLOTS.find((s) => s.id === id);
 /** Wdh.-Bereich je Platz; Einsteiger und „fit bleiben“: Grundübungen 8–12 statt 6–10 (etwas leichter, gut für die Technik) */
-export const repsFor = (slot: Slot, easy = false) =>
-  slot.compound ? { sets: 3, repMin: easy ? 8 : 6, repMax: easy ? 12 : 10 } : { sets: 3, repMin: 10, repMax: 15 };
+export const repsFor = (slot: Slot, easy = false) => (slot.compound ? { sets: 3, repMin: easy ? 8 : 6, repMax: easy ? 12 : 10 } : { sets: 3, repMin: 10, repMax: 15 });
 
 export interface Template {
   id: string;
@@ -58,7 +57,7 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
-    name: tr('Oberkörper / Unterkörper'),
+    name: tr('Upper / Lower'),
     description: tr('Oberkörper und Beine im Wechsel, je zwei Varianten.'),
     frequencies: [4],
     guide: {
@@ -67,16 +66,16 @@ export const TEMPLATES: Template[] = [
       note: tr('Läuft am besten mit festen Tagen, z. B. Mo, Di, Do, Fr.'),
     },
     days: [
-      { name: tr('Oberkörper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
-      { name: tr('Unterkörper A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
-      { name: tr('Oberkörper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
-      { name: tr('Unterkörper B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
+      { name: tr('Upper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'] },
+      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
+      { name: tr('Upper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'] },
+      { name: tr('Lower B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'] },
     ],
   },
   {
     id: 'ppl',
-    name: tr('Drücken / Ziehen / Beine'),
-    description: tr('Drücken (Brust, Schultern, Trizeps), Ziehen (Rücken, Bizeps), Beine.'),
+    name: tr('Push / Pull / Legs'),
+    description: tr('Push (Brust, Schultern, Trizeps), Pull (Rücken, Bizeps), Legs (Beine).'),
     frequencies: [3, 6],
     guide: {
       fits: tr('du drei oder sechs Tage pro Woche trainieren willst.'),
@@ -84,9 +83,9 @@ export const TEMPLATES: Template[] = [
       note: tr('Mit drei Tagen kommt jeder Muskel einmal pro Woche dran, mit sechs Tagen zweimal.'),
     },
     days: [
-      { name: tr('Drücken'), slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
-      { name: tr('Ziehen'), slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'] },
-      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
+      { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'] },
+      { name: 'Pull', slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'] },
+      { name: 'Legs', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'] },
     ],
   },
   {
@@ -107,7 +106,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'bro-split',
-    name: tr('Ein Muskel pro Tag'),
+    name: 'Bro-Split',
     description: tr('Jeder Muskelbereich hat seinen eigenen Tag.'),
     frequencies: [5],
     guide: {
