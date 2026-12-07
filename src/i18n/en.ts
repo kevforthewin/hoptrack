@@ -499,6 +499,8 @@ export const en: Record<string, string> = {
   'Hohlkreuz machen oder das Gewicht vor den Kopf drücken.': 'Arching your back or pressing the weight in front of your head.',
   'Hohlkreuz machen oder die Ellenbogen zu weit nach hinten nehmen.': 'Arching your back or taking your elbows too far back.',
   HopTrack: 'HopTrack',
+  'HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.':
+    'HopTrack is no substitute for medical advice. Progress carefully and stop if you feel pain.',
   'HopTrack ersetzt keine ärztliche oder trainerische Beratung. Gewichtsvorschläge und Technik-Animationen sind eine Orientierung: Steigere vorsichtig und brich bei Schmerzen ab. Bei Vorerkrankungen vorher ärztlich abklären.':
     'HopTrack is no substitute for medical or coaching advice. Weight suggestions and technique animations are guidance: increase carefully and stop if anything hurts. If you have health conditions, check with a doctor first.',
   'HopTrack ist ein Trainingstagebuch und ersetzt keine ärztliche, physiotherapeutische oder trainerische Beratung. Gewichtsvorschläge, Schätzungen und Technik-Animationen sind eine Orientierung – keine Anweisung und keine Diagnose.':

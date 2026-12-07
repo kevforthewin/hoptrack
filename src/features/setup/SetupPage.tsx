@@ -11,7 +11,7 @@ import { runSync, useSyncStore } from '../../sync/useSync';
 import { AuthForm } from '../profile/AuthForm';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, MapPin, Plus, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -155,10 +155,17 @@ export function SetupPage() {
             ))}
           </div>
           <div className="sticky bottom-0 mt-4 space-y-2 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
-            <Button className="w-full" onClick={() => nav('/')}>
+            {/* Gesundheitshinweis hier statt groß auf der Startseite – mit dem Weiter-Knopf bestätigt */}
+            <p className="text-center text-xs text-slate-500">
+              {tr('HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.')}{' '}
+              <Link to="/rechtliches?s=gesundheit" className="underline">
+                {tr('Mehr dazu')}
+              </Link>
+            </p>
+            <Button className="w-full" onClick={async () => (await setMeta('healthAck', true), nav('/'))}>
               {tr("Passt so – los geht's")}
             </Button>
-            <Button variant="secondary" className="w-full" onClick={() => nav(`/plan/${result.planId}`)}>
+            <Button variant="secondary" className="w-full" onClick={async () => (await setMeta('healthAck', true), nav(`/plan/${result.planId}`))}>
               {tr('Übungen anpassen')}
             </Button>
           </div>
