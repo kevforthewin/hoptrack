@@ -103,6 +103,9 @@ export function ProfilePage() {
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
             {tr('Rundgang ansehen')}
           </Button>
+          <Link to="/technik" className="flex w-full items-center justify-center rounded-full bg-slate-800 px-4 py-3 font-semibold">
+            {tr('Alle Übungen in 3D')}
+          </Link>
           {(demo || !hasOwnData) && (
             <Button
               variant="secondary"

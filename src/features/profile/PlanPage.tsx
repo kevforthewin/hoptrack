@@ -176,12 +176,13 @@ export function PlanPage() {
         onClick={() => setMore(!more)}
         aria-expanded={more}
       >
-        {tr('Mehr: Wochenvolumen, Deload, Teilen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Wochenvolumen, Teilen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
       </button>
       {more && (
         <div className="space-y-4">
           {days && pdes && exercises && <PlanVolumeCard days={days} pdes={pdes} exercises={exercises} />}
-          <DeloadCard plan={plan} />
+          {/* Deload nur noch für alle, die ihn schon eingeschaltet haben (zum Ausschalten) */}
+          {!!plan.deloadEvery && <DeloadCard plan={plan} />}
           <Button variant="secondary" className="w-full" onClick={share}>
             <Share2 size={18} /> {tr('Plan teilen')}
           </Button>

@@ -1,5 +1,4 @@
 import { tr, trName } from '../../i18n';
-import { LOCALE } from '../../i18n';
 import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
@@ -295,7 +294,6 @@ export function ActiveSessionPage() {
     visible.reduce((n, u) => n + Math.max(plannedOf(u), setsOf(u).filter((s) => !s.isWarmup).length), 0),
   );
   const lastSetAt = work.length ? Math.max(...work.map((s) => s.createdAt)) : undefined;
-  const volume = Math.round(work.filter((s) => !s.excluded).reduce((a, s) => a + (s.weightKg ?? 0) * (s.reps ?? 0), 0));
 
   const machinesFor = (u?: Unit): GymMachine[] => (u ? machines.filter((m) => m.exerciseId === u.exercise.id) : []);
 
@@ -379,7 +377,7 @@ export function ActiveSessionPage() {
           </Button>
         }
       />
-      <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} volume={volume} />
+      <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
           <span className="flex-1">{tr('Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
@@ -594,7 +592,7 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
 }
 
 /** Fortschritt im Training: Gym, Sätze als Ring, bisheriges Volumen – bewusst ohne Uhr. */
-function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done: number; planned: number; volume: number }) {
+function ProgressBar({ gymName, done, planned }: { gymName: string; done: number; planned: number }) {
   const pct = planned ? Math.min(1, done / planned) : 0;
   const r = 15;
   const c = 2 * Math.PI * r;
@@ -603,12 +601,7 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
       <span className="chip min-w-0 max-w-[40%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
-      <span className="flex-1 text-right leading-tight">
-        <span className="block text-sm text-slate-400">
-          <span className="font-bold tabular-nums text-white">{volume.toLocaleString(LOCALE)}</span> kg
-        </span>
-        <span className="block whitespace-nowrap text-[11px] text-slate-500">{tr('Gewicht bewegt')}</span>
-      </span>
+      <span className="flex-1" />
       <span className="flex items-center gap-2">
         <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
           <circle cx="18" cy="18" r={r} fill="none" stroke="#3a3a3c" strokeWidth="4" />

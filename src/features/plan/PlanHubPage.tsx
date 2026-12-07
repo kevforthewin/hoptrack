@@ -6,8 +6,7 @@ import { tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Minus, Plus, Rotate3d } from 'lucide-react';
-import { thumbUrl } from '../../domain/technik';
+import { Check, ChevronRight, Minus, Plus } from 'lucide-react';
 import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta, setMeta } from '../../local/db';
 import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
@@ -147,21 +146,6 @@ export function PlanHubPage() {
             </Card>
           )}
         </section>
-
-        <Link to="/technik" className="flex items-center gap-3 rounded-card bg-slate-900 px-4 py-2.5">
-          <span className="flex -space-x-2">
-            {['bench', 'pulldown', 'squat'].map((k) => (
-              <img key={k} src={thumbUrl(k)} alt="" className="h-9 w-9 rounded-lg object-cover ring-2 ring-slate-900" />
-            ))}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-sm font-semibold">
-              <Rotate3d size={14} className="text-orange-300" /> {tr('Technik in 3D')}
-            </span>
-            <span className="block truncate text-xs text-slate-500">{tr('Jede Übung als drehbare Figur')}</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-slate-600" />
-        </Link>
 
         {others.length > 0 && (
           <section>

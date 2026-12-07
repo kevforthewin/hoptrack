@@ -1,15 +1,14 @@
 import { tr } from '../../i18n';
 import { LOCALE } from '../../i18n';
-import { GOOD, GREY, PEACH } from '../../domain/palette';
-/** Fortschritt → Überblick: Konsistenz, Kraft-Highlights, Fortschritt der letzten 4 Wochen, Körper; Volumen eingeklappt. */
+/** Fortschritt → Überblick: Konsistenz und Kraft-Highlights; Körpergewicht und Volumen eingeklappt. */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, TrendingDown, TrendingUp, ArrowRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
 import { VolumeTab } from './VolumeTab';
-import { consistency, progressByExercise, progressRate, SPLIT_LABEL, strengthHighlights, type DayCell, type Highlight, type Split } from '../../domain/dashboard';
+import { consistency, SPLIT_LABEL, strengthHighlights, type DayCell, type Highlight, type Split } from '../../domain/dashboard';
 import { isoWeek } from '../../domain/insights';
 import { fmtNumber } from '../../domain/units';
 import { CARDIO_COLOR, SPLIT_COLOR, type ProgressData } from './progressData';
@@ -20,15 +19,13 @@ export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exe
     <div className="space-y-4">
       <ConsistencyCard data={data} />
       <HighlightsCard data={data} onOpen={onOpen} />
-      <ProgressRateCard data={data} onOpen={onOpen} />
-      <BodyTab data={data} />
-      <MoreVolume data={data} />
+      <More data={data} />
     </div>
   );
 }
 
-/** Tatsächliches Volumen je Muskel – für Fortgeschrittene, eingeklappt */
-function MoreVolume({ data }: { data: ProgressData }) {
+/** Körpergewicht und Sätze je Muskel – für Fortgeschrittene, eingeklappt */
+function More({ data }: { data: ProgressData }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -38,9 +35,14 @@ function MoreVolume({ data }: { data: ProgressData }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {tr('Mehr: Sätze je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Körpergewicht, Sätze je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <VolumeTab data={data} />}
+      {open && (
+        <div className="space-y-4">
+          <BodyTab data={data} />
+          <VolumeTab data={data} />
+        </div>
+      )}
     </div>
   );
 }
@@ -266,108 +268,6 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
         </div>
       )}
       <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · Linie: Kraft pro Training, Prozent: Veränderung in 12 Wochen.')}</p>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-type Bucket = 'up' | 'flat' | 'down';
-
-function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
-  const r = useMemo(
-    () =>
-      progressByExercise(
-        progressRate(data.sessions, data.sets, data.stations, data.exercises, () => true),
-        data.stations,
-        data.exercises,
-      ),
-    [data],
-  );
-  const [open, setOpen] = useState<Bucket | null>(null);
-  const total = r.up.length + r.flat.length + r.down.length;
-  const tiles = [
-    {
-      key: 'up' as const,
-      label: tr('stärker'),
-      Icon: TrendingUp,
-      color: GOOD,
-      list: r.up,
-    },
-    {
-      key: 'flat' as const,
-      label: 'gehalten',
-      Icon: ArrowRight,
-      color: GREY,
-      list: r.flat,
-    },
-    {
-      key: 'down' as const,
-      label: tr('schwächer'),
-      Icon: TrendingDown,
-      color: PEACH,
-      list: r.down,
-    },
-  ];
-  // ohne Trainings in beiden Zeiträumen (z. B. neu dabei) gibt es nichts zu vergleichen – Karte weglassen
-  if (total === 0) return null;
-  return (
-    <Card>
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{tr('Fortschritt')}</h2>
-        <span className="text-xs text-slate-500">{tr('letzte 4 Wochen vs. davor')}</span>
-      </div>
-      {total === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">{tr('Es braucht Trainings in beiden Zeiträumen.')}</p>
-      ) : (
-        <>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {tiles.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                disabled={!t.list.length}
-                onClick={() => setOpen(open === t.key ? null : t.key)}
-                className={`rounded-2xl px-1 py-2.5 text-center disabled:opacity-40 ${open === t.key ? 'bg-slate-700' : 'bg-slate-800/60'}`}
-              >
-                <span className="flex items-center justify-center gap-1 text-2xl font-bold tabular-nums">
-                  <t.Icon size={16} style={{ color: t.color }} />
-                  {t.list.length}
-                </span>
-                <span className="text-[11px] text-slate-400">{t.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
-            {tiles
-              .filter((t) => t.list.length)
-              .map((t) => (
-                <div
-                  key={t.key}
-                  style={{
-                    width: `${(t.list.length / total) * 100}%`,
-                    background: t.color,
-                  }}
-                />
-              ))}
-          </div>
-          {open && (
-            <ul className="mt-3 divide-y divide-slate-800">
-              {tiles
-                .find((t) => t.key === open)!
-                .list.map((ex) => (
-                  <li key={ex.exerciseId}>
-                    <button type="button" className="flex w-full items-center gap-2 py-2 text-left text-sm" onClick={() => onOpen(ex.exerciseId)}>
-                      <ExerciseName name={ex.name} className="min-w-0 flex-1" />
-                      <span className="shrink-0 font-semibold tabular-nums">{pctText(ex.pct)}</span>
-                      <ChevronRight size={16} className="shrink-0 text-slate-600" />
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </>
-      )}
     </Card>
   );
 }

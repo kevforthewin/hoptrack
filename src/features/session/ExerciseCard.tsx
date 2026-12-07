@@ -118,6 +118,11 @@ export function ExerciseCard({
   const noteRow = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id) : undefined), [machine?.id]);
   const note = noteRow?.note || undefined;
   const [menu, setMenu] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const close = () => {
+    setMenu(false);
+    setRemoving(false);
+  };
   const [explain, setExplain] = useState(false);
   const views = SHOW_EXERCISE_DEMOS ? movementViewsFor(exercise) : [];
   const movement = views[0];
@@ -330,124 +335,126 @@ export function ExerciseCard({
         </div>
       )}
 
-      <Modal open={menu} onClose={() => setMenu(false)} title={trName(exercise.name)}>
-        <div className="space-y-2">
-          {onSkip && sets.length === 0 && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              onClick={() => {
-                setMenu(false);
-                onSkip();
-              }}
-            >
-              <X size={18} /> {tr('Heute überspringen')}
-            </Button>
-          )}
-          {onReplace && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              onClick={() => {
-                setMenu(false);
-                onReplace();
-              }}
-            >
-              <ArrowLeftRight size={18} /> {tr('Andere Übung')}
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={() => {
-              setMenu(false);
-              onPickMachine();
-            }}
-          >
-            {machine || alternatives.length ? tr('Gerät wechseln') : tr('Gerät benennen')}
-          </Button>
-          {movement && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              onClick={() => {
-                setMenu(false);
-                setExplain(true);
-              }}
-            >
-              <Rotate3d size={18} /> {tr('Technik in 3D')}
-            </Button>
-          )}
-          <Button variant="secondary" className="w-full" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
-            <LineChart size={18} /> {tr('Fortschritt ansehen')}
-          </Button>
-          {onMove && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={() => onMove('up')}>
-                <ArrowUp size={16} /> {tr('Nach oben')}
+      <Modal
+        open={menu}
+        onClose={() => {
+          setMenu(false);
+          setRemoving(false);
+        }}
+        title={removing ? tr('{0} entfernen', [trName(exercise.name)]) : trName(exercise.name)}
+      >
+        {removing ? (
+          <div className="space-y-2">
+            {(onSkip || onRemove) && sets.length === 0 && (
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                onClick={() => {
+                  close();
+                  (onRemove ?? onSkip)!();
+                }}
+              >
+                {tr('Nur heute')}
               </Button>
-              <Button variant="secondary" onClick={() => onMove('down')}>
-                <ArrowDown size={16} /> {tr('Nach unten')}
+            )}
+            {plan?.onExcludeGym && (
+              <Button
+                variant="secondary"
+                className="w-full justify-start"
+                onClick={() => {
+                  close();
+                  plan.onExcludeGym!();
+                }}
+              >
+                {tr('Nicht mehr in {0}', [plan.gymName])}
+              </Button>
+            )}
+            {plan?.onRemove && (
+              <Button
+                variant="secondary"
+                className="w-full justify-start text-red-400"
+                onClick={async () => {
+                  if (!(await askConfirm(tr('„{0}“ aus dem Plan „{1}“ entfernen – für alle Gyms?', [trName(exercise.name), plan.dayName]), { ok: tr('Entfernen') }))) return;
+                  close();
+                  plan.onRemove!();
+                }}
+              >
+                {tr('Aus dem Plan „{0}“', [plan.dayName])}
+              </Button>
+            )}
+            <Button variant="ghost" className="w-full" onClick={() => setRemoving(false)}>
+              {tr('Zurück')}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {onReplace && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  close();
+                  onReplace();
+                }}
+              >
+                <ArrowLeftRight size={18} /> {tr('Andere Übung')}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                close();
+                onPickMachine();
+              }}
+            >
+              {machine || alternatives.length ? tr('Gerät wechseln') : tr('Gerät benennen')}
+            </Button>
+            <div className={`grid gap-2 ${movement ? 'grid-cols-2' : ''}`}>
+              {movement && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    close();
+                    setExplain(true);
+                  }}
+                >
+                  <Rotate3d size={18} /> {tr('Technik')}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
+                <LineChart size={18} /> {tr('Verlauf')}
               </Button>
             </div>
-          )}
-          {onRemove && sets.length === 0 && (
-            <Button
-              variant="ghost"
-              className="w-full"
-              onClick={() => {
-                setMenu(false);
-                onRemove();
-              }}
-            >
-              {tr('Aus diesem Training entfernen')}
-            </Button>
-          )}
-          {plan && (plan.onExcludeGym || plan.onRemove || plan.onAdd) && (
-            <section className="pt-2">
-              <h3 className="label">{tr('Trainingsplan „{0}“ – dauerhaft', [plan.dayName])}</h3>
-              <div className="space-y-2">
-                {plan.onAdd && (
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => {
-                      setMenu(false);
-                      plan.onAdd!();
-                    }}
-                  >
-                    {tr('Zum Plan hinzufügen')}
-                  </Button>
-                )}
-                {plan.onExcludeGym && (
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => {
-                      setMenu(false);
-                      plan.onExcludeGym!();
-                    }}
-                  >
-                    {tr('In {0} nicht mehr zeigen', [plan.gymName])}
-                  </Button>
-                )}
-                {plan.onRemove && (
-                  <Button
-                    variant="ghost"
-                    className="w-full text-red-400"
-                    onClick={async () => {
-                      if (!(await askConfirm(tr('„{0}“ aus dem Plan „{1}“ entfernen – für alle Gyms?', [trName(exercise.name), plan.dayName]), { ok: tr('Entfernen') }))) return;
-                      setMenu(false);
-                      plan.onRemove!();
-                    }}
-                  >
-                    {tr('Aus dem Plan entfernen (alle Gyms)')}
-                  </Button>
-                )}
+            {onMove && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" onClick={() => onMove('up')}>
+                  <ArrowUp size={16} /> {tr('Nach oben')}
+                </Button>
+                <Button variant="secondary" onClick={() => onMove('down')}>
+                  <ArrowDown size={16} /> {tr('Nach unten')}
+                </Button>
               </div>
-            </section>
-          )}
-        </div>
+            )}
+            {plan?.onAdd && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  close();
+                  plan.onAdd!();
+                }}
+              >
+                {tr('Zum Plan „{0}“ hinzufügen', [plan.dayName])}
+              </Button>
+            )}
+            {(((onSkip || onRemove) && sets.length === 0) || plan?.onExcludeGym || plan?.onRemove) && (
+              <Button variant="ghost" className="w-full text-red-400" onClick={() => setRemoving(true)}>
+                <X size={18} /> {tr('Entfernen …')}
+              </Button>
+            )}
+          </div>
+        )}
       </Modal>
       {explain && movement && <ExplainModal views={views} title={exercise.name} onClose={() => setExplain(false)} />}
     </section>

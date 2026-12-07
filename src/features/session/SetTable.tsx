@@ -195,26 +195,19 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
               ))}
             </div>
             <p className="text-xs text-slate-500">{tr('Aufwärmsätze zählen nicht mit. Drop-Sätze und Sätze bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.')}</p>
-            <p className="label pt-2">{tr('Wertung')}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(['ok', 'unsauber', 'ersatz', 'sonstiges'] as const).map((r) => {
-                const active = r === 'ok' ? !menuFor.excluded : menuFor.excludeReason === r && menuFor.excluded;
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    className={`rounded-2xl px-3 py-2.5 ${active ? 'bg-white text-black' : 'bg-slate-800'}`}
-                    onClick={async () => {
-                      await patch('sets', menuFor.id, r === 'ok' ? { excluded: false, excludeReason: undefined } : { excluded: true, excludeReason: r });
-                      setMenuFor(null);
-                    }}
-                  >
-                    {r === 'ok' ? tr('zählt') : EXCLUDE_LABEL[r]}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="pt-1 text-xs text-slate-500">{tr('Nicht gewertete Sätze bleiben gespeichert, zählen aber nicht für Ziel und Bestwerte.')}</p>
+            {/* alte Sätze mit „zählt nicht“ wieder werten (die Wertung selbst gibt es nicht mehr) */}
+            {menuFor.excluded && (
+              <button
+                type="button"
+                className="w-full rounded-2xl bg-slate-800 px-4 py-3 font-semibold"
+                onClick={async () => {
+                  await patch('sets', menuFor.id, { excluded: false, excludeReason: undefined });
+                  setMenuFor(null);
+                }}
+              >
+                {tr('Satz wieder werten')}
+              </button>
+            )}
             <button
               type="button"
               className="w-full rounded-2xl bg-red-500/15 px-4 py-3 font-semibold text-red-400"
