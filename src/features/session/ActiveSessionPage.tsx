@@ -248,7 +248,12 @@ export function ActiveSessionPage() {
     session.skipped,
     session.shown,
   );
-  const visible = units.filter((u) => !hidden.has(u.key));
+  // dieselbe Übung am selben Gerät doppelt (z. B. fest im Plan und noch einmal über einen Bewegungsplatz):
+  // nur einmal zeigen – sonst zeigen beide Karten dieselben Sätze und die geplanten Sätze zählen doppelt
+  const dupKey = (u: Unit) => `${u.exercise.id}|${mf[u.key] ?? ''}`;
+  const firstOf = new Map<string, string>();
+  for (const u of units) if (!hidden.has(u.key) && !firstOf.has(dupKey(u))) firstOf.set(dupKey(u), u.key);
+  const visible = units.filter((u) => !hidden.has(u.key) && firstOf.get(dupKey(u)) === u.key);
   const hiddenList = units.filter((u) => hidden.has(u.key));
   const skip = (u: Unit) => patch('sessions', session.id, { skipped: [...(session.skipped ?? []).filter((k) => k !== u.key), u.key] });
   const restore = (u: Unit) =>
