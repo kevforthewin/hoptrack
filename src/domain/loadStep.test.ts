@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadClass, loadStep } from './loadStep';
+import { inputStep, loadClass, loadStep } from './loadStep';
 
 const ex = (id: string, name: string, extra: object = {}) => ({ id, name, ...extra });
 
@@ -27,5 +27,12 @@ describe('loadStep', () => {
     expect(loadClass(ex('x', 'Wadenheben Hoist stehend (links)'))).toBe('isolation');
     expect(loadClass(ex('x', 'T-Bar Rudern'))).toBe('upper');
     expect(loadClass(ex('x', 'Kniebeuge'))).toBe('lower');
+  });
+  it('Eintragen mit −/+: Gerätestufe auch bei kleinen Gewichten (Beinpresse von 0 auf 40 kg)', () => {
+    expect(inputStep(ex('leg-press', 'Beinpresse'), 0)).toBe(2.5);
+    expect(inputStep(ex('leg-press', 'Beinpresse'), 2.5)).toBe(2.5);
+    expect(inputStep(ex('leg-press', 'Beinpresse'), 120)).toBe(5);
+    expect(inputStep(ex('x', 'Latzug'), 15, 5)).toBe(5);
+    expect(inputStep(ex('db-lateral-raise', 'Seitheben (Kurzhantel)', { freeWeight: true }), 6)).toBe(1);
   });
 });

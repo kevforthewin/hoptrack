@@ -227,7 +227,7 @@ export function HomePage() {
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {tr('{0} starten', [days?.find((d) => d.id === dayId)?.name ?? tr('Freies Training')])}
             </Button>
-            {!days?.length && (
+            {days && !days.length && (
               <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
                 <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>
                 {tr('Drei Fragen, dann steht er – passend zu deinem Gym ›')}

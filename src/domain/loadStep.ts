@@ -105,3 +105,14 @@ export function loadStep(ex: ExLike, w: number, equipStep = 2.5): number {
   const rel = NICE.find((n) => n <= cap + 1e-9) ?? 0.5;
   return Math.min(equip, rel);
 }
+
+/**
+ * Schrittweite der −/+-Tasten beim Eintragen: die echte Stufe des Geräts (sonst braucht man von 0 auf 40 kg
+ * achtzig Tipper). Die relative Begrenzung von loadStep gilt nur für Vorschläge. Kurzhanteln wie bei loadStep.
+ */
+export function inputStep(ex: ExLike, w: number, equipStep = 2.5): number {
+  const equip = equipStep > 0 ? equipStep : 2.5;
+  if (isDumbbell(ex)) return loadStep(ex, w, equip);
+  if (loadClass(ex) === 'lower' && w >= 100) return Math.max(equip, 5);
+  return equip;
+}

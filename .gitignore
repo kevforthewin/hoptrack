@@ -6,3 +6,6 @@ dev-dist
 *.tsbuildinfo
 .env*
 .mh-cache/
+dist-e2e
+test-results
+playwright-report

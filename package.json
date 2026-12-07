@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "catalog:sql": "vite-node scripts/gen-catalog-sql.ts",
-    "build:native": "tsc -b && BASE_PATH=./ vite build && cap sync"
+    "build:native": "tsc -b && BASE_PATH=./ vite build && cap sync",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@capacitor/android": "8.3.5",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.3.5",
+    "@playwright/test": "1.63.0",
     "@types/node": "^22.10.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",

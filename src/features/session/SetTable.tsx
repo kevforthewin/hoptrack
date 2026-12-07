@@ -9,7 +9,7 @@ import { tr } from '../../i18n';
  *   darunter „Satz speichern“. Andere Sätze antippen → werden im Editor geöffnet.
  */
 import { useEffect, useState } from 'react';
-import { loadStep } from '../../domain/loadStep';
+import { inputStep } from '../../domain/loadStep';
 import { Check, Minus, Plus } from 'lucide-react';
 import { Modal } from '../../components/ui';
 import { e1rm } from '../../domain/metrics';
@@ -60,7 +60,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   const rows = Math.max(target.length, sets.length) + extraRows;
   const useEditor = !endurance && !disabled;
   const focused = !useEditor ? -1 : (focusIdx ?? (sets.length < rows ? sets.length : -1));
-  const step = (w: number) => loadStep(exercise, w, machine?.weightStepKg || 2.5);
+  const step = (w: number) => inputStep(exercise, w, machine?.weightStepKg || 2.5);
   const steps = machine?.weightSteps;
   useEffect(() => {
     if (extraRows && sets.length >= target.length + extraRows) setExtraRows(0);
