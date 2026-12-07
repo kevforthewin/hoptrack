@@ -88,7 +88,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
           <Stat label={tr('Trainings')} value={String(inMonth.length)} />
           <Stat label={tr('Sätze')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat label={tr('Volumen')} value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
+          <Stat label={tr('Gewicht bewegt')} value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
         </dl>
         <div className="px-4 py-3">
           <div className="flex gap-[3px]">

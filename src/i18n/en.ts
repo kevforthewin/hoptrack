@@ -433,6 +433,7 @@ export const en: Record<string, string> = {
   Gewicht: 'Weight',
   'Gewicht Satz {0}': 'Weight set {0}',
   'Gewicht Satz {0}: {1}': 'Weight set {0}: {1}',
+  'Gewicht bewegt': 'Weight lifted',
   'Gewicht bis zur Schulter beugen': 'Curl the weight up to your shoulder',
   'Gewicht heute (kg)': 'Weight today (kg)',
   'Gewicht zur oberen Brust senken': 'Lower the weight to your upper chest',
@@ -1050,8 +1051,7 @@ export const en: Record<string, string> = {
   'Upper/Lower, Push/Pull/Legs, Ganzkörper.': 'Upper/Lower, Push/Pull/Legs, Full body.',
   Verantwortlich: 'Controller',
   'Vergleich: {0}': 'Compared with: {0}',
-  'Verglichen mit dieser Maschine – oder derselben in einem anderen Gym, wenn du „Ja, dieselbe“ gewählt hast. Freihantel: über alle Gyms.':
-    'Compared with this machine – or the same one in another gym if you chose “Yes, same one”. Free weights: across all gyms.',
+  'Verglichen mit deinem letzten Training an diesem Gerät.': 'Compared with your last workout on this machine.',
   Verlauf: 'History',
   'Verlauf · {0} Wochen': 'History · {0} weeks',
   'Verletzt Rechte (z. B. Marke, Urheberrecht)': 'Infringes rights (e.g. trademark, copyright)',
@@ -1172,7 +1172,7 @@ export const en: Record<string, string> = {
   'heute nicht': 'not today',
   'heute, z. B. {0}': 'today, e.g. {0}',
   hinten: 'back',
-  'im Plan „{0}“ – nächstes Mal mit einem Tipp starten.': 'in plan “{0}” – start with one tap next time.',
+  'im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.': "in plan “{0}” – next time we'll suggest your weights.",
   'im Plan: {0}': 'in plan: {0}',
   'in den Plan „': '– add to plan “',
   'in diesem Gym nicht im Plan': 'not in the plan at this gym',
@@ -1243,8 +1243,8 @@ export const en: Record<string, string> = {
   '{0} zum Plan hinzufügen': 'Add {0} to plan',
   '{0} {1} doppelt – aufräumen': '{0} {1} duplicated – clean up',
   '{0} {1} hinzufügen': 'Add {0} {1}',
-  '{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem Tipp.':
-    '{0} {1} in this order, with your sets and reps – next time you start with one tap.',
+  '{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal schlagen wir dir die Gewichte vor.':
+    "{0} {1} in this order, with your sets and reps – next time we'll suggest your weights.",
   '{0} {1} zusammenführen? Dein Verlauf bleibt vollständig erhalten.': 'Merge {0} {1}? Your history stays complete.',
   '{0} {1} zusammengeführt.': '{0} {1} merged.',
   '{0} {1} · zuletzt {2}': '{0} {1} · last {2}',

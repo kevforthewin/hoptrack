@@ -110,7 +110,7 @@ export function SummaryPage() {
         <dl className="grid grid-cols-3 gap-2 text-center">
           <Tile label={tr('Übungen')} value={String(s.exercises)} />
           <Tile label={tr('Sätze')} value={String(s.workSets)} />
-          <Tile label={tr('Volumen')} value={s.volumeKg >= 10000 ? `${fmtNumber(s.volumeKg / 1000, 1)} t` : `${fmtNumber(s.volumeKg, 0)} kg`} />
+          <Tile label={tr('Gewicht bewegt')} value={s.volumeKg >= 10000 ? `${fmtNumber(s.volumeKg / 1000, 1)} t` : `${fmtNumber(s.volumeKg, 0)} kg`} />
         </dl>
         {data.cardio.length > 0 && (
           <section className="space-y-2">
@@ -127,9 +127,7 @@ export function SummaryPage() {
         <Group icon={<Sparkles size={16} className="text-sky-300" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-sky-300" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
-        <p className="text-[11px] text-slate-500">
-          {tr('Verglichen mit dieser Maschine – oder derselben in einem anderen Gym, wenn du „Ja, dieselbe“ gewählt hast. Freihantel: über alle Gyms.')}
-        </p>
+        <p className="text-[11px] text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
             {tr('Training ansehen')}
@@ -205,7 +203,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
         <Check size={20} className="shrink-0 text-emerald-400" />
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-semibold">{tr('„{0}“ gespeichert', [saved.day])}</span>
-          <span className="text-slate-400">{tr('im Plan „{0}“ – nächstes Mal mit einem Tipp starten.', [saved.plan])}</span>
+          <span className="text-slate-400">{tr('im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.', [saved.plan])}</span>
         </span>
         <Link to={`/plan/${saved.planId}`} className="shrink-0 text-sm font-semibold text-white underline underline-offset-2">
           {tr('Ansehen')}
@@ -236,7 +234,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
         <div>
           <h2 className="font-semibold">{tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
-            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal startest du mit einem Tipp.', [
+            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal schlagen wir dir die Gewichte vor.', [
               draft.items.length,
               draft.items.length === 1 ? tr('Übung') : tr('Übungen'),
             ])}

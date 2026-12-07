@@ -578,8 +578,11 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
       <span className="chip max-w-[45%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
-      <span className="flex-1 text-right text-sm text-slate-400">
-        <span className="font-bold tabular-nums text-white">{volume.toLocaleString(LOCALE)}</span> kg
+      <span className="flex-1 text-right leading-tight">
+        <span className="block text-sm text-slate-400">
+          <span className="font-bold tabular-nums text-white">{volume.toLocaleString(LOCALE)}</span> kg
+        </span>
+        <span className="block text-[11px] text-slate-500">{tr('Gewicht bewegt')}</span>
       </span>
       <span className="flex items-center gap-2">
         <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
