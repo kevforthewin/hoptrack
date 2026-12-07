@@ -1,7 +1,7 @@
 # HopTrack – Hinweise für Claude
 
 Gym-Tracker (PWA + Capacitor-Hülle) für Leute, die in mehreren Studios trainieren. Slogan: „Dein Gym-Tracker für mehr als ein Studio“.
-Live: https://kevforthewin.github.io/hoptrack/ · Repo: kevforthewin/hoptrack · Arbeitsbranch: claude/gym-progress-tracker-c5zgr2, fertige Arbeit darf nach main.
+Live: https://kevforthewin.github.io/hoptrack/ · Repo: kevforthewin/hoptrack · Arbeitsbranch: claude/gym-progress-tracker-c5zgr2, fertige Arbeit darf nach main: dauerhafte Freigabe des Nutzers, ohne Rückfrage pushen (vorher Tests und Build grün).
 
 ## Zusammenarbeit
 - Antworten an den Nutzer auf Deutsch, ehrlich, kurz. App schlank halten.
