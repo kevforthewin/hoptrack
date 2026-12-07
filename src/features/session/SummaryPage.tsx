@@ -127,7 +127,10 @@ export function SummaryPage() {
         <Group icon={<Sparkles size={16} className="text-sky-300" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-sky-300" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
-        <p className="text-[11px] text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
+        {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}
+        {s.prs.length + s.up.length + s.same.length + s.down.length > 0 && (
+          <p className="text-[11px] text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
+        )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
             {tr('Training ansehen')}

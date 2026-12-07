@@ -102,7 +102,7 @@ function ModelVisual() {
 
 function StartVisual() {
   const steps = [
-    { t: tr('Gym wählen'), d: tr('Viele Kölner Studios sind schon drin.') },
+    { t: tr('Gym wählen'), d: tr('Suchen oder in Sekunden selbst anlegen.') },
     { t: tr('Vorlage nehmen'), d: tr('Ganzkörper, Ober-/Unterkörper, Drücken/Ziehen/Beine.') },
     { t: tr('Einfach trainieren'), d: tr('Geräte entstehen beim Training.') },
   ];
@@ -123,22 +123,22 @@ function StartVisual() {
 
 const SLIDES = [
   {
+    visual: SetVisual,
+    kicker: tr('Dein Gym-Tracker'),
+    title: tr('Letztes Mal 10, heute 11.'),
+    text: tr('Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.'),
+  },
+  {
     visual: GymsVisual,
-    kicker: tr('Dein Gym-Tracker für mehr als ein Studio'),
+    kicker: tr('Auch für mehr als ein Studio'),
     title: tr('50 kg sind nicht überall 50 kg.'),
-    text: tr('Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.'),
+    text: tr('Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.'),
   },
   {
     visual: ModelVisual,
     kicker: tr('Neues Studio, bekannte Maschine'),
     title: tr('Dieselbe Maschine? Dann kennst du dein Gewicht.'),
     text: tr('Erster Besuch in Nippes? Sag einmal „Ja, dieselbe wie in Südstadt“ – und du startest mit deinen 45 kg statt zu raten.'),
-  },
-  {
-    visual: SetVisual,
-    kicker: tr('Im Training'),
-    title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.'),
   },
   {
     visual: StartVisual,

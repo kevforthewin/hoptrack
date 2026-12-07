@@ -56,7 +56,8 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
     ),
   ];
   const skipped = data.items.length - visible.length;
-  const missing = visible.filter((i) => i.reason === 'missing').length;
+  // nur Übungen, die du schon woanders gemacht hast – beim allerersten Training ist alles neu, das braucht keinen Hinweis
+  const missing = visible.filter((i) => i.reason === 'missing' && i.last).length;
   if (!data.items.length) return null;
   return (
     <div className="rounded-2xl bg-black/40">
@@ -65,7 +66,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
           <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{tr('Heute in {0}', [gymName])}</span>
           <span className="mt-0.5 block text-sm font-semibold">
             {tr(visible.length === 1 ? '{0} Übung' : '{0} Übungen', [visible.length])}
-            {missing > 0 && <span className="font-normal text-sky-300"> {tr('· {0} neu hier', [missing])}</span>}
+            {missing > 0 && <span className="font-normal text-sky-300"> {tr('· {0} neu in diesem Gym', [missing])}</span>}
           </span>
           {!open && <span className="block truncate text-xs text-slate-500">{names.join(', ')}</span>}
         </span>

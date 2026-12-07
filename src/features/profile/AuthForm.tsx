@@ -11,7 +11,16 @@ import { NotConfirmedError, requestPasswordReset, resendSignupCode, signInWithPa
 /** Passwort-Mail braucht eigenes SMTP in Supabase (sonst kommen Mails nur bei Team-Adressen an). Danach auf true. */
 const PASSWORD_RESET = false;
 
-export function AuthForm({ signupFirst = false, onDone }: { /** „Konto erstellen“ als Hauptknopf (Einrichtung) */ signupFirst?: boolean; onDone?: () => void }) {
+export function AuthForm({
+  signupFirst = false,
+  onDone,
+  onModeChange,
+}: {
+  /** „Konto erstellen“ als Hauptknopf (Einrichtung) */ signupFirst?: boolean;
+  onDone?: () => void;
+  /** z. B. für die Überschrift: Registrieren oder Anmelden */
+  onModeChange?: (m: 'signup' | 'signin') => void;
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'signup' | 'signin'>(signupFirst ? 'signup' : 'signin');
@@ -98,7 +107,12 @@ export function AuthForm({ signupFirst = false, onDone }: { /** „Konto erstell
     );
 
   const signup = mode === 'signup';
-  const switchMode = () => (setMode(signup ? 'signin' : 'signup'), setErr(''));
+  const switchMode = () => {
+    const m = signup ? 'signin' : 'signup';
+    setMode(m);
+    setErr('');
+    onModeChange?.(m);
+  };
   return (
     <div className="space-y-2">
       <input className="input" type="email" autoComplete="email" placeholder="E-Mail" value={email} onChange={(e) => setEmail(e.target.value)} />

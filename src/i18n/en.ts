@@ -74,6 +74,7 @@ export const en: Record<string, string> = {
   'Arme nach oben-vorne strecken': 'Extend your arms up and forward',
   'Arme seitlich anheben, bis sie etwa waagerecht sind': 'Raise your arms to the sides until they are about horizontal',
   'Arnold Press': 'Arnold press',
+  'Auch für mehr als ein Studio': 'Works across gyms too',
   'Auf den Barren stützen, Arme gestreckt, Oberkörper leicht nach vorne.': 'Support yourself on the bars, arms straight, upper body leaning slightly forward.',
   'Auf der Bank liegen, Augen unter der Stange, Füße fest am Boden, Schulterblätter zusammen.':
     'Lie on the bench, eyes under the bar, feet planted, shoulder blades squeezed together.',
@@ -218,7 +219,7 @@ export const en: Record<string, string> = {
   Dauer: 'Duration',
   'Dauer (min)': 'Duration (min)',
   'Dauer Satz {0}': 'Duration set {0}',
-  'Dein Gym-Tracker für mehr als ein Studio': 'Your gym tracker for every gym you train at',
+  'Dein Gym-Tracker': 'Your gym tracker',
   'Dein Plan steht.': 'Your plan is ready.',
   'Dein Plan steht. Füge noch dein Gym hinzu, dann kannst du loslegen.': 'Your plan is ready. Add your gym and you can get started.',
   'Deine E-Mail wird mitgeschickt, damit wir antworten können. ': 'Your email is included so we can reply. ',
@@ -248,8 +249,6 @@ export const en: Record<string, string> = {
   'Der Plan enthält keine Tage.': 'The plan has no days.',
   'Details (optional)': 'Details (optional)',
   'Die Anbieterangaben werden vor dem offiziellen Start ergänzt.': 'Provider details will be added before the official launch.',
-  'Die Brustpresse in Ehrenfeld unterscheidet sich von der in der Südstadt. Kein Problem: HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':
-    'The chest press in one gym isn’t the same as the one in another. No problem: HopTrack remembers your weights per gym and per machine.',
   'Die Sätze hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.':
     'The sets aren’t tied to a specific machine: they count towards progress and history. Weight suggestions on machines start with your first workout there.',
   'Diese Datei kenne ich nicht. Exportiere deine Trainings in Hevy oder Strong als CSV-Datei (jeweils in den Einstellungen) und wähle diese Datei aus.':
@@ -448,7 +447,7 @@ export const en: Record<string, string> = {
   'Gib oben deine E-Mail ein, dann schicken wir dir einen Link.': 'Enter your email above and we’ll send you a link.',
   'Gibt es schon:': 'Already exists:',
   'Gleiches Gewicht ({0}), insgesamt 1–2 Wdh. mehr (bis {1} je Satz).': 'Same weight ({0}), 1–2 more reps in total (up to {1} per set).',
-  'Gleiches Gewicht, 1–2 Wdh. mehr': 'Same weight, 1–2 more reps',
+  'Gleiches Gewicht, insgesamt mehr Wdh.': 'Same weight, more reps overall',
   'Gleichmäßig rund treten – drücken und ziehen': 'Pedal in smooth circles – push and pull',
   'Gleichmäßig treten, Fersen bleiben auf den Pedalen': 'Pedal evenly, heels stay on the pedals',
   'Glute Bridge': 'Glute bridge',
@@ -1004,6 +1003,7 @@ export const en: Record<string, string> = {
   'Studio Nippes · neu': 'Studio Nippes · new',
   'Studio Südstadt': 'Studio Südstadt',
   'Studio oder Stadtteil, z. B. „Iron“': 'Gym or area, e.g. “Iron”',
+  'Suchen oder in Sekunden selbst anlegen.': 'Search, or add yours in seconds.',
   'Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“': 'Search: name, chain, area – e.g. “fitness first nippes”',
   Sumo: 'Sumo',
   'Supersatz mit der Übung darüber': 'Superset with the exercise above',
@@ -1025,12 +1025,15 @@ export const en: Record<string, string> = {
   'Tipp: Bild antippen – die Figur zeigt dir die Technik in 3D.': 'Tip: tap the image – the figure shows you the technique in 3D.',
   'Tippe auf +, um Übungen anzuheften.': 'Tap + to pin exercises.',
   'Tippe aufs Gewicht, um es einzugeben.': 'Tap the weight to enter it.',
+  'Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':
+    'Training somewhere else? The chest press there is a different one – HopTrack remembers your weights per gym and per machine.',
   Training: 'Workout',
   'Training ansehen': 'View workout',
   'Training nicht gefunden.': 'Workout not found.',
   'Training verwerfen': 'Discard workout',
   'Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.': 'Discard workout? All sets from this workout will be deleted.',
   Trainings: 'Workouts',
+  'Trainings bisher': 'Workouts so far',
   'Trainings, Pläne, Gyms und Einstellungen werden nur im Speicher deines Browsers bzw. deines Geräts abgelegt. Wir erhalten davon nichts. Wenn du die App im Browser nutzt, wird sie über GitHub Pages (GitHub Inc., USA) ausgeliefert; dabei verarbeitet GitHub technisch notwendig deine IP-Adresse (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist unter dem EU-US Data Privacy Framework zertifiziert.':
     'Workouts, plans, gyms and settings are stored only in your browser’s or device’s storage. We receive none of it. If you use the app in a browser, it is delivered via GitHub Pages (GitHub Inc., USA); GitHub processes your IP address as technically necessary (Art. 6(1)(f) GDPR). GitHub is certified under the EU-US Data Privacy Framework.',
   'Trainings- und Körperdaten können Gesundheitsdaten sein. Diese speichern wir nur mit deiner ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die du beim Erstellen des Kontos gibst. Du kannst sie jederzeit widerrufen, indem du dein Konto löschst; die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt.':
@@ -1072,7 +1075,6 @@ export const en: Record<string, string> = {
   'Vertikal ziehen': 'Vertical pull',
   Verwerfen: 'Discard',
   'Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.': 'High volume – if recovery suffers, cut sets here first.',
-  'Viele Kölner Studios sind schon drin.': 'Lots of gyms are already listed.',
   Volumen: 'Volume',
   'Von der Brustauflage lösen und mit dem Oberkörper ziehen.': 'Leaving the chest pad and pulling with your upper body.',
   'Von der Seite': 'From the side',
@@ -1180,7 +1182,6 @@ export const en: Record<string, string> = {
   'diese Woche · Ø {0} min': 'this week · avg {0} min',
   'diesem Gym': 'this gym',
   'dieses Gerät': 'this machine',
-  'erstes Training': 'first workout',
   'gleiche Übung steht schon oben': 'same exercise is already listed above',
   'heute nicht': 'not today',
   'heute, z. B. {0}': 'today, e.g. {0}',
@@ -1287,7 +1288,7 @@ export const en: Record<string, string> = {
   '· aktuell': '· current',
   '· empfohlen {0}–{1}': '· recommended {0}–{1}',
   '· wie in {0}': '· as in {0}',
-  '· {0} neu hier': '· {0} new here',
+  '· {0} neu in diesem Gym': '· {0} new at this gym',
   'Änderung speichern': 'Save change',
   'Öffnet das Teilen-Menü – schick es per Mail oder Messenger. App-Version wird angehängt.': 'Opens the share menu – send it by email or messenger. The app version is attached.',
   'Ø pro Woche (4 W.)': 'Avg per week (4 wks)',

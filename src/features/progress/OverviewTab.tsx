@@ -73,6 +73,10 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
   const anyCardio = c.weeks.some((w) => w.days.some((d) => d.cardioMin > 0));
   const today = new Date().toDateString();
   const trend = c.avg4w - c.avg4wPrev;
+  // Neu dabei (< 4 Wochen): kein Ø und keine leeren Wochen vor dem ersten Training
+  const first = Math.min(...data.sessions.map((s) => s.startedAt), ...data.cardio.map((x) => new Date(x.date).getTime()));
+  const fresh = !Number.isFinite(first) || first > Date.now() - 28 * 86400000;
+  const weeks = fresh ? c.weeks.filter((w) => w.current || w.days.at(-1)!.ts + 86400000 > first) : c.weeks;
 
   return (
     <Card>
@@ -85,12 +89,16 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
 
       <dl className="mt-3 grid grid-cols-3 text-center">
         <Stat label={tr('letzte 7 Tage')} value={`${c.last7}/${c.goal}`} good={c.last7 >= c.goal} />
-        <Stat
-          label={tr('Ø pro Woche (4 W.)')}
-          value={fmtNumber(c.avg4w, 1)}
-          good={c.avg4w >= c.goal}
-          sub={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '↑' : '↓'} vorher ${fmtNumber(c.avg4wPrev, 1)}` : undefined}
-        />
+        {fresh ? (
+          <Stat label={tr('Trainings bisher')} value={String(data.sessions.length)} good={data.sessions.length > 0} />
+        ) : (
+          <Stat
+            label={tr('Ø pro Woche (4 W.)')}
+            value={fmtNumber(c.avg4w, 1)}
+            good={c.avg4w >= c.goal}
+            sub={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '↑' : '↓'} vorher ${fmtNumber(c.avg4wPrev, 1)}` : undefined}
+          />
+        )}
         <Stat label={c.inGoalWeeks === 1 ? tr('Woche im Ziel') : tr('Wochen im Ziel')} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
       </dl>
 
@@ -107,7 +115,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
           </span>
         ))}
         <span />
-        {c.weeks.map((w) => (
+        {weeks.map((w) => (
           <Row key={w.start}>
             <span className={`flex items-center text-[10px] ${w.current ? 'font-semibold text-slate-200' : 'text-slate-500'}`}>KW {isoWeek(w.start)}</span>
             {w.days.map((cell) => {
@@ -301,6 +309,8 @@ function ProgressRateCard({ data, onOpen }: { data: ProgressData; onOpen: (exerc
       list: r.down,
     },
   ];
+  // ohne Trainings in beiden Zeiträumen (z. B. neu dabei) gibt es nichts zu vergleichen – Karte weglassen
+  if (total === 0) return null;
   return (
     <Card>
       <div className="flex items-baseline justify-between">

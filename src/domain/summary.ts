@@ -1,4 +1,3 @@
-import { tr } from '../i18n';
 import { LOCALE } from '../i18n';
 /**
  * Zusammenfassung eines Trainings – reine Funktionen.
@@ -99,7 +98,7 @@ export function summarizeSession(items: SummaryExerciseInput[]): SessionSummary 
     const best = bestSetLabel(it.type, it.sets);
     const prev = it.history.filter((h) => h.length);
     if (!prev.length) {
-      res.first.push({ stationId: it.stationId, label: it.label, change: 'first', detail: tr('erstes Training'), best });
+      res.first.push({ stationId: it.stationId, label: it.label, change: 'first', detail: '', best });
       continue;
     }
     const cmp = compareToLast(it.type, it.sets, prev[prev.length - 1]);

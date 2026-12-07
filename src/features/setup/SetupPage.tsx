@@ -38,6 +38,7 @@ export function SetupPage() {
   // Konto-Schritt nur, wenn beim Öffnen noch niemand angemeldet ist
   const [hadAccountStep] = useState(cloudEnabled && !auth);
   const [accountStep, setAccountStep] = useState(hadAccountStep);
+  const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
   const afterLogin = useRef(false);
   useEffect(() => {
     if (!auth || !accountStep || afterLogin.current) return;
@@ -101,9 +102,9 @@ export function SetupPage() {
 
       {accountStep && (
         <div className="flex flex-1 flex-col">
-          <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Konto anlegen')}</h1>
+          <h1 className="text-[1.75rem] font-bold leading-tight">{authMode === 'signin' ? tr('Anmelden') : tr('Konto anlegen')}</h1>
           <p className="mb-5 mt-2 text-sm text-slate-400">{tr('Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.')}</p>
-          <AuthForm signupFirst />
+          <AuthForm signupFirst onModeChange={setAuthMode} />
           <button type="button" onClick={() => setAccountStep(false)} className="mt-auto pt-6 text-center text-sm font-semibold text-slate-400">
             {tr('Ohne Konto weiter')}
             <span className="block text-xs font-normal text-slate-500">{tr('Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.')}</span>
