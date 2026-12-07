@@ -100,7 +100,10 @@ export interface Consistency {
   avg4w: number;
   /** dasselbe für die 28 Tage davor (Trend) */
   avg4wPrev: number;
-  /** Seit wie vielen Wochen liegt der rollierende 4-Wochen-Schnitt durchgehend auf/über dem Ziel? */
+  /**
+   * Kalenderwochen in Folge mit erreichtem Ziel, rückwärts ab der letzten abgeschlossenen Woche.
+   * Die laufende Woche zählt mit, sobald ihr Ziel erreicht ist – bricht die Serie aber nie ab (sonst stünde montags „–“).
+   */
   inGoalWeeks: number;
   goal: number;
 }
@@ -140,8 +143,9 @@ export function consistency(sessions: DSession[], cardio: DCardio[], goal: numbe
     return starts.filter((t) => t >= from && t <= lastDay).length;
   };
   const avgAt = (lastDay: number) => countDays(lastDay, 28) / 4;
-  let inGoalWeeks = 0;
-  while (inGoalWeeks < 104 && avgAt(addDays(today, -7 * inGoalWeeks)) >= goal) inGoalWeeks++;
+  const inWeek = (start: number) => starts.filter((t) => t >= start && t < addWeeks(start, 1)).length;
+  let inGoalWeeks = inWeek(cur) >= goal ? 1 : 0;
+  for (let i = 1; i <= 104 && inWeek(addWeeks(cur, -i)) >= goal; i++) inGoalWeeks++;
 
   return {
     weeks: cols,

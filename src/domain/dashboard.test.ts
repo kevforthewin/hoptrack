@@ -51,10 +51,13 @@ describe('consistency', () => {
     // 28 Tage = 29.10.–25.11.: alle 9 -> 2,25/Woche
     expect(c.avg4w).toBeCloseTo(9 / 4);
     expect(c.avg4wPrev).toBe(0);
-    expect(c.inGoalWeeks).toBe(0); // Ziel 3 nicht erreicht
+    // Ziel 3: laufende KW 48 (2) noch offen – zählt nicht, bricht aber nicht ab; KW 47 + 46 erreicht, KW 45 nicht
+    expect(c.inGoalWeeks).toBe(2);
     const c2 = consistency(sessions, [], 2, 16, NOW);
-    // Schnitt am 25.11. (2,25) und 18.11. (7 von 22.10.–18.11. -> 1,75)
-    expect(c2.inGoalWeeks).toBe(1);
+    // Ziel 2: laufende Woche schon erreicht (2) + KW 47 + KW 46
+    expect(c2.inGoalWeeks).toBe(3);
+    // ohne Training in der laufenden Woche (z. B. Montag früh) bleibt die Serie stehen
+    expect(consistency(sessions.slice(2), [], 3, 16, NOW).inGoalWeeks).toBe(2);
     const cur = c.weeks.at(-1)!;
     expect(cur.current).toBe(true);
     expect(cur.days[1]).toMatchObject({ date: '2026-11-24', splits: ['pull'], cardioMin: 30, future: false });
