@@ -26,6 +26,7 @@ import { slotById } from '../../domain/slots';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
+import { RestTimer } from './RestTimer';
 
 interface Unit {
   key: string;
@@ -284,6 +285,7 @@ export function ActiveSessionPage() {
     doneSets,
     visible.reduce((n, u) => n + Math.max(plannedOf(u), setsOf(u).filter((s) => !s.isWarmup).length), 0),
   );
+  const lastSetAt = work.length ? Math.max(...work.map((s) => s.createdAt)) : undefined;
   const volume = Math.round(work.filter((s) => !s.excluded).reduce((a, s) => a + (s.weightKg ?? 0) * (s.reps ?? 0), 0));
 
   const machinesFor = (u?: Unit): GymMachine[] => (u ? machines.filter((m) => m.exerciseId === u.exercise.id) : []);
@@ -487,6 +489,8 @@ export function ActiveSessionPage() {
         prefer={splitOfDayName(day?.name ?? '')}
         onAdd={addExercise}
       />
+      {/* Pause nach jedem Satz, außer nach dem letzten geplanten */}
+      <RestTimer lastSetAt={lastSetAt} enabled={!session.finishedAt && doneSets < plannedSets} />
     </>
   );
 }
@@ -575,14 +579,14 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
   const c = 2 * Math.PI * r;
   return (
     <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 bg-black/90 px-4 py-2 backdrop-blur">
-      <span className="chip max-w-[45%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
+      <span className="chip min-w-0 max-w-[40%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
       <span className="flex-1 text-right leading-tight">
         <span className="block text-sm text-slate-400">
           <span className="font-bold tabular-nums text-white">{volume.toLocaleString(LOCALE)}</span> kg
         </span>
-        <span className="block text-[11px] text-slate-500">{tr('Gewicht bewegt')}</span>
+        <span className="block whitespace-nowrap text-[11px] text-slate-500">{tr('Gewicht bewegt')}</span>
       </span>
       <span className="flex items-center gap-2">
         <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
@@ -599,7 +603,7 @@ function ProgressBar({ gymName, done, planned, volume }: { gymName: string; done
             transform="rotate(-90 18 18)"
           />
         </svg>
-        <span className="text-sm">
+        <span className="whitespace-nowrap text-sm">
           <span className="font-bold tabular-nums">
             {done}/{planned}
           </span>{' '}

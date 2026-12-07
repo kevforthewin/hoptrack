@@ -127,7 +127,8 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
         w === undefined
           ? tr('Erstes Training: Gewicht so wählen, dass {0}–{1} Wdh. sauber gehen.', [p.repMin, p.repMax])
           : tr('Erstes Training: {0}×{1} mit {2}.', [p.sets, p.repMin, fmtKg(w)]),
-      sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
+      // ohne bekanntes Gewicht oben im Bereich anfangen: leichter und sicherer zum Herantasten
+      sets: repeat(p.sets, () => ({ weightKg: w, reps: w === undefined ? p.repMax : p.repMin })),
     };
   }
 

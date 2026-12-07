@@ -142,7 +142,7 @@ export function ExerciseCard({
         ? LEVEL_LABEL.free
         : `${LEVEL_LABEL.machine} · ${fmtDate(used.sessions.at(-1)!.date)}`
     : info?.levels.exercise.sessions.length
-      ? tr('Neues Gerät – Startgewicht wählen')
+      ? tr('Neues Gerät – leicht anfangen')
       : tr('Erstes Mal');
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
@@ -176,8 +176,8 @@ export function ExerciseCard({
           : info?.estimate
             ? tr('Schätzung: {0}', [fmtSet(exercise.type, { weightKg: info.estimate.weightKg })])
             : orientation
-              ? tr('Neues Gerät – Startgewicht wählen')
-              : tr('Erstes Mal – Startgewicht wählen');
+              ? tr('Neues Gerät – leicht anfangen')
+              : tr('Erstes Mal – leicht anfangen');
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
