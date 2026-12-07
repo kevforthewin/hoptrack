@@ -32,10 +32,13 @@ export function GymPage() {
   const [open, setOpen] = useState<MachineView | null>(null);
   const [q, setQ] = useState('');
   const stats = useLiveQuery(async () => {
-    const sessions = (await db.sessions.where('gymId').equals(id).toArray()).filter((s) => !s.deletedAt);
+    const sets = (await db.sets.toArray()).filter(counted);
+    // nur Trainings mit mindestens einem Satz zählen als Besuch
+    const withSets = new Set(sets.map((x) => x.sessionId));
+    const sessions = (await db.sessions.where('gymId').equals(id).toArray()).filter((s) => !s.deletedAt && withSets.has(s.id));
     const machineIds = new Set((await db.gymMachines.where('gymId').equals(id).toArray()).map((m) => m.id));
     const perMachine = new Map<string, { best: { w: number; r: number; v: number }; last: number }>();
-    for (const st of (await db.sets.toArray()).filter((x) => counted(x) && x.machineId && machineIds.has(x.machineId))) {
+    for (const st of sets.filter((x) => x.machineId && machineIds.has(x.machineId))) {
       const cur = perMachine.get(st.machineId!) ?? {
         best: { w: 0, r: 0, v: -1 },
         last: 0,
