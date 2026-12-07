@@ -3,6 +3,8 @@
  * Beim Zusammenführen ziehen Sätze, Notizen und Zuordnungen auf den behaltenen Eintrag um – es geht nichts verloren.
  */
 import { CATALOG_EXERCISES } from '../catalog/catalog';
+
+const CATALOG_IDS = new Set(CATALOG_EXERCISES.map((e) => e.id));
 import { splitSide } from '../domain/exerciseDefaults';
 import type { GymMachine } from '../model/types';
 import { all, getMeta, patch, remove, setMeta } from './db';
@@ -201,6 +203,71 @@ export async function mergeSidedPairs(): Promise<number> {
     if (other) await mergeExercises([other.id], keep.id);
     await patch('exercises', keep.id, { name: base, unilateral: true });
     for (const m of await all('gymMachines')) if (m.exerciseId === keep.id && splitSide(m.label).side) await patch('gymMachines', m.id, { label: splitSide(m.label).base });
+    n++;
+  }
+  if (n) await mergeAllMachineDuplicates();
+  return n;
+}
+
+const stripSideLabels = async (exerciseId: string) => {
+  for (const m of await all('gymMachines')) if (m.exerciseId === exerciseId && splitSide(m.label).side) await patch('gymMachines', m.id, { label: splitSide(m.label).base });
+};
+
+/**
+ * Aufräumen „eine eigene Übung“ aus Seiten-Varianten („X (links)“, „X (rechts)“): wie mergeExercises,
+ * aber die Sätze behalten ihre Seite und die Übung wird einseitig – im Training wieder Links und Rechts.
+ */
+export async function mergeSidedInto(fromIds: string[], toId: string, name: string) {
+  const names = new Map((await all('exercises')).map((e) => [e.id, e.name]));
+  for (const s of await all('sets')) {
+    if (s.side || !fromIds.includes(s.exerciseId)) continue;
+    const side = splitSide(names.get(s.exerciseId) ?? '').side;
+    if (side) await patch('sets', s.id, { side });
+  }
+  await mergeExercises(fromIds, toId, name);
+  await patch('exercises', toId, { unilateral: true });
+  await stripSideLabels(toId);
+  await mergeAllMachineDuplicates();
+}
+
+/**
+ * Reparatur für Übungen, die früher beim Aufräumen ohne Seiten zusammengeführt wurden: erkennbar an Geräten
+ * mit „(links)“/„(rechts)“ an einer nicht einseitigen Übung. Sätze bekommen die Seite ihres Geräts, die Übung wird einseitig.
+ * Idempotent; läuft beim Start und nach dem Sync.
+ */
+export async function repairSidedMerges(): Promise<number> {
+  const machines = await all('gymMachines');
+  const sideOf = new Map(machines.map((m) => [m.id, splitSide(m.label).side]));
+  let n = 0;
+  for (const e of await all('exercises')) {
+    if (e.unilateral || CATALOG_IDS.has(e.id) || splitSide(e.name).side) continue;
+    if (!machines.some((m) => m.exerciseId === e.id && sideOf.get(m.id))) continue;
+    const mine = (await all('sets')).filter((x) => x.exerciseId === e.id && !x.side);
+    // 1) Seite aus dem Gerätenamen – nur verlässlich, solange es noch Geräte für beide Seiten gibt
+    const sides = new Set(
+      machines
+        .filter((m) => m.exerciseId === e.id)
+        .map((m) => sideOf.get(m.id))
+        .filter(Boolean),
+    );
+    const byMachine = (x: (typeof mine)[number]) => (sides.size === 2 && x.machineId ? sideOf.get(x.machineId) : undefined);
+    for (const x of mine) if (byMachine(x)) await patch('sets', x.id, { side: byMachine(x) });
+    // 2) Geräte schon zusammengelegt: jede Seite hatte eigene Satznummern – doppelte Nummer im Training = erst links, dann rechts
+    const rest = mine.filter((x) => !byMachine(x));
+    const bySession = new Map<string, typeof rest>();
+    for (const x of rest) bySession.set(x.sessionId, [...(bySession.get(x.sessionId) ?? []), x]);
+    for (const list of bySession.values()) {
+      const byIndex = new Map<number, typeof rest>();
+      for (const x of list) byIndex.set(x.setIndex, [...(byIndex.get(x.setIndex) ?? []), x]);
+      if (![...byIndex.values()].some((g) => g.length === 2)) continue;
+      for (const g of byIndex.values()) {
+        const [first, second] = [...g].sort((a, b) => a.createdAt - b.createdAt);
+        await patch('sets', first.id, { side: 'links' });
+        if (second) await patch('sets', second.id, { side: 'rechts' });
+      }
+    }
+    await patch('exercises', e.id, { unilateral: true });
+    await stripSideLabels(e.id);
     n++;
   }
   if (n) await mergeAllMachineDuplicates();

@@ -43,7 +43,13 @@ export function runSync(): Promise<void> {
   running = (async () => {
     set({ state: 'syncing', error: undefined });
     try {
-      await sync(supabaseRemote(supabase));
+      const { pulled } = await sync(supabaseRemote(supabase));
+      // per Sync angekommene Seiten-Varianten zusammenführen (beim Start waren sie noch nicht da)
+      if (pulled) {
+        const { mergeSidedPairs, repairSidedMerges } = await import('../local/dedupe');
+        await mergeSidedPairs();
+        await repairSidedMerges();
+      }
       set({ state: 'idle', lastSyncAt: Date.now() });
     } catch (e) {
       set(isNetworkError(e) || !navigator.onLine ? { state: 'offline' } : { state: 'error', error: (e as Error).message });

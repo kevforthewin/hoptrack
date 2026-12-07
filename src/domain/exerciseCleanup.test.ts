@@ -33,7 +33,7 @@ describe('Übungen aufräumen', () => {
         x,
       ]),
     );
-    expect(by.get('ab')?.target).toEqual({ kind: 'catalog', id: 'cable-lateral-raise' });
+    expect(by.get('ab')?.target).toEqual({ kind: 'own', name: 'Kabel-Seitheben (einseitig)' });
     expect(by.get('ab')?.ownName).toBe('Kabel-Seitheben (einseitig)');
     expect(by.get('cd')?.target).toEqual({ kind: 'catalog', id: 'db-incline-press' });
     expect(by.get('efg')?.target).toEqual({ kind: 'own', name: 'Kabel-Trizepsdrücken einarmig' });

@@ -6,7 +6,7 @@ import { isNative } from './platform';
 import { seedCatalog } from './local/db';
 import { dedupePlanEntries } from './local/plans';
 import { repairMultiPec } from './local/repairs';
-import { repairExerciseDuplicates, mergeSidedPairs } from './local/dedupe';
+import { repairExerciseDuplicates, mergeSidedPairs, repairSidedMerges } from './local/dedupe';
 import './styles/index.css';
 import { initI18n } from './i18n';
 
@@ -19,6 +19,7 @@ initI18n()
   .then(() => repairMultiPec())
   .then(() => repairExerciseDuplicates())
   .then(() => mergeSidedPairs())
+  .then(() => repairSidedMerges())
   .then(() => dedupePlanEntries())
   .catch(() => undefined)
   .finally(() =>

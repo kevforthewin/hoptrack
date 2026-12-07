@@ -12,7 +12,8 @@ import { ExerciseName } from '../../components/ExerciseName';
 import { askConfirm } from '../../components/confirm';
 import { CATALOG_EXERCISES } from '../../catalog/catalog';
 import { all, getMeta, setMeta } from '../../local/db';
-import { mergeExercises } from '../../local/dedupe';
+import { mergeExercises, mergeSidedInto } from '../../local/dedupe';
+import { splitSide } from '../../domain/exerciseDefaults';
 import { cleanupSuggestions, type CleanupSuggestion, type CleanupTarget } from '../../domain/exerciseCleanup';
 
 const CATALOG_IDS = new Set(CATALOG_EXERCISES.map((e) => e.id));
@@ -33,7 +34,8 @@ async function apply(s: CleanupSuggestion, t: CleanupTarget) {
   const ids = s.from.map((e) => e.id);
   if (t.kind === 'keep') return setMeta(KEPT, [...new Set([...((await getMeta<string[]>(KEPT)) ?? []), ...ids])]);
   if (t.kind === 'catalog') return mergeExercises(ids, t.id);
-  if (t.kind === 'own') return mergeExercises(ids, ids[0], t.name);
+  // Seiten-Varianten: Seiten der Sätze behalten, Übung wird einseitig (Links und Rechts im Training)
+  if (t.kind === 'own') return s.from.some((e) => splitSide(e.name).side) ? mergeSidedInto(ids, ids[0], t.name) : mergeExercises(ids, ids[0], t.name);
 }
 
 /** Hinweis in der Übungsauswahl, solange es etwas aufzuräumen gibt */

@@ -59,7 +59,8 @@ export function cleanupSuggestions(own: CleanupExercise[], catalog: CleanupExerc
       const bases = from.map((e) => splitSide(e.name).base);
       const withWord = bases.filter((b) => ONE_SIDED.test(b)).sort((a, b) => b.length - a.length)[0];
       const ownName = withWord ?? `${bases[0]} (einseitig)`;
-      const target: CleanupTarget = withWord ? { kind: 'own', name: ownName } : { kind: 'catalog', id: g.catalogId };
+      // Seiten-Varianten bleiben einseitig (eigene Übung mit Links/Rechts); „einarmig“ ohne Seite ebenso
+      const target: CleanupTarget = { kind: 'own', name: ownName };
       return { key, from, catalogId: g.catalogId, ownName, target };
     })
     .filter((s) => !(s.target.kind === 'own' && s.from.length === 1 && s.from[0].name === s.ownName)); // schon aufgeräumt
