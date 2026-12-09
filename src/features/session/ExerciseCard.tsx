@@ -348,38 +348,47 @@ export function ExerciseCard({
             {(onSkip || onRemove) && sets.length === 0 && (
               <Button
                 variant="secondary"
-                className="w-full justify-start"
+                className="w-full justify-start py-3"
                 onClick={() => {
                   close();
                   (onRemove ?? onSkip)!();
                 }}
               >
-                {tr('Nur heute')}
+                <span className="flex flex-col items-start text-left">
+                  <span>{tr('Nur heute')}</span>
+                  <span className="text-xs font-normal text-slate-400">{tr('Beim nächsten Training ist sie wieder da.')}</span>
+                </span>
               </Button>
             )}
             {plan?.onExcludeGym && (
               <Button
                 variant="secondary"
-                className="w-full justify-start"
+                className="w-full justify-start py-3"
                 onClick={() => {
                   close();
                   plan.onExcludeGym!();
                 }}
               >
-                {tr('Nicht mehr in {0}', [plan.gymName])}
+                <span className="flex flex-col items-start text-left">
+                  <span>{tr('In {0} weglassen', [plan.gymName])}</span>
+                  <span className="text-xs font-normal text-slate-400">{tr('Bleibt im Plan für deine anderen Gyms.')}</span>
+                </span>
               </Button>
             )}
             {plan?.onRemove && (
               <Button
                 variant="secondary"
-                className="w-full justify-start text-red-400"
+                className="w-full justify-start py-3 text-red-400"
                 onClick={async () => {
                   if (!(await askConfirm(tr('„{0}“ aus dem Plan „{1}“ entfernen – für alle Gyms?', [trName(exercise.name), plan.dayName]), { ok: tr('Entfernen') }))) return;
                   close();
                   plan.onRemove!();
                 }}
               >
-                {tr('Aus dem Plan „{0}“', [plan.dayName])}
+                <span className="flex flex-col items-start text-left">
+                  <span>{tr('Aus „{0}“ löschen', [plan.dayName])}</span>
+                  <span className="text-xs font-normal text-slate-400">{tr('Für alle Gyms – sie kommt nicht mehr dran.')}</span>
+                </span>
               </Button>
             )}
             <Button variant="ghost" className="w-full" onClick={() => setRemoving(false)}>

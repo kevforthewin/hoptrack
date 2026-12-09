@@ -17,7 +17,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, remove, save } from '../../local/db';
-import { decideNewHere, lastMachineFor, prescriptionOf } from '../../local/queries';
+import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
 import { alternativesFor } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
@@ -62,6 +62,8 @@ export function ActiveSessionPage() {
   }, [id]);
 
   const [picking, setPicking] = useState<Unit | null>(null);
+  // „In Gym X weglassen“ ergibt nur Sinn, wenn du in mehr als einem Gym trainierst
+  const gymCount = useLiveQuery(async () => (await myGyms()).length, []);
   /** „Andere Übung“: Plan-Übung in diesem Gym ersetzen */
   const [replacing, setReplacing] = useState<Unit | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
@@ -348,7 +350,7 @@ export function ActiveSessionPage() {
           ? {
               gymName: gym?.name ?? tr('diesem Gym'),
               dayName: day.name,
-              onExcludeGym: u.pde ? () => group.forEach((x) => excludeInGym(x)) : undefined,
+              onExcludeGym: u.pde && (gymCount ?? 0) > 1 ? () => group.forEach((x) => excludeInGym(x)) : undefined,
               onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
               onAdd: u.pde ? undefined : () => group.forEach((x) => addToPlan(x)),
             }
