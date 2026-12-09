@@ -61,3 +61,29 @@ test('Übung entfernen: nur heute blendet aus, Plan bleibt', async ({ page }) =>
   await expect(page.getByText('0/15 Sätze')).toBeVisible();
   await expect(page.getByText('Ausgeblendet (1)')).toBeVisible();
 });
+
+test('Aufklappen: anfangs nur die oberste Übung, weitere öffnen schließt die offene nicht', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const zu = page.getByRole('button', { name: 'Zuklappen' });
+  await expect(zu).toHaveCount(1);
+  await page.getByRole('button', { name: /Latzug 3 ×/ }).click();
+  await expect(zu).toHaveCount(2);
+  await page.getByRole('button', { name: /Brustpresse 3 ×/ }).click();
+  await expect(zu).toHaveCount(3);
+  // oberste zuklappen – die anderen bleiben offen
+  await zu.first().click();
+  await expect(zu).toHaveCount(2);
+});
+
+test('nach dem letzten Satz klappt die Übung zu und die nächste auf; von Hand geöffnete bleiben offen', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: /Bauchmaschine 3 ×/ }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+  await expect(page.getByText('3/18 Sätze')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Beinpresse.*3\/3/ })).toBeVisible();
+  // jetzt offen: Brustpresse (automatisch) und Bauchmaschine (von Hand)
+  await expect(page.getByRole('button', { name: 'Zuklappen' })).toHaveCount(2);
+});

@@ -69,6 +69,8 @@ export function ActiveSessionPage() {
   const [addingExercise, setAddingExercise] = useState(false);
   /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
+  /** zusätzlich von Hand aufgeklappte Übungen – bleiben offen, wenn du eine weitere öffnest */
+  const [extraOpen, setExtraOpen] = useState<string[]>([]);
   const [cardioSheet, setCardioSheet] = useState<{ entry?: CardioEntry } | null>(null);
 
   const units: Unit[] = useMemo(() => {
@@ -323,7 +325,7 @@ export function ActiveSessionPage() {
       pair={pair}
       side={side}
       hideNewHere={pair === 'second'}
-      onCollapse={pair === 'second' ? undefined : () => setFocus({ key: '', wasDone: false })}
+      onCollapse={pair === 'second' ? undefined : () => collapse(group[0].key)}
       decideAlso={
         pair === 'first' && group[1] && !group[1].exercise.freeWeight
           ? async (same) => {
@@ -367,6 +369,17 @@ export function ActiveSessionPage() {
   const focusGroup = focus ? groups.find((g) => g[0].key === focus.key) : undefined;
   // zugeklappt (key '') bleibt alles zu, bis eine Übung angetippt wird
   const focusKey = focus?.key === '' ? undefined : focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focus!.key : groups.find((g) => !groupDone(g))?.[0].key;
+  const isOpen = (key: string) => key === focusKey || extraOpen.includes(key);
+  /** Aufklappen: ist gerade nichts offen, wird sie die aktuelle Übung (klappt nach dem letzten Satz zu); sonst bleibt die offene offen */
+  const open = (g: Unit[]) => {
+    const key = g[0].key;
+    if (!focusKey) setFocus({ key, wasDone: groupDone(g) });
+    else setExtraOpen((x) => [...x.filter((k) => k !== key), key]);
+  };
+  const collapse = (key: string) => {
+    setExtraOpen((x) => x.filter((k) => k !== key));
+    if (key === focusKey) setFocus({ key: '', wasDone: false });
+  };
 
   return (
     <>
@@ -395,30 +408,29 @@ export function ActiveSessionPage() {
           const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
           const starts = !linked(g) && linked(groups[gi + 1]);
           const inChain = starts || (linked(g) && gi > 0);
-          const card =
-            g[0].key !== focusKey ? (
-              <CollapsedGroup
-                key={g[0].key}
-                units={g}
-                work={groupWork(g)}
-                planned={groupPlanned(g)}
-                sets={g.flatMap((u) => setsOf(u))}
-                prescription={prescriptionOf(g[0].pde)}
-                onOpen={() => setFocus({ key: g[0].key, wasDone: groupDone(g) })}
-              />
-            ) : g.length === 2 ? (
-              <div key={g[0].key} className="rounded-card bg-slate-900">
-                {renderCard(g[0], 'first', g)}
-                {renderCard(g[1], 'second', g)}
-              </div>
-            ) : g[0].exercise.unilateral ? (
-              <div key={g[0].key} className="rounded-card bg-slate-900">
-                {renderCard(g[0], 'first', g, 'links')}
-                {renderCard(g[0], 'second', g, 'rechts')}
-              </div>
-            ) : (
-              renderCard(g[0])
-            );
+          const card = !isOpen(g[0].key) ? (
+            <CollapsedGroup
+              key={g[0].key}
+              units={g}
+              work={groupWork(g)}
+              planned={groupPlanned(g)}
+              sets={g.flatMap((u) => setsOf(u))}
+              prescription={prescriptionOf(g[0].pde)}
+              onOpen={() => open(g)}
+            />
+          ) : g.length === 2 ? (
+            <div key={g[0].key} className="rounded-card bg-slate-900">
+              {renderCard(g[0], 'first', g)}
+              {renderCard(g[1], 'second', g)}
+            </div>
+          ) : g[0].exercise.unilateral ? (
+            <div key={g[0].key} className="rounded-card bg-slate-900">
+              {renderCard(g[0], 'first', g, 'links')}
+              {renderCard(g[0], 'second', g, 'rechts')}
+            </div>
+          ) : (
+            renderCard(g[0])
+          );
           if (!inChain) return card;
           return (
             <div key={g[0].key} className="border-l-2 border-amber-400 pl-2">
