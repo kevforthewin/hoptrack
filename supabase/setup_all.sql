@@ -1320,3 +1320,6 @@ alter table public.plan_day_exercises add column if not exists instead_in jsonb;
 
 -- Übung vorzeitig beendet: restliche geplante Sätze entfallen
 alter table public.sessions add column if not exists ended_early jsonb;
+
+-- Weggewischte geplante Sätze je Übung (nur dieses Training)
+alter table public.sessions add column if not exists dropped_sets jsonb;

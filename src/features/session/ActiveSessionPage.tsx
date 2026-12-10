@@ -171,7 +171,15 @@ export function ActiveSessionPage() {
 
   /** geplante Arbeitssätze; einseitig: je Seite */
   const endedEarly = (u: Unit) => !!session.endedEarly?.includes(u.key);
-  const plannedOf = (u: Unit) => (endedEarly(u) ? setsOf(u).filter((s) => !s.isWarmup).length : prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1));
+  const droppedOf = (key: string) => session.droppedSets?.[key] ?? 0;
+  const plannedOf = (u: Unit) => {
+    const work = setsOf(u).filter((s) => !s.isWarmup).length;
+    if (endedEarly(u)) return work;
+    const planned = prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1) - droppedOf(u.key) - droppedOf(`${u.key}:links`) - droppedOf(`${u.key}:rechts`);
+    return Math.max(work, planned);
+  };
+  /** einen geplanten Satz wegwischen (nur heute) */
+  const dropPlanned = (key: string) => patch('sessions', session.id, { droppedSets: { ...session.droppedSets, [key]: droppedOf(key) + 1 } });
   /** Übung vorzeitig beenden: offene Sätze entfallen, die nächste Übung klappt auf */
   const endGroup = (g: Unit[]) => {
     setExtraOpen((x) => x.filter((k) => k !== g[0].key));
@@ -343,6 +351,8 @@ export function ActiveSessionPage() {
       onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
       ended={endedEarly(u)}
       onEnd={() => endGroup(group)}
+      dropped={droppedOf(side ? `${u.key}:${side}` : u.key)}
+      onDropPlanned={() => dropPlanned(side ? `${u.key}:${side}` : u.key)}
       deload={session.deload}
       sessionId={session.id}
       gymId={session.gymId}

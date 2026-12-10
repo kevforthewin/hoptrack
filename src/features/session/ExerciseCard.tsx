@@ -72,6 +72,9 @@ interface Props {
   /** vorzeitig beendet: offene Sätze entfallen */
   ended?: boolean;
   onEnd?: () => void;
+  /** weggewischte geplante Sätze */
+  dropped?: number;
+  onDropPlanned?: () => void;
   /** Plan dauerhaft anpassen (nicht nur dieses Training) */
   /** Links/Rechts-Paar in einer Kachel: erster Teil mit Kopf, zweiter nur mit Seitenzeile */
   pair?: 'first' | 'second';
@@ -106,6 +109,8 @@ export function ExerciseCard({
   onSkip,
   ended,
   onEnd,
+  dropped = 0,
+  onDropPlanned,
   plan,
   pair,
   decideAlso,
@@ -137,7 +142,9 @@ export function ExerciseCard({
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   const workSets = sets.filter((s) => !s.isWarmup);
-  const done = !!target && workSets.length > 0 && (ended || workSets.length >= target.sets.length);
+  // heute geplante Sätze: weggewischte und nach „Übung beenden“ offene entfallen
+  const todaySets = target ? target.sets.slice(0, ended ? workSets.length : Math.max(workSets.length, target.sets.length - dropped)) : [];
+  const done = !!target && workSets.length > 0 && workSets.length >= todaySets.length;
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
   const linkedGym = useLiveQuery(async () => {
@@ -331,8 +338,9 @@ export function ExerciseCard({
             exercise={exercise}
             machine={machine}
             sets={sets}
-            target={ended ? target.sets.slice(0, workSets.length) : target.sets}
-            onEnd={!ended && workSets.length > 0 && workSets.length < target.sets.length ? onEnd : undefined}
+            target={todaySets}
+            onEnd={!ended && workSets.length > 0 && workSets.length < todaySets.length ? onEnd : undefined}
+            onDropPlanned={onDropPlanned}
             previous={previous}
             bestBefore={bestBefore}
             disabled={needsMachine}

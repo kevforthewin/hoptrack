@@ -127,3 +127,37 @@ test('Übung nach 2 Sätzen beenden: offene Sätze entfallen, nächste Übung ö
   await expect(page.getByText(/2\/2 Sätze/)).toBeVisible();
   await expect(page.locator('section').first().getByText('Satz 1', { exact: true })).toBeVisible();
 });
+
+/** Zeile von rechts nach links wischen */
+async function swipeLeft(page: import('@playwright/test').Page, target: import('@playwright/test').Locator) {
+  await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await target.boundingBox())!;
+  const y = b.y + b.height / 2;
+  await page.mouse.move(b.x + b.width - 10, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 10 - i * (b.width * 0.08), y);
+  await page.mouse.up();
+}
+
+test('Sätze wegwischen: offenen Satz streichen, gespeicherten löschen und rückgängig machen', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const first = page.locator('section').first();
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Satz speichern' }).click();
+  await expect(page.getByText('1/18 Sätze')).toBeVisible();
+
+  // letzten geplanten Satz (Satz 3, Vorschau) wegwischen → nur noch 17 geplant
+  await swipeLeft(page, first.locator('[data-swipe]').nth(2));
+  await expect(page.getByText('1/17 Sätze')).toBeVisible();
+
+  // gespeicherten Satz 1 wegwischen → gelöscht, Rückgängig holt ihn zurück
+  await swipeLeft(page, first.locator('[data-swipe]').first());
+  await expect(page.getByText('0/17 Sätze')).toBeVisible();
+  await first.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText('1/17 Sätze')).toBeVisible();
+
+  // senkrecht scrollen löscht nichts
+  await page.mouse.wheel(0, 300);
+  await expect(page.getByText('1/17 Sätze')).toBeVisible();
+});

@@ -154,6 +154,8 @@ export interface Session extends Owned {
   skipped?: string[];
   /** Vorzeitig beendete Übungen (Einheiten-Schlüssel): restliche geplante Sätze entfallen */
   endedEarly?: string[];
+  /** Weggewischte geplante Sätze je Einheit (Schlüssel, bei einseitigen Übungen mit „:links“/„:rechts“) */
+  droppedSets?: Record<string, number>;
   /** Automatisch ausgeblendete, aber zurückgeholte Übungen */
   shown?: string[];
   /** In einer Deload-Woche trainiert (leichter; zählt nicht für die Progression) */

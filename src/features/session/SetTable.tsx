@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { inputStep } from '../../domain/loadStep';
 import { Check, Minus, Plus } from 'lucide-react';
 import { Modal } from '../../components/ui';
+import { SwipeToDelete } from '../../components/SwipeToDelete';
 import { e1rm } from '../../domain/metrics';
 import { stepDown, stepUp, type WorkSet } from '../../domain/progression';
 import { fmtDuration, fmtNumber, parseDuration, parseNum } from '../../domain/units';
@@ -37,6 +38,8 @@ interface Props {
   side?: 'links' | 'rechts';
   /** Übung vorzeitig beenden (offene Sätze entfallen) */
   onEnd?: () => void;
+  /** geplanten (noch offenen) Satz weggewischt */
+  onDropPlanned?: () => void;
 }
 
 const score = (type: Exercise['type'], s: WorkSet) =>
@@ -52,11 +55,18 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
 
 const GRID = 'grid grid-cols-[2.25rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-2';
 
-export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side, onEnd }: Props) {
+export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side, onEnd, onDropPlanned }: Props) {
   const type = exercise.type;
   const endurance = type === 'time_distance';
   const [extraRows, setExtraRows] = useState(0);
   const [menuFor, setMenuFor] = useState<SetEntry | null>(null);
+  /** zuletzt weggewischter Satz – kurz „Rückgängig“ anbieten */
+  const [undo, setUndo] = useState<SetEntry | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 5000);
+    return () => clearTimeout(t);
+  }, [undo]);
   /** Im Editor geöffneter Satz; null = automatisch der nächste offene */
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
   const rows = Math.max(target.length, sets.length) + extraRows;
@@ -124,47 +134,82 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 ...v,
               });
           };
+          // Wischen nach links: gespeicherten Satz löschen (mit Rückgängig), offenen Satz für heute streichen
+          const onSwipe = disabled
+            ? undefined
+            : logged
+              ? async () => {
+                  setFocusIdx(null);
+                  await remove('sets', logged.id);
+                  setUndo(logged);
+                }
+              : i >= target.length
+                ? () => setExtraRows((n) => Math.max(0, n - 1))
+                : onDropPlanned
+                  ? () => {
+                      setFocusIdx(null);
+                      onDropPlanned();
+                    }
+                  : undefined;
           if (i === focused)
             return (
-              <SetEditor
-                // neues Ziel (z. B. nach „Gleiches Gerät“) → Editor mit den neuen Startwerten
-                key={`e${logged?.id ?? `${i}:${hint.weightKg ?? ''}:${hint.reps ?? ''}`}`}
+              <SwipeToDelete key={`s${logged?.id ?? `${i}:${hint.weightKg ?? ''}:${hint.reps ?? ''}`}`} onDelete={onSwipe} label={logged ? tr('Löschen') : tr('Weglassen')}>
+                <SetEditor
+                  // neues Ziel (z. B. nach „Gleiches Gerät“) → Editor mit den neuen Startwerten
+                  key={`e${logged?.id ?? `${i}:${hint.weightKg ?? ''}:${hint.reps ?? ''}`}`}
+                  n={n}
+                  prev={short(type, previous[i])}
+                  hint={hint}
+                  logged={logged}
+                  type={type}
+                  firstHint={firstTime && !work.length && !logged && hint.weightKg === undefined}
+                  step={step}
+                  steps={steps}
+                  onNumber={logged ? () => setMenuFor(logged) : undefined}
+                  onSave={async (v) => {
+                    await onSave(v);
+                    setFocusIdx(null);
+                  }}
+                  onClose={() => setFocusIdx(-1)}
+                />
+              </SwipeToDelete>
+            );
+          return (
+            <SwipeToDelete key={logged?.id ?? `p${i}`} onDelete={onSwipe} label={logged ? tr('Löschen') : tr('Weglassen')}>
+              <Row
                 n={n}
                 prev={short(type, previous[i])}
                 hint={hint}
                 logged={logged}
+                best={!!logged && best.has(logged.id)}
                 type={type}
-                firstHint={firstTime && !work.length && !logged && hint.weightKg === undefined}
-                step={step}
-                steps={steps}
                 onNumber={logged ? () => setMenuFor(logged) : undefined}
+                onOpen={useEditor && (logged || i === sets.length) ? () => setFocusIdx(i) : undefined}
+                later={!logged && i > sets.length}
                 onSave={async (v) => {
                   await onSave(v);
                   setFocusIdx(null);
                 }}
-                onClose={() => setFocusIdx(-1)}
               />
-            );
-          return (
-            <Row
-              key={logged?.id ?? `p${i}`}
-              n={n}
-              prev={short(type, previous[i])}
-              hint={hint}
-              logged={logged}
-              best={!!logged && best.has(logged.id)}
-              type={type}
-              onNumber={logged ? () => setMenuFor(logged) : undefined}
-              onOpen={useEditor && (logged || i === sets.length) ? () => setFocusIdx(i) : undefined}
-              later={!logged && i > sets.length}
-              onSave={async (v) => {
-                await onSave(v);
-                setFocusIdx(null);
-              }}
-            />
+            </SwipeToDelete>
           );
         })}
       </div>
+      {undo && (
+        <div className="mt-2 flex items-center justify-between rounded-xl bg-slate-800 px-3 py-2 text-sm">
+          <span className="text-slate-300">{tr('Satz gelöscht')}</span>
+          <button
+            type="button"
+            className="font-semibold text-emerald-400"
+            onClick={async () => {
+              await patch('sets', undo.id, { deletedAt: undefined });
+              setUndo(null);
+            }}
+          >
+            {tr('Rückgängig')}
+          </button>
+        </div>
+      )}
       <div className="mt-2 flex gap-2">
         <button
           type="button"
