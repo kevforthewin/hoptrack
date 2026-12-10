@@ -118,7 +118,8 @@ test('Übung nach 2 Sätzen beenden: offene Sätze entfallen, nächste Übung ö
   await setupNewUser(page);
   await startTraining(page);
   const first = page.locator('section').first();
-  await expect(first.getByRole('button', { name: 'Übung beenden' })).toHaveCount(0);
+  // Knopf ist von Anfang an da
+  await expect(first.getByRole('button', { name: 'Übung beenden' })).toBeVisible();
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await page.getByRole('button', { name: 'Satz speichern' }).click();
   await page.getByRole('button', { name: 'Satz speichern' }).click();
@@ -141,38 +142,20 @@ async function swipeLeft(page: import('@playwright/test').Page, target: import('
   await page.mouse.up();
 }
 
-test('Sätze wegwischen: offenen Satz streichen, gespeicherten löschen und rückgängig machen', async ({ page }) => {
+test('Übung beenden ohne Satz: heute weglassen, Rückgängig holt sie zurück', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
-  const first = page.locator('section').first();
-  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Satz speichern' }).click();
-  await expect(page.getByText('1/18 Sätze')).toBeVisible();
+  await page.locator('section').first().getByRole('button', { name: 'Übung beenden' }).click();
+  await expect(page.getByText('0/15 Sätze')).toBeVisible();
+  await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText('0/18 Sätze')).toBeVisible();
+});
 
-  // letzten geplanten Satz (Satz 3, Vorschau) wegwischen → nur noch 17 geplant
-  await swipeLeft(page, first.locator('[data-swipe]').nth(2));
-  await expect(page.getByText('1/17 Sätze')).toBeVisible();
-
-  // gespeicherten Satz 1 wegwischen → gelöscht, Rückgängig holt ihn zurück
-  await swipeLeft(page, first.locator('[data-swipe]').first());
-  await expect(page.getByText('0/17 Sätze')).toBeVisible();
-  await first.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByText('1/17 Sätze')).toBeVisible();
-
-  // den offenen Satz im großen Editor wegwischen: verschwindet, Zeile sieht danach wieder normal aus
-  await swipeLeft(page, first.locator('[data-swipe]').nth(1));
-  await expect(page.getByText('1/16 Sätze')).toBeVisible();
-  // keine Fläche bleibt verschoben/rot stehen
-  await expect
-    .poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-swipe] > :first-child')].filter((el) => getComputedStyle(el).opacity !== '0').length))
-    .toBe(0);
-  // Beinpresse ist damit fertig (1/1) und klappt zu, die nächste Übung ist normal sichtbar
-  await expect(page.getByText(/1\/1 Sätze/)).toBeVisible();
-  await expect(page.locator('section').first().getByRole('button', { name: 'Satz speichern' })).toBeVisible();
-
-  // senkrecht scrollen löscht nichts
-  await page.mouse.wheel(0, 300);
-  await expect(page.getByText('1/16 Sätze')).toBeVisible();
+test('Sätze lassen sich nicht einzeln wegwischen – nur die ganze Karte', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await expect(page.locator('section').first().locator('[data-swipe]')).toHaveCount(0);
 });
 
 test('ganze Übungskarte wegwischen: ohne Satz heute weglassen, Rückgängig holt sie zurück', async ({ page }) => {

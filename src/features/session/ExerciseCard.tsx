@@ -72,9 +72,8 @@ interface Props {
   /** vorzeitig beendet: offene Sätze entfallen */
   ended?: boolean;
   onEnd?: () => void;
-  /** weggewischte geplante Sätze */
+  /** früher weggewischte geplante Sätze (Altbestand) */
   dropped?: number;
-  onDropPlanned?: () => void;
   /** Plan dauerhaft anpassen (nicht nur dieses Training) */
   /** Links/Rechts-Paar in einer Kachel: erster Teil mit Kopf, zweiter nur mit Seitenzeile */
   pair?: 'first' | 'second';
@@ -110,7 +109,6 @@ export function ExerciseCard({
   ended,
   onEnd,
   dropped = 0,
-  onDropPlanned,
   plan,
   pair,
   decideAlso,
@@ -339,8 +337,7 @@ export function ExerciseCard({
             machine={machine}
             sets={sets}
             target={todaySets}
-            onEnd={!ended && workSets.length > 0 && workSets.length < todaySets.length ? onEnd : undefined}
-            onDropPlanned={onDropPlanned}
+            onEnd={!ended && workSets.length < todaySets.length ? onEnd : undefined}
             previous={previous}
             bestBefore={bestBefore}
             disabled={needsMachine}

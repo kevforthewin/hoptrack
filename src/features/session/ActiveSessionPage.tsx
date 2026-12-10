@@ -189,12 +189,22 @@ export function ActiveSessionPage() {
     const planned = prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1) - droppedOf(u.key) - droppedOf(`${u.key}:links`) - droppedOf(`${u.key}:rechts`);
     return Math.max(work, planned);
   };
-  /** einen geplanten Satz wegwischen (nur heute) */
-  const dropPlanned = (key: string) => patch('sessions', session.id, { droppedSets: { ...session.droppedSets, [key]: droppedOf(key) + 1 } });
   /** Übung vorzeitig beenden: offene Sätze entfallen, die nächste Übung klappt auf */
   const endGroup = (g: Unit[]) => {
     setExtraOpen((x) => x.filter((k) => k !== g[0].key));
     return patch('sessions', session.id, { endedEarly: [...(session.endedEarly ?? []).filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
+  };
+  /** Übung beenden (Knopf oder Karte wegwischen): angefangen → offene Sätze entfallen, ohne Satz → heute weglassen. Mit Rückgängig. */
+  const dismissGroup = async (g: Unit[]) => {
+    const before = { skipped: session.skipped ?? [], endedEarly: session.endedEarly ?? [] };
+    const started = g.some((u) => setsOf(u).some((s) => !s.isWarmup));
+    const name = trName(g[0].exercise.name);
+    if (started) await endGroup(g);
+    else {
+      setExtraOpen((x) => x.filter((k) => k !== g[0].key));
+      await patch('sessions', session.id, { skipped: [...before.skipped.filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
+    }
+    setUndo({ text: started ? tr('{0} beendet', [name]) : tr('{0} heute weggelassen', [name]), run: () => patch('sessions', session.id, before) });
   };
   const setOrder = (keys: string[]) => patch('sessions', session.id, { order: keys });
   const move = (u: Unit, dir: 'up' | 'down') => {
@@ -361,9 +371,8 @@ export function ActiveSessionPage() {
       }
       onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
       ended={endedEarly(u)}
-      onEnd={() => endGroup(group)}
+      onEnd={() => dismissGroup(group)}
       dropped={droppedOf(side ? `${u.key}:${side}` : u.key)}
-      onDropPlanned={() => dropPlanned(side ? `${u.key}:${side}` : u.key)}
       deload={session.deload}
       sessionId={session.id}
       gymId={session.gymId}
@@ -463,9 +472,7 @@ export function ActiveSessionPage() {
             renderCard(g[0])
           );
           // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
-          const gw = groupWork(g);
-          const swipeAction = session.finishedAt || groupDone(g) ? undefined : gw ? 'end' : 'skip';
-          const name = trName(g[0].exercise.name);
+          const swipeAction = session.finishedAt || groupDone(g) ? undefined : groupWork(g) ? 'end' : 'skip';
           const swipeable = (
             <SwipeToDelete
               key={g[0].key}
@@ -473,22 +480,7 @@ export function ActiveSessionPage() {
               labelTop
               label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
               peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
-              onDelete={
-                swipeAction
-                  ? async () => {
-                      const before = { skipped: session.skipped ?? [], endedEarly: session.endedEarly ?? [] };
-                      if (swipeAction === 'end') await endGroup(g);
-                      else {
-                        setExtraOpen((x) => x.filter((k) => k !== g[0].key));
-                        await patch('sessions', session.id, { skipped: [...before.skipped.filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
-                      }
-                      setUndo({
-                        text: swipeAction === 'end' ? tr('{0} beendet', [name]) : tr('{0} heute weggelassen', [name]),
-                        run: () => patch('sessions', session.id, before),
-                      });
-                    }
-                  : undefined
-              }
+              onDelete={swipeAction ? () => dismissGroup(g) : undefined}
             >
               {card}
             </SwipeToDelete>
