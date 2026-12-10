@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, Plus, X } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
@@ -96,7 +97,8 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal an body: kein Vorfahr (transform/filter/overflow) kann das Sheet verschieben oder abschneiden
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center" onClick={onClose}>
       <div
         role="dialog"
@@ -113,7 +115,8 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

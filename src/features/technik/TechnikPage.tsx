@@ -74,7 +74,7 @@ export function TechnikPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={tr('Übung oder Muskel suchen')}
-          className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500"
+          className="w-full bg-transparent text-base outline-none placeholder:text-slate-500"
         />
       </label>
       <div className="space-y-5">

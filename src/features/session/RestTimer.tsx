@@ -4,6 +4,7 @@ import { tr } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getMeta, setMeta } from '../../local/db';
+import { createPortal } from 'react-dom';
 import { Timer, X } from 'lucide-react';
 
 export const DEFAULT_REST_SEC = 90;
@@ -46,58 +47,69 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
   const done = left === 0;
   const pct = Math.min(1, (now - lastSetAt) / ((restSec + add) * 1000));
   const shift = (d: number) => setExtra({ for: lastSetAt, sec: Math.max(-restSec + 15, add + d) });
-  const btn = 'h-10 rounded-xl bg-slate-700 px-3 text-sm font-semibold active:bg-slate-500';
+  const ending = !done && left <= 10;
+  const btn = 'h-10 rounded-xl bg-black/25 px-3 text-sm font-bold active:bg-black/40';
+  const tone = done ? 'bg-emerald-500 text-black' : ending ? 'bg-orange-500 text-black animate-pulse' : 'bg-[#10B981] text-black';
+  // Portal an body + fixed bottom: bleibt unten, egal was die Eltern machen; Platzhalter hält den Inhalt frei
   return (
     <>
-      <div className="h-20" aria-hidden />
-      <div className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div
-          role="timer"
-          aria-live="polite"
-          className={`relative mx-auto max-w-md overflow-hidden rounded-2xl ring-1 backdrop-blur ${done ? 'bg-emerald-500/20 ring-emerald-400/40' : 'bg-slate-900/95 ring-white/10'}`}
-        >
-          {!done && <div className="absolute inset-y-0 left-0 bg-white/5" style={{ width: `${pct * 100}%` }} aria-hidden />}
-          <div className="relative flex items-center gap-2 px-3 py-2">
-            <Timer size={20} className={done ? 'text-emerald-300' : 'text-slate-400'} aria-hidden />
-            <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => setPicking((x) => !x)} aria-expanded={picking}>
-              <div className="text-xl font-bold tabular-nums">{done ? tr("Weiter geht's") : mmss(left)}</div>
-              <div className="text-[11px] text-slate-400">{done ? tr('Nächster Satz') : tr('Pause · Zeit ändern')}</div>
-            </button>
+      <div className="h-28" aria-hidden />
+      {createPortal(
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div
+            role="timer"
+            aria-live="polite"
+            data-ending={ending || undefined}
+            className={`pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-2xl shadow-2xl shadow-black/60 transition-colors ${tone}`}
+          >
             {!done && (
-              <>
-                <button type="button" className={btn} onClick={() => shift(-15)} aria-label={tr('15 Sekunden weniger')}>
-                  −15
-                </button>
-                <button type="button" className={btn} onClick={() => shift(15)} aria-label={tr('15 Sekunden mehr')}>
-                  +15
-                </button>
-              </>
+              <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/20" aria-hidden>
+                <div className="h-full bg-white/80 transition-[width] duration-300 ease-linear" style={{ width: `${(1 - pct) * 100}%` }} />
+              </div>
             )}
-            <button type="button" className="-mr-1 p-2 text-slate-400" onClick={() => setSkipped(lastSetAt)} aria-label={tr('Pause beenden')}>
-              <X size={18} />
-            </button>
-          </div>
-          {picking && (
-            <div className="relative flex items-center gap-1.5 border-t border-white/10 px-3 py-2">
-              <span className="mr-1 text-xs text-slate-400">{tr('Pause:')}</span>
-              {[...REST_OPTIONS, 0].map((o) => (
-                <button
-                  key={o}
-                  type="button"
-                  className={`h-8 flex-1 rounded-lg text-sm font-semibold tabular-nums ${o === restSec ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}
-                  onClick={async () => {
-                    await setMeta('restSec', o);
-                    setExtra({ for: 0, sec: 0 });
-                    setPicking(false);
-                  }}
-                >
-                  {restLabel(o)}
-                </button>
-              ))}
+            <div className="relative flex items-center gap-2 px-3 pb-3 pt-2.5">
+              <Timer size={22} aria-hidden />
+              <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => setPicking((x) => !x)} aria-expanded={picking}>
+                <div className="text-2xl font-extrabold tabular-nums">{done ? tr("Weiter geht's") : mmss(left)}</div>
+                <div className="text-[11px] font-medium opacity-75">{done ? tr('Nächster Satz') : tr('Pause · Zeit ändern')}</div>
+              </button>
+              {!done && (
+                <>
+                  <button type="button" className={btn} onClick={() => shift(-15)} aria-label={tr('15 Sekunden weniger')}>
+                    −15
+                  </button>
+                  <button type="button" className={btn} onClick={() => shift(15)} aria-label={tr('15 Sekunden mehr')}>
+                    +15
+                  </button>
+                </>
+              )}
+              <button type="button" className="-mr-1 p-2 opacity-75" onClick={() => setSkipped(lastSetAt)} aria-label={tr('Pause beenden')}>
+                <X size={20} />
+              </button>
             </div>
-          )}
-        </div>
-      </div>
+            {picking && (
+              <div className="relative flex items-center gap-1.5 border-t border-black/15 px-3 pb-3 pt-2">
+                <span className="mr-1 text-xs font-medium">{tr('Pause:')}</span>
+                {[...REST_OPTIONS, 0].map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    className={`h-8 flex-1 rounded-lg text-sm font-semibold tabular-nums ${o === restSec ? 'bg-black text-white' : 'bg-black/20'}`}
+                    onClick={async () => {
+                      await setMeta('restSec', o);
+                      setExtra({ for: 0, sec: 0 });
+                      setPicking(false);
+                    }}
+                  >
+                    {restLabel(o)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
     </>
   );
 }

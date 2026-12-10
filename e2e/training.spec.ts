@@ -87,3 +87,27 @@ test('nach dem letzten Satz klappt die Übung zu und die nächste auf; von Hand 
   // jetzt offen: Brustpresse (automatisch) und Bauchmaschine (von Hand)
   await expect(page.getByRole('button', { name: 'Zuklappen' })).toHaveCount(2);
 });
+
+test('Pause-Timer und Übungsmenü sitzen unten am Bildschirm, auch nach Scrollen', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Satz speichern' }).click();
+  const timer = page.getByRole('timer');
+  await expect(timer).toBeVisible();
+  await page.mouse.wheel(0, 1500);
+  await page.waitForTimeout(300);
+  const vh = page.viewportSize()!.height;
+  const t = (await timer.boundingBox())!;
+  expect(t.y + t.height).toBeGreaterThan(vh - 60);
+  // hängt direkt an body (Portal) – keine Eltern können „fixed“ verbiegen
+  expect(await timer.evaluate((el) => el.parentElement?.parentElement === document.body)).toBe(true);
+
+  await page.mouse.wheel(0, -1500);
+  await page.locator('section').first().getByRole('button', { name: 'Optionen', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  const s = (await sheet.boundingBox())!;
+  expect(s.y).toBeGreaterThan(0);
+  expect(Math.round(s.y + s.height)).toBeGreaterThanOrEqual(vh - 1);
+});
