@@ -111,3 +111,19 @@ test('Pause-Timer und Übungsmenü sitzen unten am Bildschirm, auch nach Scrolle
   expect(s.y).toBeGreaterThan(0);
   expect(Math.round(s.y + s.height)).toBeGreaterThanOrEqual(vh - 1);
 });
+
+test('Übung nach 2 Sätzen beenden: offene Sätze entfallen, nächste Übung öffnet', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const first = page.locator('section').first();
+  await expect(first.getByRole('button', { name: 'Übung beenden' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Satz speichern' }).click();
+  await page.getByRole('button', { name: 'Satz speichern' }).click();
+  await expect(page.getByText('2/18 Sätze')).toBeVisible();
+  await first.getByRole('button', { name: 'Übung beenden' }).click();
+  await expect(page.getByText('2/17 Sätze')).toBeVisible();
+  // nächste Übung ist offen
+  await expect(page.getByText(/2\/2 Sätze/)).toBeVisible();
+  await expect(page.locator('section').first().getByText('Satz 1', { exact: true })).toBeVisible();
+});

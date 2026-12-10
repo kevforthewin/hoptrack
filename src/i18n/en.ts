@@ -1326,6 +1326,7 @@ export const en: Record<string, string> = {
   Übung: 'exercise',
   'Übung allgemein': 'exercise in general',
   'Übung anheften': 'Pin exercise',
+  'Übung beenden': 'Finish exercise',
   'Übung hinzufügen': 'Add exercise',
   'Übung ist': 'exercise is',
   'Übung oder Gerät suchen': 'Search exercise or machine',

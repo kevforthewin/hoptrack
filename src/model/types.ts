@@ -152,6 +152,8 @@ export interface Session extends Owned {
   exerciseFor?: Record<string, string>;
   /** „Heute nicht“ ausgeblendete Übungen (Einheiten-Schlüssel) */
   skipped?: string[];
+  /** Vorzeitig beendete Übungen (Einheiten-Schlüssel): restliche geplante Sätze entfallen */
+  endedEarly?: string[];
   /** Automatisch ausgeblendete, aber zurückgeholte Übungen */
   shown?: string[];
   /** In einer Deload-Woche trainiert (leichter; zählt nicht für die Progression) */

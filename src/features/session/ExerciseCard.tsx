@@ -69,6 +69,9 @@ interface Props {
   onRemove?: () => void;
   /** „Heute nicht“: Übung für dieses Training ausblenden */
   onSkip?: () => void;
+  /** vorzeitig beendet: offene Sätze entfallen */
+  ended?: boolean;
+  onEnd?: () => void;
   /** Plan dauerhaft anpassen (nicht nur dieses Training) */
   /** Links/Rechts-Paar in einer Kachel: erster Teil mit Kopf, zweiter nur mit Seitenzeile */
   pair?: 'first' | 'second';
@@ -101,6 +104,8 @@ export function ExerciseCard({
   onReplace,
   deload,
   onSkip,
+  ended,
+  onEnd,
   plan,
   pair,
   decideAlso,
@@ -132,7 +137,7 @@ export function ExerciseCard({
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   const workSets = sets.filter((s) => !s.isWarmup);
-  const done = !!target && workSets.length >= target.sets.length;
+  const done = !!target && workSets.length > 0 && (ended || workSets.length >= target.sets.length);
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
   const linkedGym = useLiveQuery(async () => {
@@ -326,7 +331,8 @@ export function ExerciseCard({
             exercise={exercise}
             machine={machine}
             sets={sets}
-            target={target.sets}
+            target={ended ? target.sets.slice(0, workSets.length) : target.sets}
+            onEnd={!ended && workSets.length > 0 && workSets.length < target.sets.length ? onEnd : undefined}
             previous={previous}
             bestBefore={bestBefore}
             disabled={needsMachine}

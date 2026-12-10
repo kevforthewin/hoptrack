@@ -35,6 +35,8 @@ interface Props {
   disabled?: boolean;
   /** einseitige Übung: Seite dieser Satzliste */
   side?: 'links' | 'rechts';
+  /** Übung vorzeitig beenden (offene Sätze entfallen) */
+  onEnd?: () => void;
 }
 
 const score = (type: Exercise['type'], s: WorkSet) =>
@@ -50,7 +52,7 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
 
 const GRID = 'grid grid-cols-[2.25rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-2';
 
-export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side }: Props) {
+export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side, onEnd }: Props) {
   const type = exercise.type;
   const endurance = type === 'time_distance';
   const [extraRows, setExtraRows] = useState(0);
@@ -163,16 +165,31 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
           );
         })}
       </div>
-      <button
-        type="button"
-        className="mt-2 w-full rounded-xl py-2.5 text-sm font-semibold text-slate-400 active:bg-slate-800"
-        onClick={() => {
-          setExtraRows((n) => n + 1);
-          setFocusIdx(null);
-        }}
-      >
-        {tr('+ Satz hinzufügen')}
-      </button>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          className="flex-1 rounded-xl py-2.5 text-sm font-semibold text-slate-400 active:bg-slate-800"
+          onClick={() => {
+            setExtraRows((n) => n + 1);
+            setFocusIdx(null);
+          }}
+        >
+          {tr('+ Satz hinzufügen')}
+        </button>
+        {onEnd && !extraRows && (
+          <button
+            type="button"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold text-slate-400 active:bg-slate-800"
+            onClick={() => {
+              setFocusIdx(null);
+              onEnd();
+            }}
+          >
+            <Check size={15} strokeWidth={2.6} />
+            {tr('Übung beenden')}
+          </button>
+        )}
+      </div>
 
       <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title={tr('Satz')}>
         {menuFor && (
