@@ -159,7 +159,15 @@ test('Sätze wegwischen: offenen Satz streichen, gespeicherten löschen und rüc
   await first.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByText('1/17 Sätze')).toBeVisible();
 
+  // den offenen Satz im großen Editor wegwischen: verschwindet, Zeile sieht danach wieder normal aus
+  await swipeLeft(page, first.locator('[data-swipe]').nth(1));
+  await expect(page.getByText('1/16 Sätze')).toBeVisible();
+  await expect(page.getByText('Weglassen')).toHaveCount(0);
+  // Beinpresse ist damit fertig (1/1) und klappt zu, die nächste Übung ist normal sichtbar
+  await expect(page.getByText(/1\/1 Sätze/)).toBeVisible();
+  await expect(page.locator('section').first().getByRole('button', { name: 'Satz speichern' })).toBeVisible();
+
   // senkrecht scrollen löscht nichts
   await page.mouse.wheel(0, 300);
-  await expect(page.getByText('1/17 Sätze')).toBeVisible();
+  await expect(page.getByText('1/16 Sätze')).toBeVisible();
 });

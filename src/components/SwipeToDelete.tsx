@@ -9,6 +9,7 @@ const START = 10;
 export function SwipeToDelete({ onDelete, children, label }: { onDelete?: () => void; children: ReactNode; label?: string }) {
   const [dx, setDx] = useState(0);
   const [gone, setGone] = useState(false);
+  const [snap, setSnap] = useState(false);
   const g = useRef<{ x: number; y: number; id: number; on: boolean; off: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const swiped = useRef(false);
@@ -26,7 +27,14 @@ export function SwipeToDelete({ onDelete, children, label }: { onDelete?: () => 
     if (-cur.current > Math.min(140, width() * 0.4)) {
       setGone(true);
       move(-width());
-      setTimeout(onDelete, 180);
+      // danach zurücksetzen: rückt der nächste Satz an dieselbe Stelle, bleibt diese Zeile bestehen und muss wieder normal aussehen
+      setTimeout(async () => {
+        await onDelete();
+        setSnap(true);
+        move(0);
+        setGone(false);
+        requestAnimationFrame(() => setSnap(false));
+      }, 180);
     } else move(0);
   };
   return (
@@ -41,7 +49,7 @@ export function SwipeToDelete({ onDelete, children, label }: { onDelete?: () => 
         </div>
       )}
       <div
-        className={`relative bg-slate-900 ${g.current?.on ? '' : 'transition-transform duration-150'}`}
+        className={`relative bg-slate-900 ${g.current?.on || snap ? '' : 'transition-transform duration-150'}`}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: 'pan-y' }}
         onPointerDown={(e) => {
           if (gone || (e.target as HTMLElement).closest('input,textarea,select')) return;
