@@ -101,32 +101,41 @@ export async function pull(remote: RemoteApi): Promise<number> {
     for (;;) {
       const page = await remote.pull(REMOTE_TABLE[table], since, BATCH);
       if (!page.length) break;
-      await merge(
+      // nur echte Änderungen zählen – das eigene Echo nach dem Hochladen ändert nichts
+      n += await merge(
         table,
         page.map((r) => fromRemote(r) as unknown as Row),
       );
       since = String(page[page.length - 1].server_updated_at);
       await setMeta(key, since);
-      n += page.length;
       if (page.length < BATCH) break;
     }
   }
   return n;
 }
 
-async function merge(table: SyncTable, rows: Row[]) {
-  await db.transaction('rw', tbl(table), db.outbox, async () => {
+/** Felder der Server-Zeile stimmen schon lokal (eigenes Echo) */
+const sameAsLocal = (l: Row, r: Row) => {
+  const a = l as unknown as Record<string, unknown>;
+  return Object.entries(r).every(([k, v]) => JSON.stringify(a[k]) === JSON.stringify(v));
+};
+
+/** Server-Zeilen übernehmen; gibt die Zahl tatsächlich geänderter Zeilen zurück. Unveränderte werden nicht neu geschrieben
+ *  (sonst rechnet jede offene Ansicht nach jedem Sync neu). */
+async function merge(table: SyncTable, rows: Row[]): Promise<number> {
+  return db.transaction('rw', tbl(table), db.outbox, async () => {
     const pending = new Set((await db.outbox.where('table').equals(table).toArray()).map((e) => e.rowId));
     const local = await tbl(table).bulkGet(rows.map((r) => r.id));
     const winners = rows.filter((r, i) => {
       const l = local[i];
       if (!l) return true;
       if (pending.has(r.id) && l.updatedAt > r.updatedAt) return false;
-      return r.updatedAt >= l.updatedAt;
+      return r.updatedAt >= l.updatedAt && !sameAsLocal(l, r);
     });
     // gleicher Stand wie lokal (z. B. eigenes Echo): lokale Felder behalten, die der Server (noch) nicht kennt
     const byId = new Map(local.filter((l): l is Row => !!l).map((l) => [l.id, l]));
-    await tbl(table).bulkPut(winners.map((r) => (byId.get(r.id)?.updatedAt === r.updatedAt ? { ...byId.get(r.id)!, ...r } : r)));
+    if (winners.length) await tbl(table).bulkPut(winners.map((r) => (byId.get(r.id)?.updatedAt === r.updatedAt ? { ...byId.get(r.id)!, ...r } : r)));
+    return winners.length;
   });
 }
 

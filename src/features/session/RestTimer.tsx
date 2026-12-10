@@ -30,9 +30,11 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
 
   useEffect(() => {
     if (!visible) return;
-    const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
-  }, [visible]);
+    // Anzeige in ganzen Sekunden: genau zum Sekundenwechsel neu rendern (nicht 4× pro Sekunde), der Streifen läuft per CSS weich durch
+    const toNextSecond = (end - now) % 1000;
+    const t = setTimeout(() => setNow(Date.now()), toNextSecond > 0 ? toNextSecond + 5 : 1000);
+    return () => clearTimeout(t);
+  }, [visible, now, end]);
   // neuer Satz → sofort neu rechnen
   useEffect(() => setNow(Date.now()), [lastSetAt]);
   const left = Math.max(0, Math.ceil((end - now) / 1000));
@@ -60,11 +62,14 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
             role="timer"
             aria-live="polite"
             data-ending={ending || undefined}
-            className={`pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-2xl shadow-2xl shadow-black/60 transition-colors ${tone}`}
+            className={`pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-2xl shadow-lg shadow-black/40 transition-colors ${tone}`}
           >
             {!done && (
               <div className="absolute inset-x-0 bottom-0 h-1.5 bg-black/20" aria-hidden>
-                <div className="h-full bg-white/80 transition-[width] duration-300 ease-linear" style={{ width: `${(1 - pct) * 100}%` }} />
+                <div
+                  className="h-full origin-left bg-white/80 transition-transform duration-1000 ease-linear"
+                  style={{ transform: `scaleX(${Math.max(0, 1 - pct - 1 / Math.max(1, restSec + add))})` }}
+                />
               </div>
             )}
             <div className="relative flex items-center gap-2 px-3 pb-3 pt-2.5">

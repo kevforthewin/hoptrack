@@ -15,7 +15,7 @@ export function BottomNav() {
   if (/^\/session\/[^/]+$/.test(pathname) || pathname.startsWith('/dev') || pathname === '/setup' || pathname === '/exercises/cleanup') return null; // im laufenden Training ausblenden
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-      <ul className="pointer-events-auto mx-auto flex max-w-md rounded-full border border-white/10 bg-slate-900/85 p-1 shadow-2xl backdrop-blur-xl">
+      <ul className="pointer-events-auto mx-auto flex max-w-md rounded-full border border-white/10 bg-slate-900 p-1 shadow-lg shadow-black/50">
         {items.map((i) => {
           const active = i.match(pathname);
           return (

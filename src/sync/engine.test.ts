@@ -48,6 +48,27 @@ describe('sync', () => {
     expect([...s.tables.get('gyms')!.values()][0].created_by).toBe('user-1');
   });
 
+  it('eigenes Echo nach dem Hochladen schreibt lokal nichts neu (keine unnötigen Neuberechnungen)', async () => {
+    const s = fakeServer();
+    await setMeta('userId', 'u');
+    const gym = await save('gyms', { name: 'FitX', city: 'Köln' });
+    let writes = 0;
+    const hook = () => void writes++;
+    db.gyms.hook('updating', hook);
+    db.gyms.hook('creating', hook);
+    const r = await sync(s.api);
+    expect(r.pushed).toBe(1);
+    expect(r.pulled).toBe(0);
+    expect(writes).toBe(0);
+    // echte Änderung von woanders kommt weiter an
+    const remote = s.tables.get('gyms')!.get(gym.id)!;
+    await s.api.upsert('gyms', [{ ...remote, name: 'FitX Ehrenfeld', updated_at: (remote.updated_at as number) + 1 }]);
+    expect(await pull(s.api)).toBe(1);
+    expect((await db.gyms.get(gym.id))?.name).toBe('FitX Ehrenfeld');
+    db.gyms.hook('updating').unsubscribe(hook);
+    db.gyms.hook('creating').unsubscribe(hook);
+  });
+
   it('zweites Gerät bekommt Daten per Pull; neuere lokale Änderung gewinnt', async () => {
     const s = fakeServer();
     await setMeta('userId', 'u');

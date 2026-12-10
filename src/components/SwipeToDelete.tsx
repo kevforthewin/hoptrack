@@ -47,6 +47,8 @@ export function SwipeToDelete({
     el.style.transition = anim ? `transform ${ms}ms ${EASE}` : 'none';
     el.style.transform = x ? `translate3d(${x}px,0,0)` : '';
     el.style.willChange = x ? 'transform' : '';
+    // Abschneiden (Ecken) nur während der Bewegung – in Ruhe keine eigene Zeichenebene pro Karte
+    if (box.current) box.current.style.overflow = x ? 'hidden' : '';
     if (bg.current) bg.current.style.opacity = x ? '1' : '0';
     const over = -x > limit();
     if (icon.current) {
@@ -125,7 +127,7 @@ export function SwipeToDelete({
   };
 
   return (
-    <div ref={box} className={`relative overflow-hidden ${rounded}`} data-swipe>
+    <div ref={box} className={`relative ${rounded}`} data-swipe>
       <div
         ref={bg}
         className={`absolute inset-0 flex ${labelTop ? 'items-start pt-[37px]' : 'items-center'} justify-end bg-red-500 pr-5 text-sm font-semibold text-white opacity-0 ${rounded}`}

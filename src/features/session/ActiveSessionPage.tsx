@@ -684,7 +684,7 @@ function ProgressBar({ gymName, done, planned, action }: { gymName: string; done
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
-    <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 bg-black/90 px-4 py-2 backdrop-blur">
+    <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 bg-black px-4 py-2">
       <span className="chip min-w-0 max-w-[38%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
