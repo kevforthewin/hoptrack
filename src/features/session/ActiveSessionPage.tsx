@@ -3,7 +3,7 @@ import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccor
 import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { Check, ChevronDown, EyeOff, Link2, ListChecks, Plus } from 'lucide-react';
@@ -401,16 +401,18 @@ export function ActiveSessionPage() {
 
   return (
     <>
-      <PageHeader
-        title={day?.name ?? tr('Freies Training')}
-        back={() => nav('/')}
-        right={
-          <Button className="px-3" onClick={finish}>
+      <PageHeader title={day?.name ?? tr('Freies Training')} back={() => nav('/')} />
+      {/* Beenden sitzt in der mitlaufenden Leiste – beim Scrollen immer erreichbar */}
+      <ProgressBar
+        gymName={gym?.name ?? ''}
+        done={doneSets}
+        planned={plannedSets}
+        action={
+          <Button className="h-9 min-h-0 shrink-0 px-3.5 py-0 text-sm" onClick={finish}>
             {session.finishedAt ? tr('Fertig') : tr('Beenden')}
           </Button>
         }
       />
-      <ProgressBar gymName={gym?.name ?? ''} done={doneSets} planned={plannedSets} />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
           <span className="flex-1">{tr('Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
@@ -624,13 +626,13 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
 }
 
 /** Fortschritt im Training: Gym, Sätze als Ring, bisheriges Volumen – bewusst ohne Uhr. */
-function ProgressBar({ gymName, done, planned }: { gymName: string; done: number; planned: number }) {
+function ProgressBar({ gymName, done, planned, action }: { gymName: string; done: number; planned: number; action?: ReactNode }) {
   const pct = planned ? Math.min(1, done / planned) : 0;
   const r = 15;
   const c = 2 * Math.PI * r;
   return (
     <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 bg-black/90 px-4 py-2 backdrop-blur">
-      <span className="chip min-w-0 max-w-[40%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
+      <span className="chip min-w-0 max-w-[38%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
         <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
       </span>
       <span className="flex-1" />
@@ -656,6 +658,7 @@ function ProgressBar({ gymName, done, planned }: { gymName: string; done: number
           <span className="text-slate-400">{tr('Sätze')}</span>
         </span>
       </span>
+      {action}
     </div>
   );
 }

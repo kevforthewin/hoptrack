@@ -100,6 +100,8 @@ test('Pause-Timer und Übungsmenü sitzen unten am Bildschirm, auch nach Scrolle
   const vh = page.viewportSize()!.height;
   const t = (await timer.boundingBox())!;
   expect(t.y + t.height).toBeGreaterThan(vh - 60);
+  // Beenden bleibt beim Scrollen erreichbar
+  await expect(page.getByRole('button', { name: 'Beenden', exact: true })).toBeInViewport();
   // hängt direkt an body (Portal) – keine Eltern können „fixed“ verbiegen
   expect(await timer.evaluate((el) => el.parentElement?.parentElement === document.body)).toBe(true);
 
