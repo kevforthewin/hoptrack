@@ -188,3 +188,33 @@ test('Wisch-Hinweis: erste Übung wischt einmal kurz an, danach nie wieder', asy
   await page.waitForTimeout(2500);
   expect(await shift()).toBe('');
 });
+
+test('Übung ohne offene Sätze (früher alle weggewischt) lässt sich trotzdem wegwischen', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await expect(page.getByText('0/18 Sätze')).toBeVisible();
+  // Altbestand: alle 3 Sätze der Beinpresse waren weggewischt
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => {
+      const q = indexedDB.open('gym-tracker-pro');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = (s: string) =>
+      new Promise<any[]>((r) => {
+        const q = db.transaction(s).objectStore(s).getAll();
+        q.onsuccess = () => r(q.result);
+      });
+    const session = (await all('sessions')).find((x) => !x.finishedAt);
+    const pde =
+      (await all('planDayExercises')).find((p) => p.planDayId === session.planDayId && p.exerciseId === 'leg-press') ??
+      (await all('planDayExercises')).filter((p) => p.planDayId === session.planDayId).sort((a, b) => a.order - b.order)[0];
+    const tx = db.transaction('sessions', 'readwrite');
+    tx.objectStore('sessions').put({ ...session, droppedSets: { [pde.id]: 3 }, updatedAt: Date.now() });
+    await new Promise((r) => (tx.oncomplete = r));
+  });
+  await page.reload();
+  await expect(page.getByText('0/15 Sätze')).toBeVisible();
+  const card = page.getByText('Beinpresse').first();
+  await swipeLeft(page, card);
+  await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();
+});

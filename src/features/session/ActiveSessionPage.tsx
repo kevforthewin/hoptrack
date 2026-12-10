@@ -472,7 +472,8 @@ export function ActiveSessionPage() {
             renderCard(g[0])
           );
           // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
-          const swipeAction = session.finishedAt || groupDone(g) ? undefined : groupWork(g) ? 'end' : 'skip';
+          // ohne gespeicherten Satz immer wegwischbar (auch wenn keine Sätze mehr offen sind); angefangen → beenden, solange noch Sätze offen sind
+          const swipeAction = session.finishedAt ? undefined : !groupWork(g) ? 'skip' : groupDone(g) ? undefined : 'end';
           const swipeable = (
             <SwipeToDelete
               key={g[0].key}

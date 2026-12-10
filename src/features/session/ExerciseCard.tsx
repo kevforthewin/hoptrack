@@ -337,7 +337,7 @@ export function ExerciseCard({
             machine={machine}
             sets={sets}
             target={todaySets}
-            onEnd={!ended && workSets.length < todaySets.length ? onEnd : undefined}
+            onEnd={!ended && (workSets.length < todaySets.length || !workSets.length) ? onEnd : undefined}
             previous={previous}
             bestBefore={bestBefore}
             disabled={needsMachine}
