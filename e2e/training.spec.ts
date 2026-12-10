@@ -137,7 +137,7 @@ async function swipeLeft(page: import('@playwright/test').Page, target: import('
   const y = b.y + b.height / 2;
   await page.mouse.move(b.x + b.width - 10, y);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 10 - i * (b.width * 0.08), y);
+  for (let i = 1; i <= 10; i++) await page.mouse.move(b.x + b.width - 10 - i * Math.max(25, b.width * 0.08), y);
   await page.mouse.up();
 }
 
@@ -162,7 +162,10 @@ test('Sätze wegwischen: offenen Satz streichen, gespeicherten löschen und rüc
   // den offenen Satz im großen Editor wegwischen: verschwindet, Zeile sieht danach wieder normal aus
   await swipeLeft(page, first.locator('[data-swipe]').nth(1));
   await expect(page.getByText('1/16 Sätze')).toBeVisible();
-  await expect(page.getByText('Weglassen')).toHaveCount(0);
+  // keine Fläche bleibt verschoben/rot stehen
+  await expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-swipe] > :first-child')].filter((el) => getComputedStyle(el).opacity !== '0').length))
+    .toBe(0);
   // Beinpresse ist damit fertig (1/1) und klappt zu, die nächste Übung ist normal sichtbar
   await expect(page.getByText(/1\/1 Sätze/)).toBeVisible();
   await expect(page.locator('section').first().getByRole('button', { name: 'Satz speichern' })).toBeVisible();
@@ -170,4 +173,35 @@ test('Sätze wegwischen: offenen Satz streichen, gespeicherten löschen und rüc
   // senkrecht scrollen löscht nichts
   await page.mouse.wheel(0, 300);
   await expect(page.getByText('1/16 Sätze')).toBeVisible();
+});
+
+test('ganze Übungskarte wegwischen: ohne Satz heute weglassen, Rückgängig holt sie zurück', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await expect(page.getByText('0/18 Sätze')).toBeVisible();
+  // zugeklappte zweite Übung (Brustpresse) irgendwo auf der Karte wischen
+  const card = page.getByRole('button', { name: /Brustpresse/ }).first();
+  await swipeLeft(page, card);
+  await expect(page.getByText('0/15 Sätze')).toBeVisible();
+  await expect(page.getByText('Brustpresse heute weggelassen')).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText('0/18 Sätze')).toBeVisible();
+
+  // angefangene Übung wischen → beendet
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Satz speichern' }).click();
+  await swipeLeft(page, page.locator('section').first().getByText('Beinpresse').first());
+  await expect(page.getByText('1/16 Sätze')).toBeVisible();
+});
+
+test('Wisch-Hinweis: erste Übung wischt einmal kurz an, danach nie wieder', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const shift = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-swipe] > :nth-child(2)')?.style.transform ?? '');
+  await expect.poll(shift, { timeout: 4000 }).toContain('translate3d(-');
+  await expect.poll(shift, { timeout: 4000 }).toBe('');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Beenden', exact: true })).toBeVisible();
+  await page.waitForTimeout(2500);
+  expect(await shift()).toBe('');
 });

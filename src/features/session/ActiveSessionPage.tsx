@@ -16,7 +16,9 @@ import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
-import { alive, all, db, patch, remove, save } from '../../local/db';
+import { alive, all, db, getMeta, patch, remove, save, setMeta } from '../../local/db';
+import { SwipeToDelete } from '../../components/SwipeToDelete';
+import { createPortal } from 'react-dom';
 import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
 import { alternativesFor } from '../../domain/slots';
@@ -71,6 +73,15 @@ export function ActiveSessionPage() {
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
   /** zusätzlich von Hand aufgeklappte Übungen – bleiben offen, wenn du eine weitere öffnest */
   const [extraOpen, setExtraOpen] = useState<string[]>([]);
+  /** zuletzt weggewischte Übung – kurz „Rückgängig“ anbieten */
+  const [undo, setUndo] = useState<{ text: string; run: () => Promise<unknown> } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 5000);
+    return () => clearTimeout(t);
+  }, [undo]);
+  /** Wisch-Geste einmal vorführen, bis sie einmal gesehen wurde */
+  const swipeHintSeen = useLiveQuery(async () => !!(await getMeta<boolean>('swipeHintSeen')), []);
   const [cardioSheet, setCardioSheet] = useState<{ entry?: CardioEntry } | null>(null);
 
   const units: Unit[] = useMemo(() => {
@@ -451,7 +462,38 @@ export function ActiveSessionPage() {
           ) : (
             renderCard(g[0])
           );
-          if (!inChain) return card;
+          // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
+          const gw = groupWork(g);
+          const swipeAction = session.finishedAt || groupDone(g) ? undefined : gw ? 'end' : 'skip';
+          const name = trName(g[0].exercise.name);
+          const swipeable = (
+            <SwipeToDelete
+              key={g[0].key}
+              rounded="rounded-card"
+              labelTop
+              label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
+              peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
+              onDelete={
+                swipeAction
+                  ? async () => {
+                      const before = { skipped: session.skipped ?? [], endedEarly: session.endedEarly ?? [] };
+                      if (swipeAction === 'end') await endGroup(g);
+                      else {
+                        setExtraOpen((x) => x.filter((k) => k !== g[0].key));
+                        await patch('sessions', session.id, { skipped: [...before.skipped.filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
+                      }
+                      setUndo({
+                        text: swipeAction === 'end' ? tr('{0} beendet', [name]) : tr('{0} heute weggelassen', [name]),
+                        run: () => patch('sessions', session.id, before),
+                      });
+                    }
+                  : undefined
+              }
+            >
+              {card}
+            </SwipeToDelete>
+          );
+          if (!inChain) return swipeable;
           return (
             <div key={g[0].key} className="border-l-2 border-amber-400 pl-2">
               {starts && (
@@ -459,7 +501,7 @@ export function ActiveSessionPage() {
                   <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
                 </p>
               )}
-              {card}
+              {swipeable}
             </div>
           );
         })}
@@ -543,6 +585,25 @@ export function ActiveSessionPage() {
         />
       )}
       {/* Pause nach jedem Satz, außer nach dem letzten geplanten */}
+      {undo &&
+        createPortal(
+          <div className="fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] z-50 px-3">
+            <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-black shadow-2xl">
+              <span className="min-w-0 truncate font-medium">{undo.text}</span>
+              <button
+                type="button"
+                className="shrink-0 font-bold text-emerald-700"
+                onClick={async () => {
+                  await undo.run();
+                  setUndo(null);
+                }}
+              >
+                {tr('Rückgängig')}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
       <RestTimer lastSetAt={lastSetAt} enabled={!session.finishedAt && doneSets < plannedSets} />
     </>
   );
