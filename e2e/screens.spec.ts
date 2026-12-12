@@ -87,3 +87,24 @@ test('Einrichtung: Vorschlag mit Alternativen, flexibel, PPL wählbar, Vorschau 
   await page.getByRole('button', { name: /Passt so/ }).click();
   await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible();
 });
+
+test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, Seite scrollt nicht mit', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole('button', { name: 'Rundgang ansehen' }).click();
+  for (let k = 0; k < 3; k++) await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByRole('heading', { name: 'In drei Schritten startklar.' })).toBeVisible();
+  // ganz unten: nicht von der Navigation verdeckt (Playwright klickt nur, wenn der Knopf oben liegt)
+  const demo = page.getByRole('button', { name: 'Erst mit Beispieldaten umsehen' });
+  await expect(demo).toBeInViewport();
+  const covered = await demo.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(covered).toBe(false);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await page.getByRole('button', { name: 'Loslegen' }).click();
+  await expect(page.getByRole('heading', { name: 'In drei Schritten startklar.' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+});

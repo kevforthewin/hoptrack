@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { askConfirm } from '../components/confirm';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowDown, Check, Link2, MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
@@ -164,9 +165,18 @@ export function Tour({ onDone }: { onDone: () => void }) {
     // ohne Beispieldaten: direkt in die Einrichtung (Gym, Häufigkeit, Ziel → fertiger Plan)
     nav(demo ? '/' : (await all('plans')).length ? '/' : '/setup');
   };
-  return (
+  // solange der Rundgang offen ist, scrollt die Seite dahinter nicht mit
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+  // Portal an body: liegt über der Navigation und ist echt bildschirmfüllend, egal wo er geöffnet wird (Start, Profil)
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-black px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-[max(env(safe-area-inset-top),1rem)]"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden overscroll-none bg-black px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-[max(env(safe-area-inset-top),1rem)]"
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         if (touch.current === null) return;
@@ -246,7 +256,8 @@ export function Tour({ onDone }: { onDone: () => void }) {
           {tr('Weiter')}
         </Button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
