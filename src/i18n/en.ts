@@ -316,6 +316,7 @@ export const en: Record<string, string> = {
   'E-Mail oder Passwort falsch.': 'Wrong email or password.',
   'E-Mail:': 'Email:',
   'Eigenes Gerät – nicht vergleichen': 'Separate machine – don’t compare',
+  'Ein paar Fragen': 'A few questions',
   'Eine Hand und ein Knie auf der Bank, Rücken gerade und fast waagerecht.': 'One hand and one knee on the bench, back straight and almost horizontal.',
   'Eine eigene Übung: {0}': 'A separate exercise: {0}',
   'Eine Übung mehr pro Training': 'One more exercise per session',
@@ -361,6 +362,7 @@ export const en: Record<string, string> = {
   'Enges Bankdrücken': 'Close-grip bench press',
   Entfernen: 'Remove',
   'Entfernen …': 'Remove …',
+  'Erfahrung, Ziel, Zeit – und dein Gym.': 'Experience, goal, time – and your gym.',
   Ergometer: 'Exercise bike',
   'Ergänzung für die Brust': 'Extra work for the chest',
   'Erneut senden': 'Resend',
@@ -429,7 +431,6 @@ export const en: Record<string, string> = {
   Ganzkörper: 'Full body',
   'Ganzkörper A': 'Full body A',
   'Ganzkörper B': 'Full body B',
-  'Ganzkörper, Upper/Lower, Push/Pull/Legs.': 'Full body, Upper/Lower, Push/Pull/Legs.',
   'Gegengewicht wählen (mehr Gewicht = mehr Hilfe), mit den Knien aufs Polster, Griffe schulterbreit.':
     'Choose the counterweight (more weight = more help), knees on the pad, hands shoulder width.',
   Gehen: 'Walking',
@@ -449,7 +450,6 @@ export const en: Record<string, string> = {
   'Gerät wählen': 'Choose machine',
   'Gerät ändern': 'Change machine',
   Geräte: 'Machines',
-  'Geräte entstehen beim Training.': 'Machines are added as you train.',
   'Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.':
     'You don’t need to add machines – they’re created automatically as soon as you save your first set here.',
   'Gerätenamen und Herstellerbezeichnungen sowie Namen von Studios und Studioketten sind Marken bzw. Namen ihrer Inhaber und dienen nur der Beschreibung. HopTrack steht mit ihnen in keiner Verbindung.':
@@ -513,7 +513,6 @@ export const en: Record<string, string> = {
   'Gym aus meiner Liste entfernen': 'Remove gym from my list',
   'Gym hinzufügen': 'Add gym',
   'Gym nicht gefunden.': 'Gym not found.',
-  'Gym wählen': 'Choose gym',
   'Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.': 'You won’t see other people’s gyms. You can create an account later in your profile.',
   'Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben privat.':
     'Gyms are visible to all users (without your name) so others can reuse the machine list. Don’t enter a private address – your workouts stay private.',
@@ -579,6 +578,7 @@ export const en: Record<string, string> = {
   'Im Supersatz mit „{0}“ (abwechselnd)': 'Superset with “{0}” (alternating)',
   'Im Training': 'During your workout',
   'Immer der nächste Tag': 'Always the next day',
+  'Immer der nächste Tag, egal wie oft du kommst.': 'Always the next day, however often you come.',
   Import: 'Import',
   Impressum: 'Legal notice',
   'In drei Schritten startklar.': 'Ready in three steps.',
@@ -766,6 +766,7 @@ export const en: Record<string, string> = {
   'Meldung senden': 'Send report',
   'Meldung zu HopTrack': 'Report about HopTrack',
   'Minuten pro Woche · zählt nicht zum Krafttraining-Ziel': 'Minutes per week · doesn’t count towards the strength goal',
+  'Mit Begründung – und jederzeit änderbar.': 'With reasons – and adjustable any time.',
   'Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.':
     'With an account, your workouts sync across all your devices. Data you recorded locally so far will be kept.',
   'Mit Konto werden sie verschlüsselt übertragen und auf Servern in der EU (Irland) gespeichert. Nur du kannst deine Trainings sehen.':
@@ -917,6 +918,7 @@ export const en: Record<string, string> = {
   'Plan nicht gefunden': 'Plan not found',
   'Plan teilen': 'Share plan',
   'Plan umbenennen': 'Rename plan',
+  'Plan vorgeschlagen': 'Plan suggested',
   'Plan wählen': 'Choose plan',
   'Plan übernehmen': 'Import plan',
   'Plan „': 'Edit plan “',
@@ -1115,7 +1117,6 @@ export const en: Record<string, string> = {
   'Studio Südstadt': 'Studio Südstadt',
   'Studio oder Stadtteil, z. B. „Iron“': 'Gym or area, e.g. “Iron”',
   'Stärker werden': 'Get stronger',
-  'Suchen oder in Sekunden selbst anlegen.': 'Search, or add yours in seconds.',
   'Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“': 'Search: name, chain, area – e.g. “fitness first nippes”',
   Sumo: 'Sumo',
   'Supersatz mit der Übung darüber': 'Superset with the exercise above',
@@ -1204,7 +1205,6 @@ export const en: Record<string, string> = {
   Vorher: 'Previous',
   'Vorher {0}': 'Previous {0}',
   'Vorheriger Monat': 'Previous month',
-  'Vorlage nehmen': 'Pick a template',
   'Vorlage nicht gefunden': 'Template not found',
   Vorne: 'Front',
   Waden: 'Calves',

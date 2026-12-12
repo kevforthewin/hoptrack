@@ -103,9 +103,9 @@ function ModelVisual() {
 
 function StartVisual() {
   const steps = [
-    { t: tr('Gym wählen'), d: tr('Suchen oder in Sekunden selbst anlegen.') },
-    { t: tr('Vorlage nehmen'), d: tr('Ganzkörper, Upper/Lower, Push/Pull/Legs.') },
-    { t: tr('Einfach trainieren'), d: tr('Geräte entstehen beim Training.') },
+    { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, Zeit – und dein Gym.') },
+    { t: tr('Plan vorgeschlagen'), d: tr('Mit Begründung – und jederzeit änderbar.') },
+    { t: tr('Einfach trainieren'), d: tr('Immer der nächste Tag, egal wie oft du kommst.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
