@@ -316,6 +316,9 @@ export interface HighlightSeries {
   first: number;
   last: number;
   pct: number;
+  /** schwerster Satz (kg) bzw. meiste Wdh. im ersten und letzten Training des Zeitraums – zum Anzeigen („60 → 80 kg“) */
+  firstTop: number;
+  lastTop: number;
 }
 export interface Highlight {
   exerciseId: string;
@@ -352,7 +355,12 @@ export function strengthHighlights(
     if (points.length < 2) continue;
     const first = points[0].v;
     const last = points[points.length - 1].v;
-    byExercise.set(ex.id, [...(byExercise.get(ex.id) ?? []), { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first }]);
+    const top = (sets: { weightKg?: number; reps?: number }[]) => Math.max(0, ...sets.map((x) => (unit === 'kg' ? (x.weightKg ?? 0) : (x.reps ?? 0))));
+    const withUnit = hist.filter((_, i) => scored[i].v > 0 && scored[i].unit === unit);
+    byExercise.set(ex.id, [
+      ...(byExercise.get(ex.id) ?? []),
+      { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first, firstTop: top(withUnit[0].sets), lastTop: top(withUnit.at(-1)!.sets) },
+    ]);
     count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
   }
   return [...byExercise]

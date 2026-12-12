@@ -12,6 +12,8 @@ export interface SessionStat {
   dayName: string;
   startedAt: number;
   finished: boolean;
+  /** Dauer in Minuten (nur bei plausiblen Werten: beendet, unter 5 Stunden) */
+  durationMin?: number;
   sets: number;
   volume: number;
   prs: number;
@@ -34,6 +36,8 @@ export async function sessionStats(): Promise<SessionStat[]> {
         dayName: dayName.get(s.planDayId ?? '') ?? tr('Freies Training'),
         startedAt: s.startedAt,
         finished: !!s.finishedAt,
+        durationMin:
+          s.finishedAt && s.finishedAt > s.startedAt && s.finishedAt - s.startedAt < 5 * 3600000 ? Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000)) : undefined,
         sets: 0,
         volume: 0,
         prs: 0,

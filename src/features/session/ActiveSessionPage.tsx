@@ -182,11 +182,10 @@ export function ActiveSessionPage() {
 
   /** geplante Arbeitssätze; einseitig: je Seite */
   const endedEarly = (u: Unit) => !!session.endedEarly?.includes(u.key);
-  const droppedOf = (key: string) => session.droppedSets?.[key] ?? 0;
   const plannedOf = (u: Unit) => {
     const work = setsOf(u).filter((s) => !s.isWarmup).length;
     if (endedEarly(u)) return work;
-    const planned = prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1) - droppedOf(u.key) - droppedOf(`${u.key}:links`) - droppedOf(`${u.key}:rechts`);
+    const planned = prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1);
     return Math.max(work, planned);
   };
   /** Übung vorzeitig beenden: offene Sätze entfallen, die nächste Übung klappt auf */
@@ -361,7 +360,6 @@ export function ActiveSessionPage() {
       }
       ended={endedEarly(u)}
       onEnd={() => dismissGroup(group)}
-      dropped={droppedOf(side ? `${u.key}:${side}` : u.key)}
       deload={session.deload}
       sessionId={session.id}
       gymId={session.gymId}

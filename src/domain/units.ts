@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 export const fmtNumber = (n: number, digits = 2) => n.toLocaleString(LOCALE, { maximumFractionDigits: digits });
 
 export const fmtKg = (kg?: number) => (kg === undefined ? '–' : `${fmtNumber(kg)} kg`);
@@ -32,3 +32,6 @@ export const parseNum = (v: string): number | undefined => {
   const n = Number(v.replace(',', '.'));
   return v.trim() === '' || Number.isNaN(n) ? undefined : n;
 };
+
+/** Trainingsdauer: „52 min“ bzw. „1 h 10 min“ */
+export const fmtMinutes = (m: number) => (m < 60 ? tr('{0} min', [m]) : m % 60 ? tr('{0} h {1} min', [Math.floor(m / 60), m % 60]) : tr('{0} h', [m / 60]));

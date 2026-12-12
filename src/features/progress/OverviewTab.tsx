@@ -1,5 +1,4 @@
-import { tr } from '../../i18n';
-import { LOCALE } from '../../i18n';
+import { LOCALE, tn, tr } from '../../i18n';
 /** Fortschritt → Überblick: Konsistenz und Kraft-Highlights; Körpergewicht und Volumen eingeklappt. */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,10 +7,10 @@ import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
 import { VolumeTab } from './VolumeTab';
-import { consistency, SPLIT_LABEL, strengthHighlights, type DayCell, type Highlight, type Split } from '../../domain/dashboard';
+import { consistency, strengthHighlights, type DayCell, type Highlight } from '../../domain/dashboard';
 import { isoWeek } from '../../domain/insights';
 import { fmtNumber } from '../../domain/units';
-import { CARDIO_COLOR, SPLIT_COLOR, type ProgressData } from './progressData';
+import { CARDIO_COLOR, type ProgressData } from './progressData';
 
 export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   if (!data.sessions.length) return <EmptyState title={tr('Noch keine Trainings – starte dein erstes auf „Training“.')} />;
@@ -50,35 +49,30 @@ function More({ data }: { data: ProgressData }) {
 // ---------------------------------------------------------------------------
 
 const WEEKS = 6;
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+// Wochentage in der App-Sprache (5. Jan. 2026 war ein Montag)
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
+  new Intl.DateTimeFormat(LOCALE, { weekday: 'short' })
+    .format(new Date(2026, 0, 5 + i))
+    .replace('.', '')
+    .slice(0, 2),
+);
 const DATE_FMT = new Intl.DateTimeFormat(LOCALE, {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
 });
 
-function cellStyle(c: DayCell): React.CSSProperties {
-  const colors = c.splits.map((s) => SPLIT_COLOR[s]);
-  if (colors.length === 1) return { background: colors[0] };
-  if (colors.length > 1)
-    return {
-      background: `linear-gradient(135deg, ${colors[0]} 50%, ${colors[1]} 50%)`,
-    };
-  if (c.cardioMin > 0) return { background: CARDIO_COLOR };
-  return {};
-}
-
 function ConsistencyCard({ data }: { data: ProgressData }) {
   const c = useMemo(() => consistency(data.sessions, data.cardio, data.goal, WEEKS), [data]);
   const [sel, setSel] = useState<DayCell | null>(null);
-  const used = (Object.keys(SPLIT_COLOR) as Split[]).filter((s) => c.weeks.some((w) => w.days.some((d) => d.splits.includes(s))));
   const anyCardio = c.weeks.some((w) => w.days.some((d) => d.cardioMin > 0));
   const today = new Date().toDateString();
-  const trend = c.avg4w - c.avg4wPrev;
-  // Neu dabei (< 4 Wochen): kein Ø und keine leeren Wochen vor dem ersten Training
+  // Neu dabei (< 4 Wochen): keine leeren Wochen vor dem ersten Training
   const first = Math.min(...data.sessions.map((s) => s.startedAt), ...data.cardio.map((x) => new Date(x.date).getTime()));
   const fresh = !Number.isFinite(first) || first > Date.now() - 28 * 86400000;
   const weeks = fresh ? c.weeks.filter((w) => w.current || w.days.at(-1)!.ts + 86400000 > first) : c.weeks;
+  const thisWeek = c.weeks.at(-1)?.sessions ?? 0;
+  const streak = c.inGoalWeeks >= 2;
 
   return (
     <Card>
@@ -88,28 +82,19 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
           {tr('Ziel')} <span className="font-bold text-white">{c.goal}</span> {tr('/ Woche')}
         </Link>
       </div>
-
-      <dl className="mt-3 grid grid-cols-3 text-center">
-        <Stat label={tr('letzte 7 Tage')} value={`${c.last7}/${c.goal}`} good={c.last7 >= c.goal} />
-        {fresh ? (
-          <Stat label={tr('Trainings bisher')} value={String(data.sessions.length)} good={data.sessions.length > 0} />
+      {/* eine Aussage statt drei Kennzahlen */}
+      <p className="mt-2 text-[17px] font-semibold leading-snug">
+        {streak ? (
+          <>
+            <span className="text-emerald-400">{tn(c.inGoalWeeks, '{0} Woche', '{0} Wochen')}</span> {tr('in Folge dein Ziel geschafft')}
+          </>
         ) : (
-          <Stat
-            label={tr('Ø pro Woche (4 W.)')}
-            value={fmtNumber(c.avg4w, 1)}
-            good={c.avg4w >= c.goal}
-            sub={Math.abs(trend) >= 0.05 ? `${trend > 0 ? '↑' : '↓'} vorher ${fmtNumber(c.avg4wPrev, 1)}` : undefined}
-          />
+          tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])
         )}
-        <Stat label={c.inGoalWeeks === 1 ? tr('Woche im Ziel') : tr('Wochen im Ziel')} value={c.inGoalWeeks ? String(c.inGoalWeeks) : '–'} good={c.inGoalWeeks > 0} />
-      </dl>
+      </p>
+      {streak && <p className="text-sm text-slate-500">{tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])}</p>}
 
-      <div
-        className="mt-4 grid gap-1"
-        style={{
-          gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem',
-        }}
-      >
+      <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
         <span />
         {WEEKDAYS.map((d) => (
           <span key={d} className="text-center text-[10px] text-slate-500">
@@ -130,14 +115,21 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   type="button"
                   disabled={cell.future}
                   onClick={() => setSel(isSel ? null : cell)}
-                  aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${cell.splits.map((s) => SPLIT_LABEL[s]).join(', ')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
-                  className={`relative h-8 rounded-lg text-[11px] tabular-nums ${
-                    trained ? 'font-semibold text-black' : cell.cardioMin ? 'font-semibold text-white' : cell.future ? 'text-slate-700' : 'bg-slate-800/70 text-slate-500'
-                  } ${isSel ? 'ring-2 ring-white' : isToday ? 'ring-1 ring-slate-400' : ''}`}
-                  style={cellStyle(cell)}
+                  aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${tr('Training')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
+                  className={`relative h-8 rounded-lg text-[11px] tabular-nums transition-transform active:scale-90 ${
+                    trained
+                      ? 'bg-emerald-400 font-semibold text-black'
+                      : cell.cardioMin
+                        ? 'font-semibold text-black'
+                        : cell.future
+                          ? 'text-slate-700'
+                          : 'bg-slate-800/70 text-slate-500'
+                  } ${isSel ? 'ring-2 ring-white' : ''}`}
+                  style={!trained && cell.cardioMin ? { background: CARDIO_COLOR } : undefined}
                 >
                   {new Date(cell.ts).getDate()}
                   {trained && cell.cardioMin > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full" style={{ background: CARDIO_COLOR }} />}
+                  {isToday && <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${trained ? 'bg-black' : 'bg-white'}`} />}
                 </button>
               );
             })}
@@ -163,37 +155,18 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
         </div>
       )}
 
-      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
-        {used.map((s) => (
-          <li key={s} className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: SPLIT_COLOR[s] }} />
-            {SPLIT_LABEL[s]}
-          </li>
-        ))}
-        {anyCardio && (
-          <li className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
-            {tr('Cardio')}
-          </li>
-        )}
-      </ul>
+      {anyCardio && (
+        <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-400">
+          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
+          {tr('Cardio')}
+        </p>
+      )}
     </Card>
   );
 }
 
 function Row({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
-}
-
-function Stat({ label, value, good, sub }: { label: string; value: string; good?: boolean; sub?: string }) {
-  return (
-    <div>
-      <dd className={`text-xl font-bold tabular-nums ${good ? 'text-emerald-400' : ''}`}>{value}</dd>
-      <dt className="text-[11px] text-slate-500">{label}</dt>
-      {/* Vergleich mit den 4 Wochen davor – ausgeschrieben statt „−1,8“ */}
-      {sub && <dd className="text-[11px] font-semibold tabular-nums text-slate-400">{sub}</dd>}
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -227,8 +200,6 @@ function Sparkline({ h, color }: { h: Highlight; color: (gymId: string) => strin
   );
 }
 
-const pctText = (p: number) => `${p > 0.005 ? '+' : p < -0.005 ? '−' : '±'}${fmtNumber(Math.abs(p * 100), 0)} %`;
-
 function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   const items = useMemo(() => strengthHighlights(data.sessions, data.sets, data.stations, data.exercises, () => true), [data]);
   const shown = [...new Set(items.flatMap((h) => h.series.map((s) => s.gymId)))];
@@ -258,16 +229,20 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
               <button key={h.exerciseId} type="button" onClick={() => onOpen(h.exerciseId)} className="rounded-2xl bg-slate-800/60 p-3 text-left active:bg-slate-800">
                 <ExerciseName name={h.name} className="h-10 text-sm font-semibold leading-5" />
                 <Sparkline h={h} color={data.gymColor} />
-                {/* nur die Veränderung – ein absoluter Wert wäre das geschätzte Maximalgewicht und passt nicht zum besten Satz */}
-                <p className={`mt-1 text-xs font-bold tabular-nums ${main.pct > 0.005 ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  {h.unit === 'kg' ? tr('{0} Kraft', [pctText(main.pct)]) : tr('{0} Wdh.', [pctText(main.pct)])}
+                {/* in echten Zahlen: schwerster Satz damals → heute */}
+                <p className={`mt-1 text-sm font-bold tabular-nums ${main.lastTop > main.firstTop ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  {main.firstTop === main.lastTop
+                    ? h.unit === 'kg'
+                      ? tr('{0} kg gehalten', [fmtNumber(main.lastTop)])
+                      : tr('{0} Wdh. gehalten', [main.lastTop])
+                    : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${h.unit === 'kg' ? 'kg' : tr('Wdh.')}`}
                 </p>
               </button>
             );
           })}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · Linie: Kraft pro Training, Prozent: Veränderung in 12 Wochen.')}</p>
+      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · schwerster Satz vor 12 Wochen → heute.')}</p>
     </Card>
   );
 }

@@ -12,7 +12,6 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, PageHeader, Segmented } from '../../components/ui';
 import { all, db } from '../../local/db';
 import { deviceKeys, exerciseHistSets, machineViews } from '../../local/queries';
-import { SPLIT_LABEL } from '../../domain/dashboard';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise } from '../../model/types';
@@ -28,7 +27,7 @@ export default function ProgressPage() {
   if (exId && ex)
     return (
       <>
-        <PageHeader title={trName(ex.name)} subtitle={SPLIT_LABEL[ex.split]} back={() => setParams({})} />
+        <PageHeader title={trName(ex.name)} subtitle={ex.muscleGroup ? trName(ex.muscleGroup) : undefined} back={() => setParams({})} />
         <ExerciseProgress exercise={ex} />
       </>
     );

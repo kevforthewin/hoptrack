@@ -22,6 +22,10 @@ test('neuer Nutzer: einrichten, ersten Satz eintragen, Training beenden', async 
   await page.getByRole('dialog').getByRole('button', { name: 'Training beenden', exact: true }).click();
   await expect(page.getByText('Geschafft')).toBeVisible();
   await expect(page.getByText('10 kg × 8').first()).toBeVisible();
+  // Zusammenfassung: Dauer · Sätze · Rekorde – keine Tonnen
+  await expect(page.getByText('Dauer', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rekorde', { exact: true })).toBeVisible();
+  await expect(page.getByText('Gewicht bewegt')).toHaveCount(0);
 });
 
 test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtbar, zurücksetzen', async ({ page }) => {
@@ -215,7 +219,7 @@ test('Wisch-Hinweis: erste Übung wischt einmal kurz an, danach nie wieder', asy
   expect(await shift()).toBe('');
 });
 
-test('Übung ohne offene Sätze (früher alle weggewischt) lässt sich trotzdem wegwischen', async ({ page }) => {
+test('alte weggewischte Sätze (Altbestand) zählen wieder voll, Karte lässt sich wegwischen', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
   await expect(page.getByLabel('0 von 18 Sätzen')).toBeVisible();
@@ -239,7 +243,8 @@ test('Übung ohne offene Sätze (früher alle weggewischt) lässt sich trotzdem 
     await new Promise((r) => (tx.oncomplete = r));
   });
   await page.reload();
-  await expect(page.getByLabel('0 von 15 Sätzen')).toBeVisible();
+  // Altbestand wird ignoriert: wieder alle 18 Sätze
+  await expect(page.getByLabel('0 von 18 Sätzen')).toBeVisible();
   const card = page.getByText('Beinpresse').first();
   await swipeLeft(page, card);
   await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();

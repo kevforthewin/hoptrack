@@ -1,21 +1,17 @@
-import { tr } from '../../i18n';
-import { LOCALE } from '../../i18n';
-import { SPLIT_COLOR } from '../progress/progressData';
+import { LOCALE, tn, tr } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import { CardioIcon } from '../../components/CardioIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { EmptyState, IconButton, PageHeader } from '../../components/ui';
 import { sessionStats, type SessionStat } from '../../local/sessionStats';
-import { SPLIT_LABEL } from '../../domain/dashboard';
-import { fmtNumber } from '../../domain/units';
+import { fmtMinutes } from '../../domain/units';
 import type { CardioEntry } from '../../model/types';
 import { all } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 
-const SPLIT_DOT = SPLIT_COLOR;
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -88,7 +84,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
           <Stat label={tr('Trainings')} value={String(inMonth.length)} />
           <Stat label={tr('Sätze')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat label={tr('Gewicht bewegt')} value={fmtNumber(inMonth.reduce((a, s) => a + s.volume, 0) / 1000, 1)} unit="t" />
+          <Stat label={tr('Rekorde')} value={String(inMonth.reduce((a, s) => a + s.prs, 0))} />
         </dl>
         <div className="px-4 py-3">
           <div className="flex gap-[3px]">
@@ -133,26 +129,16 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                 <CardioRow key={c.id} entry={c} onClick={() => setEditCardio(c)} />
               ) : s ? (
                 <Link key={s.id} to={`/session/${s.id}${s.finished ? '/summary' : ''}`} className="block rounded-card bg-slate-900 p-4 active:bg-slate-800">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-lg font-bold">{s.dayName}</p>
-                      <p className="text-sm text-slate-500">
-                        {tr('{0} · {1} · {2} Sätze', [s.gymName, new Date(s.startedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }), s.sets])}
-                      </p>
-                    </div>
-                    <p className="text-right text-lg font-bold tabular-nums">
-                      {s.volume.toLocaleString(LOCALE)}
-                      <span className="block text-xs font-normal text-slate-500">kg</span>
-                    </p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {s.splits.map((sp) => (
-                      <span key={sp} className="chip bg-slate-800 text-slate-300">
-                        <span className="mr-1 h-2 w-2 rounded-full" style={{ background: SPLIT_DOT[sp] }} />
-                        {SPLIT_LABEL[sp]}
+                  <p className="text-lg font-bold">{s.dayName}</p>
+                  <p className="text-sm text-slate-500">
+                    {[s.gymName, s.durationMin ? fmtMinutes(s.durationMin) : '', tn(s.sets, '{0} Satz', '{0} Sätze')].filter(Boolean).join(' · ')}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
+                    {s.prs > 0 && (
+                      <span className="chip gap-1 bg-best/15 text-best">
+                        <Trophy size={12} /> {tn(s.prs, '{0} Rekord', '{0} Rekorde')}
                       </span>
-                    ))}
-                    {s.prs > 0 && <span className="chip border border-best/60 text-best">✦ {s.prs}</span>}
+                    )}
                     {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
                     {cardioBySession.get(s.id)?.map((x) => (
                       <span key={x.id} className="chip gap-1 bg-best/15 text-best">

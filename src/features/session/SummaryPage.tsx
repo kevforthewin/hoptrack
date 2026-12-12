@@ -10,7 +10,7 @@ import { dayFromSession } from '../../domain/sessionToDay';
 import { allHistMachines, counted, exerciseHistSets } from '../../local/queries';
 import { bestLevel, historyLevels } from '../../domain/history';
 import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
-import { fmtDate, fmtNumber } from '../../domain/units';
+import { fmtDate, fmtMinutes } from '../../domain/units';
 import { isCardioExercise, type SetEntry } from '../../model/types';
 import { CardioRow } from '../cardio/CardioSheet';
 import { importedTitle } from '../progress/progressData';
@@ -99,6 +99,8 @@ export function SummaryPage() {
       </>
     );
   const s = data.summary;
+  const { startedAt, finishedAt } = data.session;
+  const duration = finishedAt && finishedAt > startedAt && finishedAt - startedAt < 5 * 3600000 ? Math.max(1, Math.round((finishedAt - startedAt) / 60000)) : 0;
   return (
     <>
       <PageHeader title={s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={() => nav('/')} />
@@ -107,9 +109,9 @@ export function SummaryPage() {
       </p>
       <div className="space-y-4">
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <Tile label={tr('Übungen')} value={String(s.exercises)} />
+          <Tile label={tr('Dauer')} value={duration ? fmtMinutes(duration) : '–'} />
           <Tile label={tr('Sätze')} value={String(s.workSets)} />
-          <Tile label={tr('Gewicht bewegt')} value={s.volumeKg >= 10000 ? `${fmtNumber(s.volumeKg / 1000, 1)} t` : `${fmtNumber(s.volumeKg, 0)} kg`} />
+          <Tile label={tr('Rekorde')} value={String(s.prs.length)} highlight={s.prs.length > 0} />
         </dl>
         {data.cardio.length > 0 && (
           <section className="space-y-2">
@@ -123,7 +125,7 @@ export function SummaryPage() {
         <Group icon={<TrendingUp size={16} className="text-emerald-400" />} title={tr('Gesteigert')} items={s.up} accent="text-emerald-400" />
         <Group icon={<Equal size={16} className="text-slate-500" />} title={tr('Wie letztes Mal')} items={s.same} accent="text-slate-500" />
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-red-400" />
-        <Group icon={<Sparkles size={16} className="text-sky-300" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-sky-300" />
+        <Group icon={<Sparkles size={16} className="text-slate-400" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-slate-500" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}
@@ -143,10 +145,10 @@ export function SummaryPage() {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="rounded-lg border border-slate-700 py-2">
-      <dd className="text-lg font-bold tabular-nums">{value}</dd>
+    <div className="rounded-2xl bg-slate-900 py-3">
+      <dd className={`text-lg font-bold tabular-nums ${highlight ? 'text-best' : ''}`}>{value}</dd>
       <dt className="text-[11px] text-slate-500">{label}</dt>
     </div>
   );

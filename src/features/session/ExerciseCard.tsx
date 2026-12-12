@@ -51,8 +51,6 @@ interface Props {
   /** vorzeitig beendet: offene Sätze entfallen */
   ended?: boolean;
   onEnd?: () => void;
-  /** früher weggewischte geplante Sätze (Altbestand) */
-  dropped?: number;
   /** Plan dauerhaft anpassen (nicht nur dieses Training) */
   /** Links/Rechts-Paar in einer Kachel: erster Teil mit Kopf, zweiter nur mit Seitenzeile */
   pair?: 'first' | 'second';
@@ -84,7 +82,6 @@ export function ExerciseCard({
   deload,
   ended,
   onEnd,
-  dropped = 0,
   plan,
   pair,
   decideAlso,
@@ -116,8 +113,8 @@ export function ExerciseCard({
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   const workSets = sets.filter((s) => !s.isWarmup);
-  // heute geplante Sätze: weggewischte und nach „Übung beenden“ offene entfallen
-  const todaySets = target ? target.sets.slice(0, ended ? workSets.length : Math.max(workSets.length, target.sets.length - dropped)) : [];
+  // heute geplante Sätze: nach „Übung beenden“ entfallen die offenen
+  const todaySets = target ? target.sets.slice(0, ended ? workSets.length : Math.max(workSets.length, target.sets.length)) : [];
   const done = !!target && workSets.length > 0 && workSets.length >= todaySets.length;
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
