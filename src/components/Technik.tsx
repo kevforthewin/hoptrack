@@ -22,9 +22,11 @@ export function useTechnik(ex: Ex) {
  */
 export function TechnikTile({ exercise, size = 'md', className = '' }: { exercise: Ex; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   const t = useTechnik(exercise);
+  // Vorschaubild fehlt noch: Muskel-Symbol statt kaputtem Bild
+  const [broken, setBroken] = useState(false);
   const dim = size === 'lg' ? 'h-24 w-24' : size === 'sm' ? 'h-10 w-10' : 'h-14 w-14';
   // ohne 3D-Figur (z. B. selbst angelegte Übung): Muskel-Icon in gleicher Größe, damit Listen bündig bleiben
-  if (!t.available)
+  if (!t.available || broken)
     return <MuscleTile muscle={exercise.muscleGroup} exerciseId={exercise.id} className={className} dim={dim} iconSize={size === 'lg' ? 64 : size === 'sm' ? 34 : 46} />;
   return (
     <>
@@ -37,7 +39,7 @@ export function TechnikTile({ exercise, size = 'md', className = '' }: { exercis
         aria-label={tr('Technik: {0}', [trName(exercise.name)])}
         className={`relative shrink-0 overflow-hidden rounded-xl bg-slate-900 ring-1 ring-slate-700/60 active:scale-95 ${dim} ${className}`}
       >
-        <img src={t.thumb} alt="" loading="lazy" className="h-full w-full scale-110 object-cover" />
+        <img src={t.thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full scale-110 object-cover" />
       </button>
       {t.modal}
     </>

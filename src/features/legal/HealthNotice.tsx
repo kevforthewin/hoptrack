@@ -8,21 +8,16 @@ export function HealthNotice() {
   const ack = useLiveQuery(async () => (await getMeta<boolean>('healthAck')) ?? false, []);
   if (ack !== false) return null;
   return (
-    <div className="mb-4 rounded-card bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-      <p className="font-semibold text-white">{tr('Kurz vorab')}</p>
-      <p className="mt-1">
-        {tr(
-          'HopTrack ersetzt keine ärztliche oder trainerische Beratung. Gewichtsvorschläge und Technik-Animationen sind eine Orientierung: Steigere vorsichtig und brich bei Schmerzen ab. Bei Vorerkrankungen vorher ärztlich abklären.',
-        )}
-      </p>
-      <div className="mt-2 flex items-center gap-4">
-        <button type="button" className="font-semibold text-white" onClick={() => setMeta('healthAck', true)}>
-          {tr('Verstanden')}
-        </button>
-        <Link to="/rechtliches?s=gesundheit" className="text-amber-200 underline">
+    <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
+      <p className="flex-1 text-slate-400">
+        {tr('HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.')}{' '}
+        <Link to="/rechtliches?s=gesundheit" className="text-slate-200 underline underline-offset-2">
           {tr('Mehr dazu')}
         </Link>
-      </div>
+      </p>
+      <button type="button" className="shrink-0 font-semibold text-white" onClick={() => setMeta('healthAck', true)}>
+        {tr('Verstanden')}
+      </button>
     </div>
   );
 }

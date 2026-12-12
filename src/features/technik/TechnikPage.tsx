@@ -8,6 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { PageHeader } from '../../components/ui';
 import { useTechnik } from '../../components/Technik';
+import { MuscleIcon } from '../../components/MuscleIcon';
+import { splitName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { canonMuscle } from '../../domain/planVolume';
@@ -33,11 +35,29 @@ const ORDER = [
 
 function Tile({ ex }: { ex: Exercise }) {
   const t = useTechnik(ex);
+  // noch kein Vorschaubild: Muskel-Symbol als Platzhalter statt kaputtem Bild
+  const [broken, setBroken] = useState(false);
   return (
     <>
-      <button type="button" onClick={t.open} className="flex flex-col overflow-hidden rounded-card bg-slate-900 text-left active:scale-[0.98]">
-        <img src={t.thumb} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-        <span className="line-clamp-2 px-2.5 py-2 text-[13px] font-semibold leading-snug">{trName(splitSide(ex.name).base)}</span>
+      <button type="button" onClick={t.open} className="flex flex-col overflow-hidden rounded-card bg-slate-900 text-left transition-transform duration-150 active:scale-[0.97]">
+        {broken ? (
+          <span className="flex aspect-square w-full items-center justify-center bg-slate-800/60">
+            <MuscleIcon muscle={ex.muscleGroup} size={56} />
+          </span>
+        ) : (
+          <img src={t.thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="aspect-square w-full object-cover" />
+        )}
+        {/* Name bis zu zwei Zeilen, Gerätezusatz („Maschine“, „Kabel“) klein darunter – keine Silbentrennung */}
+        <span className="min-h-[3.25rem] px-2.5 py-2">
+          <span className="line-clamp-2 break-words text-[12.5px] font-semibold leading-snug tracking-tight">{trName(splitName(splitSide(ex.name).base).title)}</span>
+          {splitName(splitSide(ex.name).base).tags.length > 0 && (
+            <span className="block truncate text-[11px] text-slate-500">
+              {splitName(splitSide(ex.name).base)
+                .tags.map((x) => trName(x))
+                .join(' · ')}
+            </span>
+          )}
+        </span>
       </button>
       {t.modal}
     </>

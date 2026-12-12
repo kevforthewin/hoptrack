@@ -20,7 +20,8 @@ describe('Pläne aus Vorlagen', () => {
     expect(toRemote(bench as unknown as Record<string, unknown>).exercise_id).toBe('chest-press');
     expect(await getMeta('weeklyGoal')).toBe(4);
     const ppl = await createPlanFromTemplate('ppl', 6);
-    expect(ppl.name).toBe('Push / Pull / Legs (6×/Woche)');
+    // Häufigkeit steht im Wochenziel, nicht im Namen
+    expect(ppl.name).toBe('Push / Pull / Legs');
     expect(await getMeta('weeklyGoal')).toBe(6);
   });
 

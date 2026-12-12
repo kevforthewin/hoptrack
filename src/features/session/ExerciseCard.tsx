@@ -27,7 +27,7 @@ import { movementViewsFor } from '../../domain/exerciseLibrary';
 const SHOW_EXERCISE_DEMOS = true;
 
 const HINT_STYLE = {
-  first: 'bg-sky-500/15 text-sky-300',
+  first: 'bg-slate-800 text-slate-200',
   increase: 'bg-emerald-500/15 text-emerald-300',
   repeat: 'bg-slate-800 text-slate-200',
   deload: 'bg-amber-500/15 text-amber-300',
@@ -287,8 +287,8 @@ export function ExerciseCard({
       )}
 
       {elsewhere && sets.length === 0 && (
-        <div className="mt-3 rounded-2xl bg-sky-500/10 p-3 text-sm">
-          <p className="text-sky-100">
+        <div className="mt-3 rounded-2xl bg-slate-800/70 p-3 text-sm">
+          <p className="text-slate-300">
             <span className="font-semibold text-white">{tr('Dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span> {tr('Dort zuletzt')}{' '}
             {elsewhere.sets
               .slice(0, 1)

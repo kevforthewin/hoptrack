@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { tr, trName } from '../../i18n';
 /**
  * Einrichtung in drei Fragen: Wo trainierst du? Wie oft? Was ist dein Ziel?
  * Daraus entsteht der passende Plan (Vorlage), aufgelöst auf die Geräte des Gyms – mit Vorschau,
@@ -12,11 +12,11 @@ import { AuthForm } from '../profile/AuthForm';
 import { PlanGuideModal } from '../profile/PlanGuide';
 import { TEMPLATES } from '../../domain/slots';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, ArrowLeftRight, Check, MapPin, Plus, Search } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronDown, MapPin, Plus, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { TechnikTile } from '../../components/Technik';
-import { ExerciseName } from '../../components/ExerciseName';
+import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { all, remove, save, setMeta } from '../../local/db';
 import { addMyGym, myGyms, searchGyms } from '../../local/queries';
 import { createPlanFromTemplate, setActivePlan } from '../../local/plans';
@@ -158,14 +158,9 @@ export function SetupPage() {
           <p className="mt-2 text-sm text-slate-400">
             {tr('{0}× pro Woche · {1}{2}', [result.freq, result.days.map((d) => d.name).join(' · '), gym ? tr(' · Übungen passend zu {0}', [gym.name]) : ''])}
           </p>
-          <button type="button" className="mt-1 self-start text-sm font-semibold text-sky-300" onClick={() => setGuide(true)}>
+          <button type="button" className="mt-1 self-start text-sm font-semibold text-white underline underline-offset-2" onClick={() => setGuide(true)}>
             {tr('Warum dieser Plan? Pläne vergleichen')}
           </button>
-          {/* nimmt die Angst, sich festzulegen */}
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm text-slate-300">
-            <ArrowLeftRight size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden />
-            <span>{tr('Nichts ist festgelegt: Übungen tauschen, hinzufügen oder entfernen geht jederzeit – im Plan-Tab oder direkt im Training.')}</span>
-          </p>
           <PlanGuideModal
             open={guide}
             onClose={() => setGuide(false)}
@@ -178,24 +173,22 @@ export function SetupPage() {
             }}
           />
           <div className="mt-4 flex-1 space-y-3">
+            {/* erster Tag aufgeklappt, die übrigen als eine Zeile – antippen klappt auf */}
             {result.days.map((d, i) => (
               <DayCard key={d.id} name={d.name} first={i === 0} items={d.items} dayId={d.id} exercises={exercises} />
             ))}
           </div>
-          <div className="sticky bottom-0 mt-4 space-y-2 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
-            {/* Gesundheitshinweis hier statt groß auf der Startseite – mit dem Weiter-Knopf bestätigt */}
-            <p className="text-center text-xs text-slate-500">
-              {tr('HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.')}{' '}
-              <Link to="/rechtliches?s=gesundheit" className="underline">
-                {tr('Mehr dazu')}
-              </Link>
-            </p>
-            <Button className="w-full" onClick={async () => (await setMeta('healthAck', true), nav('/'))}>
+          <div className="sticky bottom-0 mt-4 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
+            <Button className="w-full" onClick={() => nav('/')}>
               {tr("Passt so – los geht's")}
             </Button>
-            <Button variant="secondary" className="w-full" onClick={async () => (await setMeta('healthAck', true), nav(`/plan/${result.planId}`))}>
-              {tr('Übungen anpassen')}
-            </Button>
+            {/* nimmt die Angst, sich festzulegen – und ist der Weg zum Anpassen */}
+            <p className="py-3 text-center text-xs text-slate-500">
+              {tr('Übungen tauschen geht jederzeit, auch im Training.')}{' '}
+              <button type="button" className="font-semibold text-white underline underline-offset-2" onClick={() => nav(`/plan/${result.planId}`)}>
+                {tr('Jetzt anpassen')}
+              </button>
+            </p>
           </div>
         </div>
       )}
@@ -286,29 +279,36 @@ function Choice<T extends string | number>({
 }
 
 function DayCard({ name, first, items, dayId, exercises }: { name: string; first: boolean; items: DayPreviewItem[]; dayId: string; exercises: Map<string, Exercise> }) {
+  const [open, setOpen] = useState(first);
   // ohne Gym: Übungen direkt aus dem Plan
   const fallback = useLiveQuery(
     async () => (items.length ? [] : (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order)),
     [dayId, items.length],
   );
   const ids = items.length ? items.filter((i) => !i.skipped).map((i) => i.exerciseId) : (fallback ?? []).map((p) => p.exerciseId);
+  const list = ids.map((id) => exercises.get(id)).filter((e): e is Exercise => !!e);
   return (
     <section className="rounded-2xl bg-slate-900 p-3">
-      <h2 className="mb-1 flex items-center gap-2 font-bold">
-        {name}
-        {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{tr('als Erstes')}</span>}
-      </h2>
-      <ul className="space-y-1.5">
-        {ids.map((id, i) => {
-          const e = exercises.get(id);
-          return e ? (
-            <li key={`${id}-${i}`} className="flex items-center gap-3">
+      <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 text-left" onClick={() => setOpen(!open)}>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 font-bold">
+            {name}
+            {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{tr('als Erstes')}</span>}
+          </span>
+          {!open && <span className="block truncate text-xs text-slate-500">{list.map((e) => splitName(trName(e.name)).title).join(', ')}</span>}
+        </span>
+        <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul className="mt-2 animate-fade-in space-y-1.5">
+          {list.map((e, i) => (
+            <li key={`${e.id}-${i}`} className="flex items-center gap-3">
               <TechnikTile exercise={e} size="sm" />
               <ExerciseName name={e.name} className="text-sm" />
             </li>
-          ) : null;
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -414,13 +414,18 @@ export function ActiveSessionPage() {
         done={doneSets}
         planned={plannedSets}
         action={
-          <Button className="h-9 min-h-0 shrink-0 px-3.5 py-0 text-sm" onClick={finish}>
+          // grau, solange noch Sätze offen sind – weiß, wenn alles geschafft ist (eine Hauptaktion pro Bildschirm)
+          <Button
+            variant={session.finishedAt || (plannedSets > 0 && doneSets >= plannedSets) ? 'primary' : 'secondary'}
+            className="h-9 min-h-0 shrink-0 px-3.5 py-0 text-sm"
+            onClick={finish}
+          >
             {tr('Fertig')}
           </Button>
         }
       />
       {session.deload && (
-        <div className="mb-3 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
+        <div className="mb-3 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm text-slate-300">
           <span className="flex-1">{tr('Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
           <button type="button" className="shrink-0 font-semibold text-white" onClick={() => patch('sessions', session.id, { deload: false })}>
             {tr('Normal')}

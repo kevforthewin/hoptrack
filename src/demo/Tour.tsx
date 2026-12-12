@@ -3,7 +3,7 @@ import { askConfirm } from '../components/confirm';
 import { useRef, useState } from 'react';
 import { ArrowDown, Check, Link2, MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { all, getMeta, setMeta } from '../local/db';
 import { hasDemo, loadDemo, removeDemo } from './demoData';
@@ -157,6 +157,8 @@ export function Tour({ onDone }: { onDone: () => void }) {
   const go = (n: number) => setI(Math.max(0, Math.min(SLIDES.length - 1, n)));
   const finish = async (demo: boolean) => {
     await setMeta('tourSeen', true);
+    // Gesundheitshinweis steht auf der letzten Folie – wer sie gesehen hat, bekommt ihn nicht noch einmal auf der Startseite
+    if (last) await setMeta('healthAck', true);
     if (demo) await loadDemo();
     onDone();
     // ohne Beispieldaten: direkt in die Einrichtung (Gym, Häufigkeit, Ziel → fertiger Plan)
@@ -226,6 +228,12 @@ export function Tour({ onDone }: { onDone: () => void }) {
 
       {last ? (
         <div className="relative space-y-2">
+          <p className="pb-1 text-center text-[11px] leading-snug text-slate-500">
+            {tr('HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.')}{' '}
+            <Link to="/rechtliches?s=gesundheit" className="text-slate-300 underline underline-offset-2">
+              {tr('Mehr dazu')}
+            </Link>
+          </p>
           <Button className="w-full" onClick={() => finish(false)}>
             {tr('Loslegen')}
           </Button>

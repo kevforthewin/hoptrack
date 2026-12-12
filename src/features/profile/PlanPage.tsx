@@ -14,7 +14,7 @@ import { myGyms } from '../../local/queries';
 import { ExerciseName } from '../../components/ExerciseName';
 import { Button, Card, IconButton, Modal, PageHeader } from '../../components/ui';
 import { encodePlan } from '../../domain/planShare';
-import { activePlan, exportPlan, setActivePlan } from '../../local/plans';
+import { activePlan, exportPlan, planTitle, setActivePlan } from '../../local/plans';
 import { alive, all, db, patch, remove, save } from '../../local/db';
 import { SLOTS } from '../../domain/slots';
 import { PlanVolumeCard } from './PlanVolumeCard';
@@ -93,7 +93,7 @@ export function PlanPage() {
   return (
     <>
       <PageHeader
-        title={plan.name}
+        title={planTitle(plan.name)}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {isActive ? (
@@ -109,7 +109,11 @@ export function PlanPage() {
           </span>
         }
         back={() => nav('/plan')}
-        right={<Button onClick={addDay}>{tr('+ Tag')}</Button>}
+        right={
+          <IconButton label={tr('Plan teilen')} onClick={share}>
+            <Share2 size={18} />
+          </IconButton>
+        }
       />
       <div className="space-y-4">
         {days?.map((d) => {
@@ -169,6 +173,10 @@ export function PlanPage() {
             </Card>
           );
         })}
+        <Button variant="secondary" className="w-full" onClick={addDay}>
+          {tr('+ Tag')}
+        </Button>
+        {shareMsg && <p className="text-center text-sm text-emerald-400">{shareMsg}</p>}
       </div>
       <button
         type="button"
@@ -176,17 +184,13 @@ export function PlanPage() {
         onClick={() => setMore(!more)}
         aria-expanded={more}
       >
-        {tr('Mehr: Wochenvolumen, Teilen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Wochenvolumen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
       </button>
       {more && (
         <div className="space-y-4">
           {days && pdes && exercises && <PlanVolumeCard days={days} pdes={pdes} exercises={exercises} />}
           {/* Deload nur noch für alle, die ihn schon eingeschaltet haben (zum Ausschalten) */}
           {!!plan.deloadEvery && <DeloadCard plan={plan} />}
-          <Button variant="secondary" className="w-full" onClick={share}>
-            <Share2 size={18} /> {tr('Plan teilen')}
-          </Button>
-          {shareMsg && <p className="text-sm text-emerald-400">{shareMsg}</p>}
         </div>
       )}
       <button type="button" className="mt-8 w-full py-2 text-sm text-red-400" onClick={deletePlan}>

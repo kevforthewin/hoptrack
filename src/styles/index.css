@@ -6,6 +6,18 @@
   html { -webkit-tap-highlight-color: transparent; }
   body { min-height: 100dvh; overscroll-behavior-y: none; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif; }
   input, select, textarea { font-size: 16px; } /* verhindert iOS-Zoom */
+  /* kein grauer Text-Markierungs-Blitz und kein Doppeltipp-Zoom auf Bedienelementen */
+  button, a, [role='button'] { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+}
+
+/* Wer weniger Bewegung möchte, bekommt sofortige Wechsel */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer components {

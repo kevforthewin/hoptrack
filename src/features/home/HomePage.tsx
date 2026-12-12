@@ -50,6 +50,7 @@ export function HomePage() {
   const [dayId, setDayId] = useState('');
   const [planSel, setPlanSel] = useState('');
   const [nextDayId, setNextDayId] = useState<string | undefined>();
+  const [choosing, setChoosing] = useState(false);
   useEffect(() => {
     (async () => {
       const v = await getMeta<{ gymId: string; dayId: string }>('lastStart');
@@ -114,8 +115,8 @@ export function HomePage() {
       <DemoBanner />
       <HealthNotice />
       {deload?.active && (
-        <div className="mb-4 flex items-center gap-3 rounded-card bg-sky-500/10 px-4 py-3 text-sm">
-          <span className="flex-1 text-sky-200">
+        <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
+          <span className="flex-1 text-slate-400">
             <span className="block font-semibold text-white">{tr('Deload-Woche')}</span>
             {tr('Diese Woche leichter trainieren: weniger Sätze, etwa 10 % weniger Gewicht.')}
           </span>
@@ -139,18 +140,18 @@ export function HomePage() {
         </div>
         <div className="grid grid-cols-7 gap-1 text-center">
           {week.map(({ d, trained, dayName, cardio: c, today }) => (
-            <div key={d.toISOString()} className={`rounded-2xl py-1.5 ${today ? 'bg-white text-black' : ''}`}>
-              <p className={`text-[10px] font-semibold uppercase ${today ? '' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
-              <p className="text-base font-bold tabular-nums">{d.getDate()}</p>
+            <div key={d.toISOString()} className="py-1.5" aria-current={today ? 'date' : undefined}>
+              <p className={`text-[10px] font-semibold uppercase ${today ? 'text-white' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
+              <p className={`text-base font-bold tabular-nums ${today ? 'text-white' : 'text-slate-300'}`}>{d.getDate()}</p>
               <span
                 title={trained ? (dayName ?? tr('Freies Training')) : undefined}
-                className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${
-                  trained ? (today ? 'bg-black text-white' : 'bg-white text-black') : c ? 'bg-best text-black' : today ? 'border-2 border-black/20' : 'border-2 border-slate-800'
-                }`}
+                className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained ? 'bg-emerald-400 text-black' : c ? 'bg-best text-black' : ''}`}
               >
-                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : null}
+                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
                 {trained && c && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-black bg-best" />}
               </span>
+              {/* heute: Punkt statt Rahmen */}
+              <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />
             </div>
           ))}
         </div>
@@ -179,54 +180,67 @@ export function HomePage() {
                 <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
               </div>
             )}
+            {/* groß: was heute dran ist – ein Knopf zum Starten, anderer Tag nur auf Wunsch */}
             <div>
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="label">{tr('Was steht an?')}</span>
-                {plans.length > 1 && (
-                  <label className="relative -mt-1 flex min-w-0 items-center gap-1 text-xs font-semibold text-slate-400">
-                    <span className="truncate">{plans.find((x) => x[0] === curPlan)?.[1]}</span>
-                    <ChevronDown size={14} className="shrink-0" />
-                    <select aria-label={tr('Plan wählen')} className="absolute inset-0 opacity-0" value={curPlan} onChange={(e) => pickPlan(e.target.value)}>
-                      {plans.map(([id, name]) => (
-                        <option key={id} value={id}>
-                          {name}
-                        </option>
+              <span className="label">{tr('Heute')}</span>
+              <h2 className="text-[28px] font-bold leading-tight tracking-tight">{days?.find((d) => d.id === dayId)?.name ?? tr('Freies Training')}</h2>
+            </div>
+            {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
+            <Button className="w-full" disabled={!validGym} onClick={start}>
+              {tr('Training starten')}
+            </Button>
+            {!!days?.length && (
+              <div className="-mt-1">
+                <button
+                  type="button"
+                  aria-expanded={choosing}
+                  className="mx-auto flex items-center gap-1 py-1 text-sm font-semibold text-slate-400"
+                  onClick={() => setChoosing(!choosing)}
+                >
+                  {tr('Anderen Tag wählen')} <ChevronDown size={15} className={`transition-transform duration-200 ${choosing ? 'rotate-180' : ''}`} />
+                </button>
+                {choosing && (
+                  <div className="mt-2 animate-fade-in">
+                    {plans.length > 1 && (
+                      <label className="relative mb-2 flex min-w-0 items-center gap-1 text-xs font-semibold text-slate-400">
+                        <span className="truncate">{plans.find((x) => x[0] === curPlan)?.[1]}</span>
+                        <ChevronDown size={14} className="shrink-0" />
+                        <select aria-label={tr('Plan wählen')} className="absolute inset-0 opacity-0" value={curPlan} onChange={(e) => pickPlan(e.target.value)}>
+                          {plans.map(([id, name]) => (
+                            <option key={id} value={id}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {planDays?.map((d) => (
+                        <Chip
+                          key={d.id}
+                          on={d.id === dayId}
+                          onClick={() => {
+                            setDayId(d.id);
+                            setChoosing(false);
+                          }}
+                        >
+                          {d.name}
+                        </Chip>
                       ))}
-                    </select>
-                  </label>
+                      <Chip
+                        on={!dayId}
+                        onClick={() => {
+                          setDayId('');
+                          setChoosing(false);
+                        }}
+                      >
+                        {tr('Frei')}
+                      </Chip>
+                    </div>
+                  </div>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {planDays?.map((d) => (
-                  <Chip key={d.id} on={d.id === dayId} onClick={() => setDayId(d.id)}>
-                    {d.name}
-                    {d.id === nextDayId && <span className={`h-1.5 w-1.5 rounded-full ${d.id === dayId ? 'bg-emerald-600' : 'bg-emerald-400'}`} aria-label={tr('als Nächstes')} />}
-                  </Chip>
-                ))}
-                <Chip on={!dayId} onClick={() => setDayId('')}>
-                  {tr('Frei')}
-                </Chip>
-              </div>
-              {nextDayId && planOf(nextDayId) === curPlan && (
-                <p className="mt-1.5 text-xs text-slate-500">
-                  <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />
-                  {tr('als Nächstes laut Plan')}
-                </p>
-              )}
-            </div>
-            {dayId && validGym && days?.some((d) => d.id === dayId) && (
-              <DayPreview
-                dayId={dayId}
-                gymId={validGym}
-                gymName={(() => {
-                  const g = gyms?.find((x) => x.id === validGym);
-                  return g ? shortGymName(g) : '';
-                })()}
-              />
             )}
-            <Button className="w-full" disabled={!validGym} onClick={start}>
-              {tr('{0} starten', [days?.find((d) => d.id === dayId)?.name ?? tr('Freies Training')])}
-            </Button>
             {days && !days.length && (
               <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
                 <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>

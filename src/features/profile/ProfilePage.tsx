@@ -3,7 +3,8 @@ import { LOCALE } from '../../i18n';
 import { askConfirm } from '../../components/confirm';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Button, Card, PageHeader } from '../../components/ui';
+import { Button, Card, Modal, PageHeader } from '../../components/ui';
+import { ChevronDown } from 'lucide-react';
 import { db, getMeta, setMeta } from '../../local/db';
 import { REST_OPTIONS, restLabel, useRestSec } from '../session/RestTimer';
 import { importBackupFile } from '../../import/applyImport';
@@ -25,6 +26,8 @@ import { hasDemo, loadDemo, removeDemo } from '../../demo/demoData';
 export function ProfilePage() {
   const [msg, setMsg] = useState('');
   const [tour, setTour] = useState(false);
+  const [feedback, setFeedback] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const demo = useLiveQuery(hasDemo, []);
   const hasOwnData = useLiveQuery(async () => (await db.sessions.count()) > 0, []);
   const file = useRef<HTMLInputElement>(null);
@@ -56,42 +59,12 @@ export function ProfilePage() {
       <div className="space-y-4">
         <Account />
 
-        <Card className="space-y-2">
-          <h2 className="font-semibold">{tr('Daten')}</h2>
-          <Duplicates />
-          <CleanupHint />
-          {!signedIn && (
-            <>
-              <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
-                {tr('Sicherung wiederherstellen')}
-              </Button>
-              <input
-                ref={file}
-                type="file"
-                accept="application/json,.json"
-                className="hidden"
-                data-testid="legacy-input"
-                onChange={(e) => {
-                  if (e.target.files?.[0]) onImport(e.target.files[0]);
-                  e.target.value = '';
-                }}
-              />
-              <p className="text-xs text-slate-500">{tr('Aus einer zuvor exportierten HopTrack-Datei. Vorhandene Daten bleiben erhalten.')}</p>
-            </>
-          )}
-          {msg && <p className="text-sm text-slate-300">{msg}</p>}
-          <Button variant="secondary" className="w-full" onClick={exportJson}>
-            {tr('Alle Daten exportieren (JSON)')}
-          </Button>
-          <ExternalImport />
-        </Card>
-
-        <Feedback />
-
-        <TrainingSettings />
+        <Duplicates />
+        <CleanupHint />
 
         <Card className="space-y-2">
-          <h2 className="font-semibold">{tr('Hilfe')}</h2>
+          <h2 className="text-lg font-bold">{tr('Einstellungen')}</h2>
+          <TrainingSettings />
           <label className="flex items-center justify-between gap-3 py-1 text-sm">
             <span>{tr('Sprache')}</span>
             <select className="input max-w-44" value={langSetting()} onChange={(e) => setLang(e.target.value as 'auto' | 'de' | 'en')}>
@@ -100,25 +73,74 @@ export function ProfilePage() {
               <option value="en">English</option>
             </select>
           </label>
+        </Card>
+
+        <Card className="space-y-2">
+          <h2 className="text-lg font-bold">{tr('Hilfe')}</h2>
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
             {tr('Rundgang ansehen')}
           </Button>
-          <Link to="/technik" className="flex w-full items-center justify-center rounded-full bg-slate-800 px-4 py-3 font-semibold">
+          <Link to="/technik" className="flex min-h-11 w-full items-center justify-center rounded-full bg-slate-800 px-5 font-semibold active:scale-[0.98] active:bg-slate-700">
             {tr('Alle Übungen in 3D')}
           </Link>
+          <Button variant="secondary" className="w-full" onClick={() => setFeedback(true)}>
+            {tr('Feedback senden')}
+          </Button>
           {(demo || !hasOwnData) && (
-            <Button
-              variant="secondary"
-              className="w-full"
+            <button
+              type="button"
+              className="w-full py-2 text-sm font-semibold text-slate-400"
               onClick={async () => (demo ? (await askConfirm(tr('Beispieldaten entfernen?'), { ok: tr('Entfernen') })) && removeDemo() : loadDemo())}
             >
               {demo ? tr('Beispieldaten entfernen') : tr('Beispieldaten laden')}
-            </Button>
+            </button>
           )}
         </Card>
+
+        {/* selten gebraucht: eingeklappt */}
+        <Card className="p-0">
+          <button
+            type="button"
+            aria-expanded={dataOpen}
+            onClick={() => setDataOpen(!dataOpen)}
+            className="flex w-full items-center justify-between gap-2 p-4 text-left text-lg font-bold"
+          >
+            {tr('Daten & Sicherung')}
+            <ChevronDown size={18} className={`text-slate-400 transition-transform duration-200 ${dataOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {dataOpen && (
+            <div className="animate-fade-in space-y-2 px-4 pb-4">
+              {!signedIn && (
+                <>
+                  <Button variant="secondary" className="w-full" onClick={() => file.current?.click()}>
+                    {tr('Sicherung wiederherstellen')}
+                  </Button>
+                  <p className="text-xs text-slate-500">{tr('Aus einer zuvor exportierten HopTrack-Datei. Vorhandene Daten bleiben erhalten.')}</p>
+                </>
+              )}
+              <Button variant="secondary" className="w-full" onClick={exportJson}>
+                {tr('Alle Daten exportieren (JSON)')}
+              </Button>
+              <ExternalImport />
+            </div>
+          )}
+          {msg && <p className="px-4 pb-4 text-sm text-slate-300">{msg}</p>}
+          <input
+            ref={file}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            data-testid="legacy-input"
+            onChange={(e) => {
+              if (e.target.files?.[0]) onImport(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
+        </Card>
+
         <Card className="space-y-1">
-          <h2 className="font-semibold">{tr('Rechtliches')}</h2>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
+          <h2 className="text-lg font-bold">{tr('Rechtliches')}</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-300">
             {[
               ['datenschutz', tr('Datenschutz')],
               ['gesundheit', tr('Gesundheitshinweis')],
@@ -126,12 +148,15 @@ export function ProfilePage() {
               ['impressum', tr('Impressum')],
               ['lizenzen', tr('Lizenzen')],
             ].map(([s, t]) => (
-              <Link key={s} to={`/rechtliches?s=${s}`} className="underline">
+              <Link key={s} to={`/rechtliches?s=${s}`} className="underline underline-offset-2">
                 {t}
               </Link>
             ))}
           </div>
         </Card>
+        <Modal open={feedback} onClose={() => setFeedback(false)} title={tr('Feedback senden')}>
+          <Feedback />
+        </Modal>
         {tour && <Tour onDone={() => setTour(false)} />}
       </div>
     </>
@@ -148,7 +173,7 @@ function Account() {
   if (!cloudEnabled)
     return (
       <Card>
-        <h2 className="font-semibold">{tr('Lokaler Modus')}</h2>
+        <h2 className="text-lg font-bold">{tr('Lokaler Modus')}</h2>
         <p className="mt-1 text-sm text-slate-500">
           {tr('Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.')}
         </p>
@@ -158,7 +183,7 @@ function Account() {
   if (auth)
     return (
       <Card className="space-y-2">
-        <h2 className="font-semibold">{tr('Konto')}</h2>
+        <h2 className="text-lg font-bold">{tr('Konto')}</h2>
         <p className="text-sm">{auth.user.email}</p>
         {!auth.user.user_metadata?.consent_version && (
           <div className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-100">
@@ -269,7 +294,7 @@ function Account() {
 
   return (
     <Card className="space-y-2">
-      <h2 className="font-semibold">{tr('Anmelden')}</h2>
+      <h2 className="text-lg font-bold">{tr('Anmelden')}</h2>
       <p className="text-sm text-slate-500">{tr('Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.')}</p>
       <AuthForm />
     </Card>
@@ -281,18 +306,15 @@ function TrainingSettings() {
   const restSec = useRestSec();
   if (restSec === undefined) return null;
   return (
-    <Card className="space-y-2">
-      <h2 className="font-semibold">{tr('Training')}</h2>
-      <label className="flex items-center justify-between gap-3 py-1 text-sm">
-        <span>{tr('Pause nach jedem Satz')}</span>
-        <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
-          {[...REST_OPTIONS, 0].map((o) => (
-            <option key={o} value={o}>
-              {restLabel(o)}
-            </option>
-          ))}
-        </select>
-      </label>
-    </Card>
+    <label className="flex items-center justify-between gap-3 py-1 text-sm">
+      <span>{tr('Pause nach jedem Satz')}</span>
+      <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
+        {[...REST_OPTIONS, 0].map((o) => (
+          <option key={o} value={o}>
+            {restLabel(o)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

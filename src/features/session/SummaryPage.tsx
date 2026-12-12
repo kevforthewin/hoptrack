@@ -236,7 +236,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
       <div className="flex items-start gap-3">
         <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-emerald-400" />
         <div>
-          <h2 className="font-semibold">{tr('Als Trainingstag speichern?')}</h2>
+          <h2 className="text-lg font-bold">{tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
             {tr('{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal schlagen wir dir die Gewichte vor.', [
               draft.items.length,

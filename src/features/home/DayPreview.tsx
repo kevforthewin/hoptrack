@@ -16,7 +16,7 @@ import { all } from '../../local/db';
 import { planDayForGym } from '../../local/dayPlan';
 import { machineViews } from '../../local/queries';
 
-export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: string; gymName: string }) {
+export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
   const data = useLiveQuery(async () => {
     const [items, exercises, machines] = await Promise.all([planDayForGym(dayId, gymId), all('exercises'), all('gymMachines')]);
     const views = new Map((await machineViews(machines.filter((m) => m.gymId === gymId))).map((m) => [m.id, m]));
@@ -56,18 +56,12 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
     ),
   ];
   const skipped = data.items.length - visible.length;
-  // nur Übungen, die du schon woanders gemacht hast – beim allerersten Training ist alles neu, das braucht keinen Hinweis
-  const missing = visible.filter((i) => i.reason === 'missing' && i.last).length;
   if (!data.items.length) return null;
   return (
     <div className="rounded-2xl bg-black/40">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-3 text-left">
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{tr('Heute in {0}', [gymName])}</span>
-          <span className="mt-0.5 block text-sm font-semibold">
-            {tr(visible.length === 1 ? '{0} Übung' : '{0} Übungen', [visible.length])}
-            {missing > 0 && <span className="font-normal text-sky-300"> {tr('· {0} neu in diesem Gym', [missing])}</span>}
-          </span>
+          <span className="block text-sm font-semibold">{tr(visible.length === 1 ? '{0} Übung' : '{0} Übungen', [visible.length])}</span>
           {!open && <span className="block truncate text-xs text-slate-500">{names.join(', ')}</span>}
         </span>
         <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -89,8 +83,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
                   <span className="min-w-0 flex-1">
                     <ExerciseName name={ex.unilateral ? `${ex.name} (links + rechts)` : paired(ex.name)} className="block text-sm font-semibold leading-snug" />
                     {it.reason === 'missing' ? (
-                      // „neu hier“ nur, wenn du die Übung schon woanders gemacht hast – beim allerersten Training ist alles neu
-                      <span className="block text-xs text-sky-300">{it.last ? tr('neu in diesem Gym') : trName(ex.muscleGroup)}</span>
+                      <span className="block text-xs text-slate-500">{trName(ex.muscleGroup)}</span>
                     ) : (
                       <span className="block truncate text-xs text-slate-500">
                         {where}
@@ -108,7 +101,7 @@ export function DayPreview({ dayId, gymId, gymName }: { dayId: string; gymId: st
               );
             })}
           </ul>
-          {(skipped > 0 || missing > 0) && (
+          {skipped > 0 && (
             <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
               <Repeat2 size={12} className="mt-0.5 shrink-0" />
               <span>

@@ -9,10 +9,10 @@ import { Link } from 'react-router-dom';
 import { Check, ChevronRight, Minus, Plus } from 'lucide-react';
 import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta, setMeta } from '../../local/db';
-import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
+import { activePlan, planTitle, setActivePlan, suggestNextDay } from '../../local/plans';
+import { splitName } from '../../components/ExerciseName';
 import { myGyms } from '../../local/queries';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { canonMuscle } from '../../domain/planVolume';
 import { TemplatePicker } from '../profile/TemplatePicker';
 import { AddGymModal } from '../gyms/AddGymModal';
 
@@ -33,19 +33,14 @@ export function PlanHubPage() {
         .filter((d) => d.planId === planId)
         .sort((a, b) => a.order - b.order)
         .map((d) => {
-          const items = pdes.filter((p) => p.planDayId === d.id);
-          // links/rechts als eine Übung zählen
-          const names = new Set(items.map((p) => splitSide(ex.get(p.exerciseId)?.name ?? p.exerciseId).base.toLowerCase()));
-          const muscles = new Map<string, number>();
+          const items = pdes.filter((p) => p.planDayId === d.id).sort((a, b) => a.order - b.order);
+          // links/rechts als eine Übung zählen; darunter die Übungen selbst statt Muskelgruppen
+          const names = new Map<string, string>();
           for (const p of items) {
-            const m = ex.get(p.exerciseId)?.muscleGroup;
-            if (m && m !== 'Cardio') muscles.set(canonMuscle(m), (muscles.get(canonMuscle(m)) ?? 0) + p.sets);
+            const base = splitSide(ex.get(p.exerciseId)?.name ?? p.exerciseId).base;
+            if (!names.has(base.toLowerCase())) names.set(base.toLowerCase(), splitName(trName(base)).title);
           }
-          const top = [...muscles]
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 3)
-            .map(([m]) => m);
-          return { day: d, count: names.size, top };
+          return { day: d, count: names.size, names: [...names.values()] };
         });
     return {
       plans: plans.sort((a, b) => a.order - b.order),
@@ -82,9 +77,10 @@ export function PlanHubPage() {
             <Card>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-tight">{active.name}</h2>
+                  <h2 className="text-xl font-bold leading-tight">{planTitle(active.name)}</h2>
                   <p className="text-sm text-slate-500">
-                    {activeDays.length} {activeDays.length === 1 ? tr('Trainingstag') : tr('Trainingstage')}
+                    {activeDays.length > 1 ? tr('{0} Tage im Wechsel', [activeDays.length]) : tn(activeDays.length, '{0} Trainingstag', '{0} Trainingstage')}
+                    {tr(' · {0}× pro Woche', [goal])}
                     {active.deloadEvery ? tr(' · Deload alle {0} Wochen', [active.deloadEvery]) : ''}
                   </p>
                 </div>
@@ -94,7 +90,7 @@ export function PlanHubPage() {
               </div>
 
               <ul className="mt-3 divide-y divide-slate-800">
-                {activeDays.map(({ day, count, top }) => (
+                {activeDays.map(({ day, count, names }) => (
                   <li key={day.id}>
                     <Link to={`/plan/${active.id}?day=${day.id}`} className="flex items-center gap-3 py-3">
                       <span className="min-w-0 flex-1">
@@ -102,10 +98,7 @@ export function PlanHubPage() {
                           {day.name}
                           {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">{tr('als Nächstes')}</span>}
                         </span>
-                        <span className="block truncate text-xs text-slate-500">
-                          {count} {count === 1 ? tr('Übung') : tr('Übungen')}
-                          {top.length > 0 && ` · ${top.map((m) => trName(m)).join(', ')}`}
-                        </span>
+                        <span className="block truncate text-xs text-slate-500">{count ? names.join(', ') : tr('Noch keine Übungen')}</span>
                       </span>
                       <ChevronRight size={18} className="shrink-0 text-slate-600" />
                     </Link>
@@ -154,7 +147,7 @@ export function PlanHubPage() {
               {others.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 px-4 py-2.5">
                   <Link to={`/plan/${p.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{p.name}</span>
+                    <span className="block truncate font-medium">{planTitle(p.name)}</span>
                     <span className="text-xs text-slate-500">{tn(data.dayCount.get(p.id) ?? 0, '{0} Tag', '{0} Tage')}</span>
                   </Link>
                   <button type="button" className="chip bg-slate-800 px-3 py-1.5 text-sm text-slate-200" onClick={() => setActivePlan(p.id)}>

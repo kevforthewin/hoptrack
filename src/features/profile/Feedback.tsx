@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import { useState } from 'react';
-import { Button, Card } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { supabase } from '../../sync/supabase';
 import { useSyncStore } from '../../sync/useSync';
 
@@ -50,8 +50,7 @@ export function Feedback() {
   };
 
   return (
-    <Card className="space-y-2">
-      <h2 className="font-semibold">{tr('Feedback senden')}</h2>
+    <div className="space-y-2">
       {state === 'sent' ? (
         <p className="text-sm text-emerald-400">{supabase ? tr('Danke! Dein Feedback ist angekommen.') : tr('Danke! Dein Feedback ist unterwegs.')}</p>
       ) : (
@@ -79,6 +78,6 @@ export function Feedback() {
           {state === 'error' && <p className="text-sm text-red-400">{tr('Fehler: {0}', [err])}</p>}
         </>
       )}
-    </Card>
+    </div>
   );
 }

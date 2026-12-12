@@ -20,7 +20,8 @@ export async function createPlanFromTemplate(templateId: string, frequency?: num
   if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
   const plans = await all('plans');
-  const name = t.frequencies.length > 1 ? tr('{0} ({1}×/Woche)', [t.name, freq]) : t.name;
+  // Häufigkeit steht beim Wochenziel, nicht im Namen
+  const name = t.name;
   const plan = await save('plans', { name, order: plans.length });
   const ctx = gymId ? (await dayContext(gymId)).ctx : undefined;
   for (const [i, d] of t.days.entries()) {
@@ -172,3 +173,6 @@ export async function dedupePlanEntries() {
 }
 
 export const setActivePlan = (planId: string) => setMeta('activePlanId', planId);
+
+/** Planname ohne alte Häufigkeitsangabe („Ganzkörper (3×/Woche)“ → „Ganzkörper“) */
+export const planTitle = (name: string) => name.replace(/\s*\(\d+×\/(Woche|week)\)\s*$/i, '') || name;
