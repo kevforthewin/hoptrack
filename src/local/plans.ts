@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 /** Pläne aus Vorlagen anlegen und Plätze im Gym auflösen. */
-import { repsFor, slotById, TEMPLATES } from '../domain/slots';
+import { repsFor, slotById, slotsForTime, TEMPLATES, type RepStyle } from '../domain/slots';
 import { pickTemplateDay } from '../domain/dayPlan';
 import { fixSlots } from '../domain/slotMigration';
 import { dayContext } from './dayPlan';
@@ -13,9 +13,10 @@ import type { SharedPlan } from '../domain/planShare';
 
 /**
  * Plan aus einer Vorlage: je Platz wird einmal die passende Übung fürs Gym gewählt und fest gespeichert.
- * @param easy Einsteiger/„fit bleiben“: Grundübungen mit 8–12 Wdh.
+ * @param style Wdh.-Bereich (true = easy: Einsteiger/„fit bleiben“, Grundübungen mit 8–12 Wdh.)
+ * @param minutes Zeit pro Training: ca. 45 → höchstens 5 Übungen, über 60 → eine Übung mehr
  */
-export async function createPlanFromTemplate(templateId: string, frequency?: number, easy = false, gymId?: string) {
+export async function createPlanFromTemplate(templateId: string, frequency?: number, style: RepStyle | boolean = false, gymId?: string, minutes?: number) {
   const t = TEMPLATES.find((x) => x.id === templateId);
   if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
@@ -26,9 +27,10 @@ export async function createPlanFromTemplate(templateId: string, frequency?: num
   const ctx = gymId ? (await dayContext(gymId)).ctx : undefined;
   for (const [i, d] of t.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
-    const picked = pickTemplateDay(d.slots, ctx);
-    for (const [k, slotId] of d.slots.entries()) {
-      await save('planDayExercises', { planDayId: day.id, exerciseId: picked[k], order: k, ...repsFor(slotById(slotId)!, easy) });
+    const slots = slotsForTime(d, minutes);
+    const picked = pickTemplateDay(slots, ctx);
+    for (const [k, slotId] of slots.entries()) {
+      await save('planDayExercises', { planDayId: day.id, exerciseId: picked[k], order: k, ...repsFor(slotById(slotId)!, style) });
     }
   }
   await setMeta('weeklyGoal', freq);

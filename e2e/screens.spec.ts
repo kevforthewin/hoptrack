@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { setupNewUser, startTraining } from './helpers';
+import { answerSetup, setupNewUser, startTraining } from './helpers';
 
 test('Startseite: heute groß, anderer Tag nur auf Wunsch', async ({ page }) => {
   await setupNewUser(page);
@@ -63,4 +63,27 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   // Verlauf: Monatsleiste
   await page.getByRole('button', { name: 'Verlauf' }).click();
   if (shots) await page.screenshot({ path: `${shots}/both-history.png` });
+});
+
+test('Einrichtung: Vorschlag mit Alternativen, flexibel, PPL wählbar, Vorschau erklärt die Übungen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Überspringen' }).click();
+  await answerSetup(page, 'Iron Gym Test', { experience: /Länger als ein Jahr/, goal: /Muskeln aufbauen/, days: /^4× pro Woche/, time: /Etwa 45 Minuten/ });
+  // Vorschlag + Alternativen, nichts ist starr
+  await expect(page.getByRole('radio', { name: /Upper \/ Lower.*Empfohlen/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: /Push \/ Pull \/ Legs.*Passt auch/ })).toBeVisible();
+  await expect(page.getByText('Kein fester Wochenplan')).toBeVisible();
+  await expect(page.getByText('Alles anpassbar')).toBeVisible();
+  // PPL wählen → Gründe erscheinen, Vorschau zeigt PPL mit Ziel 4×
+  await page.getByRole('radio', { name: /Push \/ Pull \/ Legs/ }).click();
+  await expect(page.getByText('Passt gut, wenn du zusätzlich Cardio oder anderen Sport machst')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan ansehen' }).click();
+  await expect(page.getByText(/Push \/ Pull \/ Legs · 3 Tage im Wechsel · Ziel 4× pro Woche/)).toBeVisible();
+  // 45 Minuten → höchstens 5 Übungen; jede mit Sätzen × Wdh. und warum
+  const push = page.locator('section').first();
+  await expect(push.locator('li')).toHaveCount(5);
+  await expect(push.getByText(/3 × 6–10 · Hauptübung für Brust, Schulter und Trizeps/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'So startest du' })).toBeVisible();
+  await page.getByRole('button', { name: /Passt so/ }).click();
+  await expect(page.getByRole('heading', { name: 'Push' })).toBeVisible();
 });

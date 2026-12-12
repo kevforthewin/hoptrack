@@ -41,7 +41,9 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Modal open={open} onClose={onClose} title={tr('Neuer Plan')}>
-      <p className="mb-3 text-sm text-slate-400">{tr('Antippen für Details. Im Gym wählt HopTrack automatisch die passende Übung – je nachdem, welche Geräte dort stehen.')}</p>
+      <p className="mb-3 text-sm text-slate-400">
+        {tr('Jeder Plan läuft im Wechsel: Du machst immer den nächsten Tag – egal, wie oft du in einer Woche kommst. Übungen kannst du danach jederzeit tauschen.')}
+      </p>
       <div className="space-y-2">
         {ORDERED.map((t) => {
           const f = freq[t.id] ?? t.frequencies[0];
@@ -75,23 +77,28 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                     ))}
                   </div>
                   {t.frequencies.length > 1 && (
-                    <div className="flex gap-2">
-                      {t.frequencies.map((x) => (
-                        <button
-                          key={x}
-                          type="button"
-                          onClick={() => setFreq({ ...freq, [t.id]: x })}
-                          className={`flex-1 rounded-full py-2 text-sm font-semibold ${f === x ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
-                        >
-                          {tr('{0}× pro Woche', [x])}
-                        </button>
-                      ))}
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 text-xs text-slate-400">{tr('Ziel pro Woche')}</span>
+                      {[...t.frequencies]
+                        .sort((a, b) => a - b)
+                        .map((x) => (
+                          <button
+                            key={x}
+                            type="button"
+                            onClick={() => setFreq({ ...freq, [t.id]: x })}
+                            className={`flex-1 rounded-full py-2 text-sm font-semibold ${f === x ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
+                          >
+                            {tr('{0}×', [x])}
+                          </button>
+                        ))}
                     </div>
                   )}
                   <Button className="w-full" onClick={() => take(t.id)}>
                     {tr('Übernehmen')}
                   </Button>
-                  <p className="text-[11px] text-slate-500">{tr('Setzt dein Wochenziel auf {0}×. Danach kannst du jede Übung tauschen, hinzufügen oder entfernen.', [f])}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {tr('Setzt dein Wochenziel auf {0}× – nur ein Richtwert. Danach kannst du jede Übung tauschen, hinzufügen oder entfernen.', [f])}
+                  </p>
                 </div>
               )}
             </div>

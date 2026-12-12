@@ -1,16 +1,26 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Neuer Nutzer: Rundgang überspringen, Gym anlegen, Plan einrichten – endet auf der Startseite */
-export async function setupNewUser(page: Page, gym = 'Iron Gym Test', goal: RegExp = /Ich fange gerade an/) {
+/** Neuer Nutzer: Rundgang überspringen, Erstgespräch (neu · Muskeln · 3× · 1 h), Gym anlegen, Vorschlag (Ganzkörper) – endet auf der Startseite */
+export async function setupNewUser(page: Page, gym = 'Iron Gym Test') {
   await page.goto('/');
   await page.getByRole('button', { name: 'Überspringen' }).click();
-  await page.getByPlaceholder(/Studio oder Stadtteil/).fill(gym);
-  await page.getByText('als neues Gym anlegen').click();
-  await page.getByText('3× pro Woche').click();
-  await page.getByText(goal).click();
+  await answerSetup(page, gym);
+  await expect(page.getByRole('radio', { name: /Ganzkörper/ })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await expect(page.getByText('Dein Plan steht.')).toBeVisible();
   await page.getByRole('button', { name: /Passt so/ }).click();
   await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+}
+
+/** Fragen der Einrichtung beantworten – endet beim Vorschlag */
+export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experience?: RegExp; goal?: RegExp; days?: RegExp; time?: RegExp } = {}) {
+  await page.getByRole('button', { name: a.experience ?? /Ich bin neu/ }).click();
+  await page.getByRole('button', { name: a.goal ?? /Muskeln aufbauen/ }).click();
+  await page.getByRole('button', { name: a.days ?? /^3× pro Woche/ }).click();
+  await page.getByRole('button', { name: a.time ?? /Etwa eine Stunde/ }).click();
+  await page.getByPlaceholder(/Studio oder Stadtteil/).fill(gym);
+  await page.getByText('als neues Gym anlegen').click();
+  await expect(page.getByRole('heading', { name: 'Mein Vorschlag für dich' })).toBeVisible();
 }
 
 /** Training des vorgeschlagenen Tages starten */

@@ -1,18 +1,19 @@
-import { tr, trName } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 /**
- * Einrichtung in drei Fragen: Wo trainierst du? Wie oft? Was ist dein Ziel?
- * Daraus entsteht der passende Plan (Vorlage), aufgelöst auf die Geräte des Gyms – mit Vorschau,
- * „Passt so“ startet direkt, „Anpassen“ öffnet den Plan. Ohne Gym geht es genauso.
+ * Einrichtung wie ein Erstgespräch mit dem Coach: Erfahrung, Ziel, Tage, Zeit, Gym.
+ * Daraus ein Vorschlag mit Begründung – plus Pläne, die auch passen (nicht starr). Danach die Vorschau
+ * mit Sätzen, Wiederholungen und warum jede Übung drin ist. Überall klar: alles lässt sich später ändern,
+ * und der Plan läuft im Wechsel weiter – egal, wie oft du in einer Woche kommst.
  * Davor (mit Cloud, noch nicht angemeldet): Konto anlegen – nur dann sieht man Gyms und Geräte anderer.
  */
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, useSyncStore } from '../../sync/useSync';
 import { AuthForm } from '../profile/AuthForm';
-import { PlanGuideModal } from '../profile/PlanGuide';
-import { TEMPLATES } from '../../domain/slots';
+import { slotOfExercise, TEMPLATES } from '../../domain/slots';
+import { recommend, repStyleFor, type Experience, type Goal, type Profile } from '../../domain/recommend';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, Check, ChevronDown, MapPin, Plus, Search } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, MapPin, Pencil, Plus, Repeat, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { TechnikTile } from '../../components/Technik';
@@ -20,22 +21,16 @@ import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { all, remove, save, setMeta } from '../../local/db';
 import { addMyGym, myGyms, searchGyms } from '../../local/queries';
 import { createPlanFromTemplate, setActivePlan } from '../../local/plans';
-import { planDayForGym, type DayPreviewItem } from '../../local/dayPlan';
-import type { Exercise, Gym } from '../../model/types';
+import type { Exercise, Gym, PlanDayExercise } from '../../model/types';
 
-type Goal = 'build' | 'fit' | 'start';
-
-/** Vorlage aus Häufigkeit und Ziel */
-export function templateFor(perWeek: number, goal: Goal): { id: string; freq: number } {
-  if (goal === 'start' || perWeek <= 2) return { id: 'full-body', freq: Math.min(3, Math.max(2, perWeek)) };
-  if (goal === 'fit') return { id: 'full-body', freq: Math.min(3, perWeek) };
-  if (perWeek >= 4) return { id: 'upper-lower', freq: 4 };
-  return { id: 'ppl', freq: 3 };
-}
+const STEPS = ['experience', 'goal', 'days', 'time', 'gym', 'pick', 'plan'] as const;
+type Step = (typeof STEPS)[number];
 
 export function SetupPage() {
   const nav = useNavigate();
-  const [step, setStep] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
+  const step: Step = STEPS[stepIdx];
+  const next = () => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
   const { auth } = useSyncStore();
   // Konto-Schritt nur, wenn beim Öffnen noch niemand angemeldet ist
   const [hadAccountStep] = useState(cloudEnabled && !auth);
@@ -53,34 +48,36 @@ export function SetupPage() {
     })();
   }, [auth, accountStep, nav]);
   const [gym, setGym] = useState<Gym | null>(null);
-  const [perWeek, setPerWeek] = useState(3);
-  const [goal, setGoal] = useState<Goal>('build');
-  const [guide, setGuide] = useState(false);
-  const [result, setResult] = useState<{ planId: string; templateId: string; freq: number; days: { id: string; name: string; items: DayPreviewItem[] }[] } | null>(null);
+  const [profile, setProfile] = useState<Profile>({ experience: 'new', goal: 'build', days: 3, minutes: 60 });
+  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => (setProfile((p) => ({ ...p, [k]: v })), next());
+  const recs = recommend(profile);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const pick = recs.find((r) => r.templateId === chosen) ?? recs[0];
+  const [result, setResult] = useState<{ planId: string; templateId: string; freq: number; days: { id: string; name: string }[] } | null>(null);
+  const [busy, setBusy] = useState(false);
   const exercises = useLiveQuery(async () => new Map((await all('exercises')).map((e) => [e.id, e])), []);
 
-  const build = async (g: Goal) => {
-    const t = templateFor(perWeek, g);
-    await buildFrom(t.id, t.freq, g);
-  };
-  /** Plan aus einer Vorlage anlegen; beim Wechsel in der Erklärkarte ersetzt er den eben angelegten */
-  const buildFrom = async (templateId: string, freq: number, g: Goal = goal) => {
-    if (result) await remove('plans', result.planId);
-    const plan = await createPlanFromTemplate(templateId, freq, g === 'start' || g === 'fit', gym?.id);
-    await setActivePlan(plan.id);
-    await setMeta('weeklyGoal', freq);
-    if (gym) await setMeta('lastStart', { gymId: gym.id, dayId: '' });
-    // erster Tag des neuen Plans auf der Startseite vorausgewählt
-    const firstDay = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order)[0];
-    if (firstDay) await setMeta('lastStart', { gymId: gym?.id ?? '', dayId: firstDay.id });
-    const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
-    const withItems = await Promise.all(days.map(async (d) => ({ id: d.id, name: d.name, items: gym ? await planDayForGym(d.id, gym.id) : [] })));
-    setResult({ planId: plan.id, templateId, freq, days: withItems });
-    setStep(3);
+  /** Plan aus der gewählten Vorlage anlegen und die Vorschau zeigen */
+  const build = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (result) await remove('plans', result.planId);
+      const plan = await createPlanFromTemplate(pick.templateId, pick.freq, repStyleFor(profile), gym?.id, profile.minutes);
+      await setActivePlan(plan.id);
+      await setMeta('weeklyGoal', pick.freq);
+      const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
+      // erster Tag des neuen Plans auf der Startseite vorausgewählt
+      await setMeta('lastStart', { gymId: gym?.id ?? '', dayId: days[0]?.id ?? '' });
+      setResult({ planId: plan.id, templateId: pick.templateId, freq: pick.freq, days: days.map((d) => ({ id: d.id, name: d.name })) });
+      next();
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const steps = 4 + (hadAccountStep ? 1 : 0);
-  const current = accountStep ? 0 : step + (hadAccountStep ? 1 : 0);
+  const steps = STEPS.length + (hadAccountStep ? 1 : 0);
+  const current = accountStep ? 0 : stepIdx + (hadAccountStep ? 1 : 0);
   return (
     <div className="flex min-h-[100dvh] flex-col pb-6 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <div className="mb-6 flex items-center gap-3">
@@ -90,20 +87,20 @@ export function SetupPage() {
           className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900"
           onClick={async () => {
             if (accountStep) return nav('/');
-            if (step === 0) return hadAccountStep && !auth ? setAccountStep(true) : nav('/');
-            if (step === 3 && result) {
+            if (stepIdx === 0) return hadAccountStep && !auth ? setAccountStep(true) : nav('/');
+            if (step === 'plan' && result) {
               // Zurück aus der Vorschau: erstellten Plan wieder entfernen
               await remove('plans', result.planId);
               setResult(null);
             }
-            setStep(step - 1);
+            setStepIdx(stepIdx - 1);
           }}
         >
           <ArrowLeft size={20} />
         </button>
         <div className="flex flex-1 gap-1.5">
           {Array.from({ length: steps }, (_, i) => (
-            <span key={i} className={`h-1 flex-1 rounded-full ${i <= current ? 'bg-white' : 'bg-slate-800'}`} />
+            <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= current ? 'bg-white' : 'bg-slate-800'}`} />
           ))}
         </div>
       </div>
@@ -120,79 +117,204 @@ export function SetupPage() {
         </div>
       )}
 
-      {!accountStep && step === 0 && <GymStep selected={gym} onPick={(g) => (setGym(g), setStep(1))} onSkip={() => (setGym(null), setStep(1))} />}
+      {!accountStep && (
+        <div key={step} className="flex flex-1 animate-page-in flex-col">
+          {step === 'experience' && (
+            <Choice<Experience>
+              title={tr('Wie lange trainierst du schon?')}
+              hint={tr('Damit der Plan zu dir passt – nicht zu leicht, nicht zu viel.')}
+              options={[
+                { v: 'new', label: tr('Ich bin neu'), sub: tr('Wir starten mit Maschinen – die Technik zeigen wir dir in 3D') },
+                { v: 'some', label: tr('Weniger als ein Jahr'), sub: tr('Du kennst die wichtigsten Geräte') },
+                { v: 'long', label: tr('Länger als ein Jahr'), sub: tr('Du willst mehr Übungen pro Muskel') },
+              ]}
+              value={profile.experience}
+              onPick={(v) => set('experience', v)}
+            />
+          )}
 
-      {!accountStep && step === 1 && (
-        <Choice
-          title={tr('Wie oft willst du trainieren?')}
-          hint={tr('Pro Woche. Lieber realistisch – du kannst es jederzeit ändern.')}
-          options={[
-            { v: 2, label: tr('{0}× pro Woche', [2]), sub: tr('Ganzkörper – wenig Zeit, trotzdem alles dabei') },
-            { v: 3, label: tr('{0}× pro Woche', [3]), sub: tr('Der Klassiker') },
-            { v: 4, label: tr('{0}× pro Woche', [4]), sub: tr('Oberkörper und Beine im Wechsel') },
-          ]}
-          value={perWeek}
-          onPick={(v) => (setPerWeek(v), setStep(2))}
-        />
-      )}
+          {step === 'goal' && (
+            <Choice<Goal>
+              title={tr('Was willst du erreichen?')}
+              options={[
+                { v: 'build', label: tr('Muskeln aufbauen'), sub: tr('Mehr Muskeln, sichtbare Fortschritte') },
+                { v: 'strength', label: tr('Stärker werden'), sub: tr('Schwerere Gewichte, weniger Wiederholungen') },
+                { v: 'fit', label: tr('Fit und gesund bleiben'), sub: tr('Kompakt, mit Luft für anderen Sport') },
+                { v: 'lose', label: tr('Abnehmen'), sub: tr('Muskeln erhalten – zusammen mit Cardio und Ernährung') },
+              ]}
+              value={profile.goal}
+              onPick={(v) => set('goal', v)}
+            />
+          )}
 
-      {step === 2 && (
-        <Choice
-          title={tr('Was ist dein Ziel?')}
-          options={[
-            { v: 'build' as Goal, label: tr('Muskeln aufbauen'), sub: tr('Mehr Übungen pro Muskel, Gewichte steigern') },
-            { v: 'fit' as Goal, label: tr('Fit und gesund bleiben'), sub: tr('Ganzkörper, kompakt') },
-            { v: 'start' as Goal, label: tr('Ich fange gerade an'), sub: tr('Einfache Maschinen, die Technik zeigen wir dir in 3D') },
-          ]}
-          value={goal}
-          onPick={(v) => {
-            setGoal(v);
-            void build(v);
-          }}
-        />
-      )}
+          {step === 'days' && (
+            <Choice<number>
+              title={tr('Wie oft willst du ungefähr trainieren?')}
+              hint={tr('Nur ein Richtwert – kein fester Wochenplan. Kommst du mal öfter oder seltener, machst du einfach mit dem nächsten Tag weiter.')}
+              options={[
+                { v: 2, label: tr('{0}× pro Woche', [2]), sub: tr('Wenig Zeit – trotzdem alles dabei') },
+                { v: 3, label: tr('{0}× pro Woche', [3]), sub: tr('Der Klassiker') },
+                { v: 4, label: tr('{0}× pro Woche', [4]), sub: tr('Mehr Übungen pro Muskel') },
+                { v: 5, label: tr('5× oder öfter'), sub: tr('Für alle, die viel im Gym sind') },
+              ]}
+              value={profile.days}
+              onPick={(v) => set('days', v)}
+              note={tr('Lieber realistisch: 3 Tage, die du durchziehst, bringen mehr als 5, die du nicht schaffst.')}
+            />
+          )}
 
-      {step === 3 && result && exercises && (
-        <div className="flex flex-1 flex-col">
-          <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Dein Plan steht.')}</h1>
-          <p className="mt-2 text-sm text-slate-400">
-            {tr('{0}× pro Woche · {1}{2}', [result.freq, result.days.map((d) => d.name).join(' · '), gym ? tr(' · Übungen passend zu {0}', [gym.name]) : ''])}
-          </p>
-          <button type="button" className="mt-1 self-start text-sm font-semibold text-white underline underline-offset-2" onClick={() => setGuide(true)}>
-            {tr('Warum dieser Plan? Pläne vergleichen')}
-          </button>
-          <PlanGuideModal
-            open={guide}
-            onClose={() => setGuide(false)}
-            currentId={result.templateId}
-            onPick={async (id) => {
-              setGuide(false);
-              const t = TEMPLATES.find((x) => x.id === id)!;
-              // passende Häufigkeit: deine Wahl, wenn die Vorlage sie anbietet, sonst ihre Standard-Häufigkeit
-              await buildFrom(id, t.frequencies.includes(perWeek) ? perWeek : t.frequencies[0]);
-            }}
-          />
-          <div className="mt-4 flex-1 space-y-3">
-            {/* erster Tag aufgeklappt, die übrigen als eine Zeile – antippen klappt auf */}
-            {result.days.map((d, i) => (
-              <DayCard key={d.id} name={d.name} first={i === 0} items={d.items} dayId={d.id} exercises={exercises} />
-            ))}
-          </div>
-          <div className="sticky bottom-0 mt-4 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
-            <Button className="w-full" onClick={() => nav('/')}>
-              {tr("Passt so – los geht's")}
-            </Button>
-            {/* nimmt die Angst, sich festzulegen – und ist der Weg zum Anpassen */}
-            <p className="py-3 text-center text-xs text-slate-500">
-              {tr('Übungen tauschen geht jederzeit, auch im Training.')}{' '}
-              <button type="button" className="font-semibold text-white underline underline-offset-2" onClick={() => nav(`/plan/${result.planId}`)}>
-                {tr('Jetzt anpassen')}
-              </button>
-            </p>
-          </div>
+          {step === 'time' && (
+            <Choice<number>
+              title={tr('Wie viel Zeit hast du pro Training?')}
+              hint={tr('Mit Pausen, ohne Umziehen.')}
+              options={[
+                { v: 45, label: tr('Etwa 45 Minuten'), sub: tr('Kompakt – höchstens 5 Übungen') },
+                { v: 60, label: tr('Etwa eine Stunde'), sub: tr('Der Standard') },
+                { v: 75, label: tr('Mehr als eine Stunde'), sub: tr('Eine Übung mehr pro Training') },
+              ]}
+              value={profile.minutes}
+              onPick={(v) => set('minutes', v)}
+            />
+          )}
+
+          {step === 'gym' && <GymStep selected={gym} onPick={(g) => (setGym(g), setChosen(null), next())} onSkip={() => (setGym(null), setChosen(null), next())} />}
+
+          {step === 'pick' && (
+            <>
+              <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Mein Vorschlag für dich')}</h1>
+              <p className="mt-2 text-sm text-slate-400">{tr('Alle funktionieren – nimm den, der sich für dich gut anfühlt.')}</p>
+              <div className="mt-5 space-y-2" role="radiogroup" aria-label={tr('Plan')}>
+                {recs.map((r, i) => {
+                  const t = TEMPLATES.find((x) => x.id === r.templateId)!;
+                  const on = r.templateId === pick.templateId;
+                  return (
+                    <button
+                      key={r.templateId}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setChosen(r.templateId)}
+                      className={`w-full rounded-2xl p-4 text-left transition-colors duration-200 ${on ? 'bg-slate-800 ring-1 ring-white/40' : 'bg-slate-900'}`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 text-lg font-bold">{t.name}</span>
+                        {i === 0 ? (
+                          <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Empfohlen')}</span>
+                        ) : (
+                          <span className="chip bg-slate-700 text-slate-300">{tr('Passt auch')}</span>
+                        )}
+                      </span>
+                      <span className="block text-sm text-slate-400">
+                        {tn(t.days.length, '{0} Tag im Wechsel', '{0} Tage im Wechsel')} · {t.days.map((d) => d.name).join(' · ')}
+                      </span>
+                      {on && (
+                        <ul className="mt-3 animate-fade-in space-y-1.5">
+                          {r.reasons.map((x) => (
+                            <li key={x} className="flex gap-2 text-sm text-slate-200">
+                              <Check size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+                              {x}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <Flexible className="mt-4" />
+              <div className="sticky bottom-0 mt-auto bg-black pb-[env(safe-area-inset-bottom)] pt-4">
+                <Button className="w-full" onClick={build} disabled={busy}>
+                  {tr('Plan ansehen')}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {step === 'plan' && result && exercises && (
+            <>
+              <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Dein Plan steht.')}</h1>
+              <p className="mt-2 text-sm text-slate-400">
+                {[
+                  TEMPLATES.find((t) => t.id === result.templateId)?.name,
+                  tn(result.days.length, '{0} Tag im Wechsel', '{0} Tage im Wechsel'),
+                  tr('Ziel {0}× pro Woche', [result.freq]),
+                  gym && tr('Übungen passend zu {0}', [gym.name]),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <div className="mt-4 flex-1 space-y-3">
+                {/* erster Tag aufgeklappt, die übrigen als eine Zeile – antippen klappt auf */}
+                {result.days.map((d, i) => (
+                  <DayCard key={d.id} name={d.name} first={i === 0} dayId={d.id} exercises={exercises} />
+                ))}
+                <Rules />
+              </div>
+              <div className="sticky bottom-0 mt-4 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
+                <Button className="w-full" onClick={() => nav('/')}>
+                  {tr("Passt so – los geht's")}
+                </Button>
+                {/* nimmt die Angst, sich festzulegen – und ist der Weg zum Anpassen */}
+                <p className="py-3 text-center text-xs text-slate-500">
+                  {tr('Übungen tauschen geht jederzeit, auch im Training.')}{' '}
+                  <button type="button" className="font-semibold text-white underline underline-offset-2" onClick={() => nav(`/plan/${result.planId}`)}>
+                    {tr('Jetzt anpassen')}
+                  </button>
+                </p>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+/** Die zwei wichtigsten Botschaften: kein fester Wochenplan, alles änderbar */
+function Flexible({ className = '' }: { className?: string }) {
+  const Row = ({ icon, title, text }: { icon: ReactNode; title: string; text: string }) => (
+    <div className="flex gap-3">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200">{icon}</span>
+      <p className="text-sm">
+        <span className="block font-semibold">{title}</span>
+        <span className="text-slate-400">{text}</span>
+      </p>
+    </div>
+  );
+  return (
+    <div className={`space-y-3 rounded-2xl bg-slate-900 p-4 ${className}`}>
+      <Row
+        icon={<Repeat size={16} />}
+        title={tr('Kein fester Wochenplan')}
+        text={tr('Du machst immer den nächsten Tag. Kommst du mal 2× statt 3×, geht es einfach dort weiter.')}
+      />
+      <Row icon={<Pencil size={16} />} title={tr('Alles anpassbar')} text={tr('Übungen tauschen, Sätze ändern oder den Plan wechseln – jederzeit, auch im Training.')} />
+    </div>
+  );
+}
+
+/** Drei Spielregeln für den Start – einmal klar erklärt */
+function Rules() {
+  const rules = [
+    { t: tr('Erste zwei Wochen: Gewicht finden'), d: tr('Hör 2–3 Wiederholungen vor dem Limit auf. Saubere Technik zählt mehr als das Gewicht.') },
+    { t: tr('Steigern, wenn es passt'), d: tr('Schaffst du in allen Sätzen das obere Ende (z. B. 12), nimm das nächste Gewicht. HopTrack schlägt es dir vor.') },
+    { t: tr('Immer der nächste Tag'), d: tr('Ob 2× oder 4× in einer Woche: Der Plan läuft im Wechsel weiter. Dein Wochenziel ist nur ein Richtwert.') },
+  ];
+  return (
+    <section className="rounded-2xl bg-slate-900 p-4">
+      <h2 className="text-lg font-bold">{tr('So startest du')}</h2>
+      <ol className="mt-3 space-y-3">
+        {rules.map((r, i) => (
+          <li key={r.t} className="flex gap-3 text-sm">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-black">{i + 1}</span>
+            <span>
+              <span className="block font-semibold">{r.t}</span>
+              <span className="text-slate-400">{r.d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -250,12 +372,15 @@ function Choice<T extends string | number>({
   options,
   value,
   onPick,
+  note,
 }: {
   title: string;
   hint?: string;
   options: { v: T; label: string; sub: string }[];
   value: T;
   onPick: (v: T) => void;
+  /** kurzer Coach-Tipp unter den Antworten */
+  note?: string;
 }) {
   return (
     <div>
@@ -267,26 +392,22 @@ function Choice<T extends string | number>({
             key={String(o.v)}
             type="button"
             onClick={() => onPick(o.v)}
-            className={`w-full rounded-2xl px-4 py-4 text-left ${o.v === value ? 'bg-slate-800 ring-1 ring-white/30' : 'bg-slate-900'}`}
+            className={`w-full rounded-2xl px-4 py-4 text-left transition-[transform,background-color] duration-150 active:scale-[0.98] ${o.v === value ? 'bg-slate-800 ring-1 ring-white/30' : 'bg-slate-900'}`}
           >
             <span className="block text-lg font-semibold">{o.label}</span>
             <span className="block text-sm text-slate-400">{o.sub}</span>
           </button>
         ))}
       </div>
+      {note && <p className="mt-4 rounded-2xl border border-slate-800 px-4 py-3 text-sm text-slate-400">{note}</p>}
     </div>
   );
 }
 
-function DayCard({ name, first, items, dayId, exercises }: { name: string; first: boolean; items: DayPreviewItem[]; dayId: string; exercises: Map<string, Exercise> }) {
+function DayCard({ name, first, dayId, exercises }: { name: string; first: boolean; dayId: string; exercises: Map<string, Exercise> }) {
   const [open, setOpen] = useState(first);
-  // ohne Gym: Übungen direkt aus dem Plan
-  const fallback = useLiveQuery(
-    async () => (items.length ? [] : (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order)),
-    [dayId, items.length],
-  );
-  const ids = items.length ? items.filter((i) => !i.skipped).map((i) => i.exerciseId) : (fallback ?? []).map((p) => p.exerciseId);
-  const list = ids.map((id) => exercises.get(id)).filter((e): e is Exercise => !!e);
+  const pdes = useLiveQuery(async () => (await all('planDayExercises')).filter((p) => p.planDayId === dayId).sort((a, b) => a.order - b.order), [dayId]);
+  const list = (pdes ?? []).map((p) => ({ p, e: exercises.get(p.exerciseId) })).filter((x): x is { p: PlanDayExercise; e: Exercise } => !!x.e);
   return (
     <section className="rounded-2xl bg-slate-900 p-3">
       <button type="button" aria-expanded={open} className="flex w-full items-center gap-2 text-left" onClick={() => setOpen(!open)}>
@@ -295,16 +416,21 @@ function DayCard({ name, first, items, dayId, exercises }: { name: string; first
             {name}
             {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">{tr('als Erstes')}</span>}
           </span>
-          {!open && <span className="block truncate text-xs text-slate-500">{list.map((e) => splitName(trName(e.name)).title).join(', ')}</span>}
+          {!open && <span className="block truncate text-xs text-slate-500">{list.map(({ e }) => splitName(trName(e.name)).title).join(', ')}</span>}
         </span>
         <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <ul className="mt-2 animate-fade-in space-y-1.5">
-          {list.map((e, i) => (
+        <ul className="mt-3 animate-fade-in space-y-2.5">
+          {list.map(({ p, e }, i) => (
             <li key={`${e.id}-${i}`} className="flex items-center gap-3">
               <TechnikTile exercise={e} size="sm" />
-              <ExerciseName name={e.name} className="text-sm" />
+              <span className="min-w-0 flex-1">
+                <ExerciseName name={e.name} className="text-sm" />
+                <span className="block text-xs text-slate-500">
+                  {[`${p.sets ?? 3} × ${p.repMin ?? 8}–${p.repMax ?? 12}`, slotOfExercise(e.id)?.why].filter(Boolean).join(' · ')}
+                </span>
+              </span>
             </li>
           ))}
         </ul>
