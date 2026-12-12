@@ -513,6 +513,7 @@ export const en: Record<string, string> = {
   'Gym aus meiner Liste entfernen': 'Remove gym from my list',
   'Gym hinzufügen': 'Add gym',
   'Gym nicht gefunden.': 'Gym not found.',
+  'Gym wählen': 'Choose gym',
   'Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.': 'You won’t see other people’s gyms. You can create an account later in your profile.',
   'Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben privat.':
     'Gyms are visible to all users (without your name) so others can reuse the machine list. Don’t enter a private address – your workouts stay private.',
