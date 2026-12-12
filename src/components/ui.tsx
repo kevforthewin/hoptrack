@@ -94,6 +94,8 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
  * Bottom-Sheet: gleitet hoch und beim Schließen wieder runter; am Kopf nach unten ziehen schließt es (wie in iOS).
  * Portal an body: kein Vorfahr (transform/filter/overflow) kann das Sheet verschieben oder abschneiden.
  */
+const modalStack: object[] = [];
+
 export function Modal({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title: string; children: ReactNode; tall?: boolean }) {
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -124,12 +126,20 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // Escape schließt nur das oberste Fenster (zuletzt geöffnet = oben auf dem Stapel)
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const token = {};
+    modalStack.push(token);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && modalStack[modalStack.length - 1] === token && closeRef.current();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      modalStack.splice(modalStack.indexOf(token), 1);
+    };
+  }, [open]);
 
   if (!mounted) return null;
   const shown = lastContent.current;

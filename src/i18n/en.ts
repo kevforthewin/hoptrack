@@ -795,6 +795,7 @@ export const en: Record<string, string> = {
   Multipresse: 'Smith machine',
   Muskel: 'Muscle',
   'Muskel ändern': 'Change muscle',
+  Muskelgruppe: 'Muscle group',
   'Muskelmodelle: BodyParts3D, © The Database Center for Life Science (DBCLS) – CC BY-SA 2.1 JP. Die daraus abgeleiteten Muskeldaten in HopTrack stehen unter derselben Lizenz.':
     'Muscle models: BodyParts3D, © The Database Center for Life Science (DBCLS) – CC BY-SA 2.1 JP. The muscle data derived from them in HopTrack is licensed under the same licence.',
   Muskeln: 'Muscles',
@@ -1229,6 +1230,7 @@ export const en: Record<string, string> = {
     'Which muscles your plan trains and how much. Tap a muscle for details and exercises.',
   'Welchem Gym sollen die Trainings zugeordnet werden?': 'Which gym should the workouts be assigned to?',
   'Welcher Plan passt zu mir?': 'Which plan suits me?',
+  'Welches Gerät?': 'Which machine?',
   'Wenig Volumen:': 'Low volume:',
   'Wenig Zeit – trotzdem alles dabei': 'Little time – still covers everything',
   'Weniger als ein Jahr': 'Less than a year',
@@ -1387,6 +1389,7 @@ export const en: Record<string, string> = {
   '{0} beendet': '{0} finished',
   '{0} entfernen': 'Remove {0}',
   '{0} erhöhen': 'Increase {0}',
+  '{0} gibt es hier an mehreren Geräten.': '{0} is available on several machines here.',
   '{0} h': '{0} h',
   '{0} h {1} min': '{0} h {1} min',
   '{0} heute weggelassen': '{0} skipped today',

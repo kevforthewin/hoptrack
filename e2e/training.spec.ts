@@ -294,3 +294,26 @@ test('alte weggewischte Sätze (Altbestand) zählen wieder voll, Karte lässt si
   await swipeLeft(page, card);
   await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();
 });
+
+test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ zeigt Technik', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: '+ Übung' }).click();
+  const sheet = page.getByRole('dialog');
+  // Muskelleiste: Bizeps wählen
+  await sheet.getByRole('tab', { name: 'Bizeps' }).click();
+  await expect(sheet.getByRole('tab', { name: 'Bizeps' })).toHaveAttribute('aria-selected', 'true');
+  // Technik über „?“ – Karte bleibt unberührt
+  const card = sheet.getByRole('button', { name: 'Hammercurl', exact: true });
+  await expect(card).toBeVisible();
+  await sheet.getByRole('button', { name: 'Technik: Hammercurl' }).click();
+  await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
+  // Escape schließt nur die Technik, die Auswahl bleibt offen
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Bizeps' })).toBeVisible();
+  // Karte antippen → Übung ist im Training
+  await page.getByRole('dialog').getByRole('button', { name: 'Hammercurl', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await expect(page.locator('main h3, section h3').filter({ hasText: 'Hammercurl' })).toHaveCount(1);
+});

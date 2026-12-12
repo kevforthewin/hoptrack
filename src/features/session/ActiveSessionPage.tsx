@@ -1,6 +1,5 @@
 import { tn, tr, trName } from '../../i18n';
-import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
-import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
+import { splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,12 +10,12 @@ import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
-import { NewExerciseButton, QuickCreate } from '../../components/QuickCreate';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, getMeta, patch, remove, save, setMeta } from '../../local/db';
 import { SwipeToDelete } from '../../components/SwipeToDelete';
+import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
@@ -796,97 +795,65 @@ function AddExerciseModal({
   onAdd: (exerciseId: string, machineId?: string) => void;
   onCardio: () => void;
 }) {
-  const [q, setQ] = useState('');
-  const t = q.trim().toLowerCase();
+  /** dieselbe Übung an mehreren Geräten im Gym: danach fragen */
+  const [choose, setChoose] = useState<Exercise | null>(null);
+  useEffect(() => {
+    if (!open) setChoose(null);
+  }, [open]);
   const byEx = new Map<string, GymMachine[]>();
   for (const m of machines) if (!isCardioExercise(exercises.get(m.exerciseId) ?? {})) byEx.set(m.exerciseId, [...(byEx.get(m.exerciseId) ?? []), m]);
   for (const list of byEx.values()) list.sort((a, b) => a.label.localeCompare(b.label, 'de'));
-  const available = [...exercises.values()].filter((e) => !isCardioExercise(e));
-  const matches = (e: Exercise) =>
-    !t ||
-    e.name.toLowerCase().includes(t) ||
-    trName(e.name).toLowerCase().includes(t) ||
-    e.muscleGroup?.toLowerCase().includes(t) ||
-    trName(e.muscleGroup).toLowerCase().includes(t) ||
-    (byEx.get(e.id) ?? []).some((m) => m.label.toLowerCase().includes(t));
-  const row = (e: Exercise) => {
+  const available = [...exercises.values()].filter((e) => !isCardioExercise(e)).sort(compareExercises);
+  const pick = (id: string) => {
+    const ms = byEx.get(id) ?? [];
+    if (ms.length > 1) return setChoose(exercises.get(id) ?? null);
+    onAdd(id, ms[0]?.id);
+  };
+  // Untertitel: Gerät im Gym (wenn es mehr sagt als der Übungsname), sonst Freihantel/Körpergewicht
+  const subtitle = (e: Exercise) => {
     const ms = byEx.get(e.id) ?? [];
-    const one = ms.length === 1 ? ms[0] : undefined;
-    const sub = one
-      ? one.label.trim().toLowerCase() === e.name.trim().toLowerCase()
-        ? undefined
-        : one.label
-      : !ms.length
-        ? e.type === 'bodyweight'
-          ? tr('Körpergewicht')
-          : tr('Freihantel')
-        : undefined;
-    return (
-      <li key={e.id} className="flex items-center gap-3 py-2">
-        <TechnikTile exercise={e} />
-        {ms.length > 1 ? (
-          <div className="min-w-0 flex-1">
-            <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {ms.map((m) => (
-                <Chip key={m.id} onClick={() => onAdd(e.id, m.id)}>
-                  {chipLabel(m.label, e.name)}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onAdd(e.id, one?.id)}>
-            <span className="min-w-0 flex-1">
-              <ExerciseName name={e.name} className="block text-[15px] font-medium leading-snug" />
-              {sub && <span className="block text-xs text-slate-500">{sub}</span>}
-            </span>
-            <Plus size={18} className="shrink-0 text-slate-500" />
-          </button>
-        )}
-      </li>
-    );
+    if (ms.length > 1) return tr('{0} Geräte', [ms.length]);
+    if (ms.length === 1) return ms[0].label.trim().toLowerCase() === e.name.trim().toLowerCase() ? undefined : ms[0].label;
+    return undefined;
   };
   return (
-    <Modal tall open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
-      <CleanupHint />
-      <SearchField value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
-      {!t && (
-        <button type="button" className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-slate-800 px-3 py-3 text-left active:scale-[0.98]" onClick={onCardio}>
-          <HeartPulse size={18} className="shrink-0 text-orange-400" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">{tr('Cardio')}</span>
-            <span className="block text-xs text-slate-500">{tr('Laufband, Rad, Rudern …')}</span>
-          </span>
-          <Plus size={18} className="shrink-0 text-slate-500" />
-        </button>
-      )}
-      {!t && (
-        <NewExerciseButton
-          exercises={[...exercises.values()]}
-          onPick={(id) => onAdd(id, (byEx.get(id) ?? []).length === 1 ? byEx.get(id)![0].id : undefined)}
-          onCreated={(id) => onAdd(id)}
-        />
-      )}
-      {t ? (
-        <ul className="divide-y divide-slate-800">{available.filter(matches).sort(compareExercises).map(row)}</ul>
+    <Modal tall open={open} onClose={onClose} title={choose ? tr('Welches Gerät?') : tr('Übung hinzufügen')}>
+      {choose ? (
+        <div className="animate-fade-in">
+          <p className="mb-3 text-sm text-slate-400">{tr('{0} gibt es hier an mehreren Geräten.', [trName(choose.name)])}</p>
+          <div className="space-y-2">
+            {(byEx.get(choose.id) ?? []).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="flex w-full items-center gap-3 rounded-2xl bg-slate-800 px-4 py-3 text-left font-semibold active:scale-[0.98]"
+                onClick={() => onAdd(choose.id, m.id)}
+              >
+                <span className="min-w-0 flex-1 truncate">{chipLabel(m.label, choose.name)}</span>
+                <Plus size={18} className="shrink-0 text-slate-500" />
+              </button>
+            ))}
+          </div>
+          <button type="button" className="mt-4 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setChoose(null)}>
+            {tr('Andere Übung wählen')}
+          </button>
+        </div>
       ) : (
-        <MuscleAccordion
-          prefer={prefer}
-          sections={muscleSections(available).map((s) => {
-            const list = s.groups.flatMap((g) => g.variants.map((v) => v.exercise));
-            return { muscle: s.muscle, split: s.split, count: list.length, body: <ul className="divide-y divide-slate-800">{list.map(row)}</ul> };
-          })}
-        />
-      )}
-      {t && (
-        <QuickCreate
-          query={q}
-          exercises={[...exercises.values()]}
-          shownIds={new Set(available.filter(matches).map((e) => e.id))}
-          onPick={(id) => onAdd(id, (byEx.get(id) ?? []).length === 1 ? byEx.get(id)![0].id : undefined)}
-          onCreated={(id) => onAdd(id)}
-        />
+        <>
+          <CleanupHint />
+          <ExerciseBrowser
+            exercises={available}
+            prefer={prefer}
+            multi={false}
+            create
+            isOn={() => false}
+            onToggle={pick}
+            subtitle={subtitle}
+            searchText={(e) => (byEx.get(e.id) ?? []).map((m) => m.label).join(' ')}
+            placeholder={tr('Übung oder Gerät suchen')}
+            extraTile={{ label: tr('Cardio'), icon: <HeartPulse size={30} />, onClick: onCardio }}
+          />
+        </>
       )}
     </Modal>
   );
