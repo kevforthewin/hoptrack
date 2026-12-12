@@ -10,6 +10,7 @@ Live: https://kevforthewin.github.io/hoptrack/ · Repo: kevforthewin/hoptrack ·
 - Einfachheit vor Funktionen (Nutzerwunsch Dez. 2026, Ziel: erfolgreichster Fitness-Tracker Deutschlands): Kern = „Gym öffnen, nächste Übung sehen, Satz mit einem Tipp bestätigen“. Neues nur, wenn es dem Kern dient; Fortgeschrittenes eingeklappt. Keine generischen Tipp-Hinweise. Pro Aktion genau ein Weg. Im Plan nur feste Übungen (Bewegungsplätze abgeschafft, Ersatz pro Gym über `insteadIn`).
 - Vor jedem Push: `npm test`, `npm run e2e` (Playwright, echte Abläufe im lokalen Modus), Build. Neue Abläufe bekommen einen e2e-Test in `e2e/`.
 - Keine privaten Daten des Nutzers in Code/Commits (Adresse, private E-Mail). Impressum-Daten erst eintragen, wenn der Nutzer c/o-Adresse + App-E-Mail liefert (`src/legal/operator.ts`).
+- Einheitliches Design (Nutzerwunsch): Neues sieht aus wie Bestehendes gleicher Art – gleiche Komponente statt Eigenbau. Auswahl auf Hauptseiten = `PickerBox` (ui.tsx, Kasten wie „Wo trainierst du heute?“), Formular-Auswahl = `select.input`, Sheets = `Modal`, Bestätigen = `askConfirm`, Hinweis-Chips = `chip`. Vollbild-Ebenen per Portal an body (sonst liegen sie unter der Navigation).
 - Kein Code aus „Stacked“. Nie nach Supabase service_role/secret key fragen.
 
 ## Prüfen

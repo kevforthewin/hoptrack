@@ -245,7 +245,6 @@ export const en: Record<string, string> = {
   'Dein Plan steht.': 'Your plan is ready.',
   'Dein Plan steht. Füge noch dein Gym hinzu, dann kannst du loslegen.': 'Your plan is ready. Add your gym and you can get started.',
   'Deine E-Mail wird mitgeschickt, damit wir antworten können. ': 'Your email is included so we can reply. ',
-  'Deine Einheit': 'Your session',
   'Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.': 'Your weights then apply in both gyms and your history is comparable.',
   'Deine Gyms': 'Your gyms',
   'Deine Kontodaten speichern wir, bis du dein Konto löschst. Beim Löschen werden alle privaten Daten und der Login sofort entfernt; Feedback wird anonymisiert, von dir angelegte Gyms und Geräte bleiben ohne Bezug zu dir erhalten. Technische Protokolle der Dienstleister werden nach deren Fristen gelöscht.':
@@ -1216,6 +1215,7 @@ export const en: Record<string, string> = {
   'Was ist dein Ziel?': 'What’s your goal?',
   'Was steht an?': 'What’s next?',
   'Was stimmt nicht?': 'What’s wrong?',
+  'Was trainierst du heute?': 'What are you training today?',
   'Was willst du erreichen?': 'What do you want to achieve?',
   'Wdh.': 'Reps',
   'Wdh. Satz {0}': 'Reps set {0}',

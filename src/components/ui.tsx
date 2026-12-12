@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { velocityTracker } from './motion';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Plus, X } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
 const variants: Record<Variant, string> = {
@@ -319,4 +319,43 @@ export function StatRow({ items }: { items: { label: string; value: ReactNode }[
 /** Gelbes „Neuer Bestwert“-Abzeichen */
 export function BestBadge({ label = tr('Neuer Bestwert') }: { label?: string }) {
   return <span className="chip bg-best px-1.5 py-0 text-[10px] uppercase tracking-wide text-black">✦ {label}</span>;
+}
+
+/**
+ * Auswahl als Kasten (wie „Wo trainierst du heute?“): Symbol, aktueller Wert, optional ein Hinweis-Chip, Pfeil.
+ * Darunter eine unsichtbare native Auswahl – auf dem iPhone öffnet sich das gewohnte Rad. Überall gleich aussehen lassen.
+ */
+export function PickerBox({
+  icon,
+  value,
+  badge,
+  label,
+  selected,
+  onChange,
+  children,
+  heading,
+}: {
+  icon: ReactNode;
+  value: string;
+  badge?: ReactNode;
+  /** Name der Auswahl für Screenreader */
+  label: string;
+  selected: string;
+  onChange: (v: string) => void;
+  children: ReactNode;
+  /** Wert als Überschrift auszeichnen (die Hauptsache der Seite) */
+  heading?: boolean;
+}) {
+  const Text = heading ? 'h2' : 'span';
+  return (
+    <label className="relative flex h-12 w-full cursor-pointer items-center gap-2 rounded-2xl bg-slate-800 px-4 text-base font-semibold transition-colors active:bg-slate-700">
+      <span className="flex shrink-0 text-slate-400">{icon}</span>
+      <Text className="min-w-0 flex-1 truncate text-base font-semibold">{value}</Text>
+      {badge}
+      <ChevronDown size={18} className="shrink-0 text-slate-400" />
+      <select aria-label={label} className="absolute inset-0 cursor-pointer opacity-0" value={selected} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </label>
+  );
 }

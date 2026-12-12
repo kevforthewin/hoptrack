@@ -2,10 +2,10 @@ import { tr } from '../../i18n';
 import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
 import { useEffect, useState } from 'react';
-import { ChevronDown, Footprints, HeartPulse, MapPin } from 'lucide-react';
+import { Footprints, HeartPulse, MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
+import { Button, Card, EmptyState, PageHeader, PickerBox } from '../../components/ui';
 import { all, getMeta, save, setMeta } from '../../local/db';
 import { myGyms } from '../../local/queries';
 import { weekStart } from '../../domain/insights';
@@ -173,38 +173,39 @@ export function HomePage() {
                 <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
               </div>
             )}
-            {/* groß: was heute dran ist – antippen öffnet die Auswahl (andere Einheit oder frei) */}
-            <div>
-              <span className="label">{tr('Deine Einheit')}</span>
-              <label className="relative flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <h2 className="truncate text-[28px] font-bold leading-tight tracking-tight">{dayId ? dayName(dayId) || tr('Freies Training') : tr('Freies Training')}</h2>
-                  {!!days?.length && <ChevronDown size={22} className="mt-1 shrink-0 text-slate-400" />}
-                </span>
-                {dayId && dayId === dueId && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>}
-                {!!days?.length && (
-                  <select aria-label={tr('Einheit wählen')} className="absolute inset-0 cursor-pointer opacity-0" value={dayId} onChange={(e) => setDayId(e.target.value)}>
-                    {plans.map(([pid, pname]) => {
-                      const opts = days
-                        .filter((d) => d.planId === pid)
-                        .map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.id === dueId ? tr('{0} – heute dran', [d.name]) : d.name}
-                          </option>
-                        ));
-                      return plans.length > 1 ? (
-                        <optgroup key={pid} label={pname}>
-                          {opts}
-                        </optgroup>
-                      ) : (
-                        opts
-                      );
-                    })}
-                    <option value="">{tr('Freies Training')}</option>
-                  </select>
-                )}
-              </label>
-            </div>
+            {/* Einheit: gleicher Kasten wie das Gym – „heute dran“ markiert, antippen öffnet die Auswahl */}
+            {!!days?.length && (
+              <div>
+                <span className="label">{tr('Was trainierst du heute?')}</span>
+                <PickerBox
+                  heading
+                  icon={<DayIcon name={dayId ? dayName(dayId) : undefined} size={18} />}
+                  value={dayId ? dayName(dayId) || tr('Freies Training') : tr('Freies Training')}
+                  badge={dayId && dayId === dueId ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span> : undefined}
+                  label={tr('Einheit wählen')}
+                  selected={dayId}
+                  onChange={setDayId}
+                >
+                  {plans.map(([pid, pname]) => {
+                    const opts = days
+                      .filter((d) => d.planId === pid)
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.id === dueId ? tr('{0} – heute dran', [d.name]) : d.name}
+                        </option>
+                      ));
+                    return plans.length > 1 ? (
+                      <optgroup key={pid} label={pname}>
+                        {opts}
+                      </optgroup>
+                    ) : (
+                      opts
+                    );
+                  })}
+                  <option value="">{tr('Freies Training')}</option>
+                </PickerBox>
+              </div>
+            )}
             {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {tr('Training starten')}
@@ -234,17 +235,12 @@ function GymPicker({ gyms, lastVisit, value, onChange }: { gyms: Gym[]; lastVisi
   // zuletzt besuchte Gyms zuerst, nie besuchte alphabetisch dahinter
   const sorted = [...gyms].sort((a, b) => (lastVisit.get(b.id) ?? 0) - (lastVisit.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'de'));
   return (
-    <label className="relative flex h-12 w-full cursor-pointer items-center gap-2 rounded-2xl bg-slate-800 px-4 text-base font-semibold">
-      <MapPin size={18} className="shrink-0 text-slate-400" />
-      <span className="min-w-0 flex-1 truncate">{current ? shortGymName(current) : tr('Gym wählen')}</span>
-      <ChevronDown size={18} className="shrink-0 text-slate-400" />
-      <select aria-label={tr('Gym wählen')} className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
-        {sorted.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <PickerBox icon={<MapPin size={18} />} value={current ? shortGymName(current) : tr('Gym wählen')} label={tr('Gym wählen')} selected={value} onChange={onChange}>
+      {sorted.map((g) => (
+        <option key={g.id} value={g.id}>
+          {g.name}
+        </option>
+      ))}
+    </PickerBox>
   );
 }
