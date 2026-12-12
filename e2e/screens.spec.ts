@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { setupNewUser } from './helpers';
+import { setupNewUser, startTraining } from './helpers';
 
 test('Startseite: heute groß, anderer Tag nur auf Wunsch', async ({ page }) => {
   await setupNewUser(page);
@@ -33,4 +33,34 @@ test('Plan: Name ohne Häufigkeit, + Tag am Ende, Teilen oben', async ({ page })
   const addDay = page.getByRole('button', { name: '+ Tag' });
   const lastDay = page.locator('[id^="day-"]').last();
   expect((await addDay.boundingBox())!.y).toBeGreaterThan((await lastDay.boundingBox())!.y);
+});
+
+test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page }) => {
+  const shots = process.env.SHOTS;
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+  // Startseite: Wochenleiste
+  const split = (el: import('@playwright/test').Locator) => el.evaluate((n) => getComputedStyle(n).backgroundImage);
+  await expect.poll(() => split(page.locator('[title*="+ Cardio"]'))).toContain('linear-gradient');
+  if (shots) await page.screenshot({ path: `${shots}/both-home.png` });
+
+  // Fortschritt: Kalender
+  await page.getByRole('link', { name: 'Fortschritt' }).click();
+  const cell = page.getByRole('button', { name: /: Training, Cardio$/ });
+  await expect.poll(() => split(cell)).toContain('linear-gradient');
+  if (shots) await cell.screenshot({ path: `${shots}/both-cell.png` });
+  if (shots) await page.screenshot({ path: `${shots}/both-progress.png`, fullPage: true });
+
+  // Verlauf: Monatsleiste
+  await page.getByRole('button', { name: 'Verlauf' }).click();
+  if (shots) await page.screenshot({ path: `${shots}/both-history.png` });
 });

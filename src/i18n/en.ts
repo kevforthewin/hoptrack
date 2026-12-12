@@ -632,6 +632,7 @@ export const en: Record<string, string> = {
   'Kontrolliert zurück und zur anderen Seite': 'Return under control and go to the other side',
   'Kontrolliert zurück, Rücken bleibt gerade': 'Return under control, back stays straight',
   Konzentrationscurls: 'Concentration curl',
+  Kraft: 'Strength',
   'Kraft-Highlights': 'Strength highlights',
   'Kraftvoll hochdrücken': 'Press up powerfully',
   Kreuzheben: 'Deadlift',

@@ -11,6 +11,7 @@ import { consistency, strengthHighlights, type DayCell, type Highlight } from '.
 import { isoWeek } from '../../domain/insights';
 import { fmtNumber } from '../../domain/units';
 import { CARDIO_COLOR, type ProgressData } from './progressData';
+import { dayBackground, TRAINED } from '../../domain/palette';
 
 export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   if (!data.sessions.length) return <EmptyState title={tr('Noch keine Trainings – starte dein erstes auf „Training“.')} />;
@@ -117,19 +118,20 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   onClick={() => setSel(isSel ? null : cell)}
                   aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${tr('Training')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
                   className={`relative h-8 rounded-lg text-[11px] tabular-nums transition-transform active:scale-90 ${
-                    trained
-                      ? 'bg-emerald-400 font-semibold text-black'
-                      : cell.cardioMin
+                    trained && cell.cardioMin
+                      ? 'font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]'
+                      : trained
                         ? 'font-semibold text-black'
-                        : cell.future
-                          ? 'text-slate-700'
-                          : 'bg-slate-800/70 text-slate-500'
+                        : cell.cardioMin
+                          ? 'font-semibold text-white'
+                          : cell.future
+                            ? 'text-slate-700'
+                            : 'bg-slate-800/70 text-slate-500'
                   } ${isSel ? 'ring-2 ring-white' : ''}`}
-                  style={!trained && cell.cardioMin ? { background: CARDIO_COLOR } : undefined}
+                  style={{ background: dayBackground(trained, cell.cardioMin > 0) }}
                 >
                   {new Date(cell.ts).getDate()}
-                  {trained && cell.cardioMin > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full" style={{ background: CARDIO_COLOR }} />}
-                  {isToday && <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${trained ? 'bg-black' : 'bg-white'}`} />}
+                  {isToday && <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${trained && !cell.cardioMin ? 'bg-black' : 'bg-white'}`} />}
                 </button>
               );
             })}
@@ -157,6 +159,8 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
 
       {anyCardio && (
         <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-400">
+          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TRAINED }} />
+          <span className="mr-2">{tr('Kraft')}</span>
           <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
           {tr('Cardio')}
         </p>

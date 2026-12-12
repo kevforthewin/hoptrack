@@ -18,6 +18,7 @@ import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
 import { AddGymModal } from '../gyms/AddGymModal';
 import { DayIcon } from '../../components/DayIcon';
+import { dayBackground } from '../../domain/palette';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
 import { sessionMappingFor } from '../../local/dayPlan';
@@ -144,11 +145,11 @@ export function HomePage() {
               <p className={`text-[10px] font-semibold uppercase ${today ? 'text-white' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
               <p className={`text-base font-bold tabular-nums ${today ? 'text-white' : 'text-slate-300'}`}>{d.getDate()}</p>
               <span
-                title={trained ? (dayName ?? tr('Freies Training')) : undefined}
-                className={`relative mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained ? 'bg-emerald-400 text-black' : c ? 'bg-best text-black' : ''}`}
+                title={[trained && (dayName ?? tr('Freies Training')), c && tr('Cardio')].filter(Boolean).join(' + ') || undefined}
+                className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained && c ? 'text-white [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.7))]' : trained ? 'text-black' : c ? 'text-white' : ''}`}
+                style={{ background: dayBackground(trained, c) }}
               >
                 {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
-                {trained && c && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-black bg-best" />}
               </span>
               {/* heute: Punkt statt Rahmen */}
               <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />

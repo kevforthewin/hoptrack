@@ -20,6 +20,8 @@ export default {
           950: '#0b0b0c',
         },
         best: '#ffd60a',
+        // Cardio: dunkles Rot (Flächen), helles Rot für Schrift/Symbole auf Schwarz – siehe domain/palette.ts
+        cardio: { DEFAULT: '#b3263e', light: '#ff6b81' },
       },
       borderRadius: { card: '1.5rem' },
       // Bewegung: iOS-ähnliche Kurven, kurz und weich

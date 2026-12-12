@@ -11,6 +11,7 @@ import type { CardioEntry } from '../../model/types';
 import { all } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
+import { CARDIO, dayBackground } from '../../domain/palette';
 import { SwipeToDelete } from '../../components/SwipeToDelete';
 import { askConfirm } from '../../components/confirm';
 import { deleteSession } from '../../local/sessions';
@@ -98,9 +99,8 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
               <span
                 key={d}
                 title={`${d}.`}
-                className={`h-7 flex-1 rounded-[3px] ${
-                  trainedDays.has(d) ? 'bg-slate-300' : cardioDays.has(d) ? 'bg-best/70' : d === today ? 'border border-dashed border-slate-500' : 'bg-slate-800'
-                }`}
+                className={`h-7 flex-1 rounded-[3px] ${trainedDays.has(d) || cardioDays.has(d) ? '' : d === today ? 'border border-dashed border-slate-500' : 'bg-slate-800'}`}
+                style={{ background: dayBackground(trainedDays.has(d), cardioDays.has(d)) }}
               />
             ))}
           </div>
@@ -113,7 +113,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
           </div>
           {cardioMonth.length > 0 && (
             <p className="mt-2 text-xs text-slate-400">
-              <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-best/70" />
+              <span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ background: CARDIO }} />
               {tr('Cardio:')} {cardioMonth.length}× · {cardioMin} {tr('min')}
             </p>
           )}
@@ -156,7 +156,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                       )}
                       {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
                       {cardioBySession.get(s.id)?.map((x) => (
-                        <span key={x.id} className="chip gap-1 bg-best/15 text-best">
+                        <span key={x.id} className="chip gap-1 bg-cardio/25 text-cardio-light">
                           <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} {tr('min')}
                         </span>
                       ))}

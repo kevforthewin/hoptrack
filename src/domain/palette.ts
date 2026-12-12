@@ -17,3 +17,10 @@ export const CARDIO = '#b3263e';
 export const SERIES = [BRAND, WHITE, PEACH, GREY, BRAND_SOFT, '#c7c7cc'];
 
 export const TOOLTIP_STYLE = { borderRadius: 12, fontSize: 13, color: WHITE, background: '#1c1c1e', border: 'none' } as const;
+
+/** Krafttraining im Kalender (Tailwind emerald-400) */
+export const TRAINED = '#34d399';
+/** Kraft und Cardio am selben Tag: diagonal geteilt – oben links Kraft, unten rechts Cardio, dazwischen ein feiner dunkler Strich */
+export const BOTH_DAY_BG = `linear-gradient(135deg, ${TRAINED} calc(50% - 1px), #000 calc(50% - 1px), #000 calc(50% + 1px), ${CARDIO} calc(50% + 1px))`;
+/** Kalenderfarbe eines Tages: Kraft grün, Cardio rot, beides diagonal geteilt */
+export const dayBackground = (trained: boolean, cardio: boolean) => (trained && cardio ? BOTH_DAY_BG : trained ? TRAINED : cardio ? CARDIO : undefined);

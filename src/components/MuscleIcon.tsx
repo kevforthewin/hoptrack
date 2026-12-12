@@ -132,7 +132,7 @@ export function MuscleIcon({ muscle, secondary = [], size = 36, className = '' }
   if (muscle === 'Cardio')
     return (
       <span className={`flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
-        <HeartPulse size={size * 0.6} strokeWidth={1.8} className="text-best" />
+        <HeartPulse size={size * 0.6} strokeWidth={1.8} className="text-cardio-light" />
       </span>
     );
   const m = (muscle && MUSCLES[muscle]) || { view: 'front' as const, regions: [] as Region[] };

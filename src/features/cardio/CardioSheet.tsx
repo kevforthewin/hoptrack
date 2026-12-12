@@ -139,7 +139,7 @@ export function CardioRow({ entry, onClick }: { entry: CardioEntry; onClick?: ()
   const pace = entry.distanceKm && entry.durationMin ? entry.durationMin / entry.distanceKm : undefined;
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left active:bg-slate-800">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-best/15 text-best" aria-hidden>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cardio/25 text-cardio-light" aria-hidden>
         <CardioIcon kind={k.id} size={20} />
       </span>
       <span className="min-w-0 flex-1">
