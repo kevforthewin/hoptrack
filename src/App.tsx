@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { ConfirmHost } from './components/confirm';
 import { SetupPage } from './features/setup/SetupPage';
@@ -26,44 +27,56 @@ export default function App() {
     <HashRouter>
       <PasswordRecovery />
       <main className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/history" element={<Navigate to="/progress?tab=history" replace />} />
-          <Route path="/gyms" element={<Navigate to="/plan" replace />} />
-          <Route path="/plan" element={<PlanHubPage />} />
-          <Route path="/technik" element={<TechnikPage />} />
-          <Route path="/plan/:id" element={<PlanPage />} />
-          <Route path="/gyms/:id" element={<GymPage />} />
-          <Route path="/session/:id" element={<ActiveSessionPage />} />
-          <Route path="/session/:id/summary" element={<SummaryPage />} />
-          <Route
-            path="/progress"
-            element={
-              <Suspense fallback={null}>
-                <ProgressPage />
-              </Suspense>
-            }
-          />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/rechtliches" element={<LegalPage />} />
-          <Route path="/plan-import" element={<PlanImportPage />} />
-          <Route path="/setup" element={<SetupPage />} />
-          <Route path="/exercises/cleanup" element={<ExerciseCleanupPage />} />
-          {Dev3D && (
+        <PageFade>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/history" element={<Navigate to="/progress?tab=history" replace />} />
+            <Route path="/gyms" element={<Navigate to="/plan" replace />} />
+            <Route path="/plan" element={<PlanHubPage />} />
+            <Route path="/technik" element={<TechnikPage />} />
+            <Route path="/plan/:id" element={<PlanPage />} />
+            <Route path="/gyms/:id" element={<GymPage />} />
+            <Route path="/session/:id" element={<ActiveSessionPage />} />
+            <Route path="/session/:id/summary" element={<SummaryPage />} />
             <Route
-              path="/dev3d"
+              path="/progress"
               element={
                 <Suspense fallback={null}>
-                  <Dev3D />
+                  <ProgressPage />
                 </Suspense>
               }
             />
-          )}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/rechtliches" element={<LegalPage />} />
+            <Route path="/plan-import" element={<PlanImportPage />} />
+            <Route path="/setup" element={<SetupPage />} />
+            <Route path="/exercises/cleanup" element={<ExerciseCleanupPage />} />
+            {Dev3D && (
+              <Route
+                path="/dev3d"
+                element={
+                  <Suspense fallback={null}>
+                    <Dev3D />
+                  </Suspense>
+                }
+              />
+            )}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </PageFade>
       </main>
       <BottomNav />
       <ConfirmHost />
     </HashRouter>
+  );
+}
+
+/** Seitenwechsel: neue Seite blendet kurz ein (nur Deckkraft – „fixed“-Elemente in Seiten bleiben unberührt) */
+function PageFade({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="animate-[page-fade_180ms_ease-out_both]">
+      {children}
+    </div>
   );
 }

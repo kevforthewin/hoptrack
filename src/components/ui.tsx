@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
-import { type ButtonHTMLAttributes, type ReactNode, useEffect } from 'react';
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { velocityTracker } from './motion';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, Plus, X } from 'lucide-react';
 
@@ -16,7 +17,7 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 font-semibold transition disabled:cursor-not-allowed ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 font-semibold transition-[transform,background-color,color,opacity] duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${className}`}
       {...props}
     />
   );
@@ -29,7 +30,7 @@ export function IconButton({ label, children, onClick, className = '' }: { label
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-lg text-slate-200 active:bg-slate-700 ${className}`}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-lg text-slate-200 transition-transform duration-150 active:scale-90 active:bg-slate-700 ${className}`}
     >
       {children}
     </button>
@@ -89,31 +90,121 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
+/**
+ * Bottom-Sheet: gleitet hoch und beim Schließen wieder runter; am Kopf nach unten ziehen schließt es (wie in iOS).
+ * Portal an body: kein Vorfahr (transform/filter/overflow) kann das Sheet verschieben oder abschneiden.
+ */
 export function Modal({ open, onClose, title, children, tall }: { open: boolean; onClose: () => void; title: string; children: ReactNode; tall?: boolean }) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  // beim Ausblenden den letzten Inhalt weiter zeigen
+  const lastContent = useRef<{ title: string; children: ReactNode }>({ title, children });
+  if (open) lastContent.current = { title, children };
+  const sheet = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; id: number; dy: number; v: ReturnType<typeof velocityTracker> } | null>(null);
+  const dragged = useRef(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      dragged.current = false;
+      // schnell wieder geöffnet, nachdem es weggezogen wurde: Position zurücksetzen
+      for (const el of [sheet.current, backdrop.current]) if (el) el.removeAttribute('style');
+      return;
+    }
+    if (!mounted) return;
+    setClosing(true);
+    const t = setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+    }, 260);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  if (!open) return null;
-  // Portal an body: kein Vorfahr (transform/filter/overflow) kann das Sheet verschieben oder abschneiden
+
+  if (!mounted) return null;
+  const shown = lastContent.current;
+
+  const moveTo = (y: number, ms = 0) => {
+    const el = sheet.current;
+    if (!el) return;
+    el.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.32, 0.72, 0, 1)` : 'none';
+    el.style.transform = y ? `translate3d(0,${y}px,0)` : '';
+    if (backdrop.current) {
+      backdrop.current.style.transition = ms ? `opacity ${ms}ms ease-out` : 'none';
+      backdrop.current.style.opacity = String(Math.max(0, 1 - y / Math.max(1, el.offsetHeight)));
+    }
+  };
+
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center" onClick={onClose}>
+    // beim Ausblenden nicht mehr bedienbar und für Screenreader/Tests unsichtbar
+    <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center ${closing ? 'pointer-events-none' : ''}`} aria-hidden={closing || undefined}>
       <div
+        ref={backdrop}
+        className={`absolute inset-0 bg-black/70 ${closing ? (dragged.current ? '' : 'animate-backdrop-out') : 'animate-backdrop-in'}`}
+        onClick={onClose}
+        aria-hidden
+      />
+      <div
+        ref={sheet}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
-        className={`max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.75rem] ${tall ? 'min-h-[85dvh]' : ''} bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-[1.75rem]`}
-        onClick={(e) => e.stopPropagation()}
+        aria-label={shown.title}
+        className={`relative max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[1.75rem] ${tall ? 'min-h-[85dvh]' : ''} bg-slate-900 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.75rem] ${
+          closing ? (dragged.current ? '' : 'animate-sheet-down') : 'animate-sheet-up'
+        }`}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">{title}</h2>
-          <IconButton label={tr('Schließen')} onClick={onClose} className="h-8 w-8 text-sm">
-            <X size={16} strokeWidth={2.2} />
-          </IconButton>
+        {/* Griff + Kopf: nach unten ziehen schließt */}
+        <div
+          className="sticky top-0 z-10 -mx-5 mb-2 cursor-grab touch-none bg-slate-900 px-5 pb-2 pt-2"
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            drag.current = { y: e.clientY, id: e.pointerId, dy: 0, v: velocityTracker() };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || d.id !== e.pointerId) return;
+            const raw = e.clientY - d.y;
+            d.v.add(raw);
+            // nach oben nur ein kleines Gummiband
+            d.dy = raw >= 0 ? raw : -12 * (1 - Math.exp(raw / 60));
+            moveTo(d.dy);
+          }}
+          onPointerUp={() => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d) return;
+            const v = d.v.get();
+            if (d.dy > 110 || (v > 700 && d.dy > 20)) {
+              dragged.current = true;
+              moveTo(sheet.current?.offsetHeight ?? 600, 240);
+              onClose();
+            } else moveTo(0, 320);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            moveTo(0, 320);
+          }}
+        >
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-700" aria-hidden />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">{shown.title}</h2>
+            <IconButton label={tr('Schließen')} onClick={onClose} className="h-8 w-8 text-sm">
+              <X size={16} strokeWidth={2.2} />
+            </IconButton>
+          </div>
         </div>
-        {children}
+        {shown.children}
       </div>
     </div>,
     document.body,
@@ -188,13 +279,21 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div className="flex gap-1 rounded-full bg-slate-900 p-1">
+    <div className="relative flex rounded-full bg-slate-900 p-1">
+      {/* eine Pille, die zur gewählten Option gleitet */}
+      {options.some((o) => o.value === value) && (
+        <span
+          aria-hidden
+          className="absolute bottom-1 left-1 top-1 rounded-full bg-slate-700 transition-transform duration-[380ms] ease-ios"
+          style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${options.findIndex((o) => o.value === value) * 100}%)` }}
+        />
+      )}
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={`min-w-0 flex-1 truncate rounded-full px-1.5 py-2 text-[13px] font-semibold sm:px-3 sm:text-sm ${value === o.value ? 'bg-slate-700 text-white' : 'text-slate-500'}`}
+          className={`relative min-w-0 flex-1 truncate rounded-full px-1.5 py-2 text-[13px] font-semibold transition-colors duration-200 sm:px-3 sm:text-sm ${value === o.value ? 'text-white' : 'text-slate-500'}`}
         >
           {o.label}
         </button>

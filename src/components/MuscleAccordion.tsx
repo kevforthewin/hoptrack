@@ -85,7 +85,7 @@ export function Chip({ on, onClick, children }: { on?: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${on ? 'bg-white text-black' : 'bg-slate-800 text-slate-200'}`}
+      className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-95 ${on ? 'bg-white text-black' : 'bg-slate-800 text-slate-200'}`}
     >
       {children}
     </button>

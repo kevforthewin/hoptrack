@@ -57,7 +57,7 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
     <>
       <div className="h-28" aria-hidden />
       {createPortal(
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 animate-slide-up px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div
             role="timer"
             aria-live="polite"

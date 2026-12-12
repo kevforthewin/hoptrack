@@ -25,6 +25,7 @@ export default {
       // Bewegung: iOS-ähnliche Kurven, kurz und weich
       transitionTimingFunction: { ios: 'cubic-bezier(0.32, 0.72, 0, 1)', out: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       keyframes: {
+        'page-fade': { from: { opacity: '0' }, to: { opacity: '1' } },
         'fade-in': { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'none' } },
         'page-in': { from: { opacity: '0', transform: 'translateY(6px)' }, to: { opacity: '1', transform: 'none' } },
         'sheet-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },

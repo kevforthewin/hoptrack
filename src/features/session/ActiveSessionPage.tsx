@@ -17,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, getMeta, patch, remove, save, setMeta } from '../../local/db';
 import { SwipeToDelete } from '../../components/SwipeToDelete';
+import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
@@ -69,6 +70,8 @@ export function ActiveSessionPage() {
   const [replacing, setReplacing] = useState<Unit | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const listRoot = useRef<HTMLDivElement>(null);
+  useFlip(listRoot);
   /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
   /** zusätzlich von Hand aufgeklappte Übungen – bleiben offen, wenn du eine weitere öffnest */
@@ -433,79 +436,97 @@ export function ActiveSessionPage() {
         </div>
       )}
 
-      <div className="space-y-3">
-        {groups.map((g, gi) => {
-          // Supersatz: Übungen hängen über „supersetWithPrev“ an der Übung darüber
-          const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
-          const starts = !linked(g) && linked(groups[gi + 1]);
-          const inChain = starts || (linked(g) && gi > 0);
-          const card = !isOpen(g[0].key) ? (
-            <CollapsedGroup
-              key={g[0].key}
-              units={g}
-              work={groupWork(g)}
-              planned={groupPlanned(g)}
-              sets={g.flatMap((u) => setsOf(u))}
-              prescription={prescriptionOf(g[0].pde)}
-              onOpen={() => open(g)}
-            />
-          ) : g.length === 2 ? (
-            <div key={g[0].key} className="rounded-card bg-slate-900">
-              {renderCard(g[0], 'first', g)}
-              {renderCard(g[1], 'second', g)}
-            </div>
-          ) : g[0].exercise.unilateral ? (
-            <div key={g[0].key} className="rounded-card bg-slate-900">
-              {renderCard(g[0], 'first', g, 'links')}
-              {renderCard(g[0], 'second', g, 'rechts')}
-            </div>
-          ) : (
-            renderCard(g[0])
-          );
-          // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
-          // ohne gespeicherten Satz immer wegwischbar (auch wenn keine Sätze mehr offen sind); angefangen → beenden, solange noch Sätze offen sind
-          const swipeAction = session.finishedAt ? undefined : !groupWork(g) ? 'skip' : groupDone(g) ? undefined : 'end';
-          const swipeable = (
-            <SwipeToDelete
-              key={g[0].key}
-              rounded="rounded-card"
-              labelTop
-              label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
-              peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
-              onDelete={swipeAction ? () => dismissGroup(g) : undefined}
-            >
-              {card}
-            </SwipeToDelete>
-          );
-          if (!inChain) return swipeable;
-          return (
-            <div key={g[0].key} className="border-l-2 border-amber-400 pl-2">
-              {starts && (
-                <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
-                  <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
-                </p>
-              )}
-              {swipeable}
-            </div>
-          );
-        })}
-      </div>
-
-      {hiddenList.length > 0 && <HiddenUnits units={hiddenList} reason={(u) => REASON_TEXT(hidden.get(u.key)!)} onRestore={restore} />}
-
-      {data.cardio.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {data.cardio.map((c) => (
-            <CardioRow key={c.id} entry={c} onClick={() => setCardioSheet({ entry: c })} />
-          ))}
+      <ScrollToFocus focusKey={focusKey} />
+      {/* alles unter dem Kopf gleitet bei Änderungen (wegwischen, auf-/zuklappen, hinzufügen) an den neuen Platz */}
+      <div ref={listRoot}>
+        <div className="space-y-3">
+          {groups.map((g, gi) => {
+            // Supersatz: Übungen hängen über „supersetWithPrev“ an der Übung darüber
+            const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
+            const starts = !linked(g) && linked(groups[gi + 1]);
+            const inChain = starts || (linked(g) && gi > 0);
+            const card = !isOpen(g[0].key) ? (
+              <CollapsedGroup
+                key={g[0].key}
+                units={g}
+                work={groupWork(g)}
+                planned={groupPlanned(g)}
+                sets={g.flatMap((u) => setsOf(u))}
+                prescription={prescriptionOf(g[0].pde)}
+                onOpen={() => open(g)}
+              />
+            ) : g.length === 2 ? (
+              <div key={g[0].key} className="rounded-card bg-slate-900">
+                {renderCard(g[0], 'first', g)}
+                {renderCard(g[1], 'second', g)}
+              </div>
+            ) : g[0].exercise.unilateral ? (
+              <div key={g[0].key} className="rounded-card bg-slate-900">
+                {renderCard(g[0], 'first', g, 'links')}
+                {renderCard(g[0], 'second', g, 'rechts')}
+              </div>
+            ) : (
+              renderCard(g[0])
+            );
+            // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
+            // ohne gespeicherten Satz immer wegwischbar (auch wenn keine Sätze mehr offen sind); angefangen → beenden, solange noch Sätze offen sind
+            const swipeAction = session.finishedAt ? undefined : !groupWork(g) ? 'skip' : groupDone(g) ? undefined : 'end';
+            const swipeable = (
+              <SwipeToDelete
+                key={g[0].key}
+                rounded="rounded-card"
+                labelTop
+                label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
+                peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
+                onDelete={swipeAction ? () => dismissGroup(g) : undefined}
+              >
+                {/* Wechsel zwischen zugeklappt und offen: neuer Inhalt blendet weich ein */}
+                <div key={isOpen(g[0].key) ? 'open' : 'closed'} className="animate-fade-in">
+                  {card}
+                </div>
+              </SwipeToDelete>
+            );
+            if (!inChain)
+              return (
+                <div key={g[0].key} data-flip={g[0].key}>
+                  {swipeable}
+                </div>
+              );
+            return (
+              <div key={g[0].key} data-flip={g[0].key} className="border-l-2 border-amber-400 pl-2">
+                {starts && (
+                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                    <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
+                  </p>
+                )}
+                {swipeable}
+              </div>
+            );
+          })}
         </div>
-      )}
 
-      {!session.finishedAt && (
-        <Button variant="secondary" className="mt-4 w-full" onClick={() => setAddingExercise(true)}>
-          {tr('+ Übung')}
-        </Button>
-      )}
+        {hiddenList.length > 0 && (
+          <div data-flip="hidden">
+            <HiddenUnits units={hiddenList} reason={(u) => REASON_TEXT(hidden.get(u.key)!)} onRestore={restore} />
+          </div>
+        )}
+
+        {data.cardio.length > 0 && (
+          <div data-flip="cardio" className="mt-3 space-y-2">
+            {data.cardio.map((c) => (
+              <CardioRow key={c.id} entry={c} onClick={() => setCardioSheet({ entry: c })} />
+            ))}
+          </div>
+        )}
+
+        {!session.finishedAt && (
+          <div data-flip="add" className="pt-4">
+            <Button variant="secondary" className="w-full" onClick={() => setAddingExercise(true)}>
+              {tr('+ Übung')}
+            </Button>
+          </div>
+        )}
+      </div>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <Modal open={finishing} onClose={() => setFinishing(false)} title={!sets.length && !data.cardio.length ? tr('Noch nichts gespeichert') : tr('Training beenden?')}>
         <p className="mb-5 text-[15px] leading-relaxed text-slate-300">
@@ -579,7 +600,7 @@ export function ActiveSessionPage() {
       {undo &&
         createPortal(
           <div className="fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] z-50 px-3">
-            <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-black shadow-2xl">
+            <div className="mx-auto flex max-w-md animate-slide-up items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-black shadow-2xl">
               <span className="min-w-0 truncate font-medium">{undo.text}</span>
               <button
                 type="button"
@@ -678,6 +699,27 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
 }
 
 /** Fortschritt im Training: Gym, Sätze als Ring, bisheriges Volumen – bewusst ohne Uhr. */
+/** Nächste Übung aufgeklappt, aber außer Sicht (oben weg oder hinter dem Pause-Timer): sanft hinscrollen, nachdem die Karten nachgerückt sind */
+function ScrollToFocus({ focusKey }: { focusKey?: string }) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!focusKey) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-flip="${CSS.escape(focusKey)}"]`);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const top = 72; // Höhe der mitlaufenden Leiste
+      if (r.top < top || r.top > window.innerHeight * 0.55) window.scrollTo({ top: window.scrollY + r.top - top - 8, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }, 380);
+    return () => clearTimeout(t);
+  }, [focusKey]);
+  return null;
+}
+
 /** Kopf im Training: klein und mitlaufend – Zurück, Tag + Gym, Fortschritt, „Fertig“ */
 function ProgressBar({ title, gymName, done, planned, onBack, action }: { title: string; gymName: string; done: number; planned: number; onBack: () => void; action?: ReactNode }) {
   const pct = planned ? Math.min(1, done / planned) : 0;
