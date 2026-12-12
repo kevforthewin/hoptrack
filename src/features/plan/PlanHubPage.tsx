@@ -1,4 +1,4 @@
-import { tr, trName } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 /**
  * Tab „Plan“: aktiver Trainingsplan mit seinen Tagen auf einen Blick, Pläne wechseln/anlegen,
  * Wochenziel und die eigenen Gyms.
@@ -155,7 +155,7 @@ export function PlanHubPage() {
                 <li key={p.id} className="flex items-center gap-2 px-4 py-2.5">
                   <Link to={`/plan/${p.id}`} className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.name}</span>
-                    <span className="text-xs text-slate-500">{tr('{0} Tage', [data.dayCount.get(p.id) ?? 0])}</span>
+                    <span className="text-xs text-slate-500">{tn(data.dayCount.get(p.id) ?? 0, '{0} Tag', '{0} Tage')}</span>
                   </Link>
                   <button type="button" className="chip bg-slate-800 px-3 py-1.5 text-sm text-slate-200" onClick={() => setActivePlan(p.id)}>
                     <Check size={14} /> {tr('Aktivieren')}
@@ -202,7 +202,7 @@ function GymsSection() {
                     <span className="block truncate text-xs text-slate-500">{[g.chain, g.district ?? g.city].filter(Boolean).join(' · ')}</span>
                   )}
                 </span>
-                <span className="shrink-0 text-sm text-slate-500">{tr('{0} Geräte', [counts?.get(g.id) ?? 0])}</span>
+                <span className="shrink-0 text-sm text-slate-500">{tn(counts?.get(g.id) ?? 0, '{0} Gerät', '{0} Geräte')}</span>
                 <ChevronRight size={18} className="shrink-0 text-slate-600" />
               </Link>
             </li>

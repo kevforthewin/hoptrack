@@ -47,10 +47,11 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
   if (type === 'time_distance')
     return [s.durationSec ? fmtDuration(s.durationSec) : '', s.distanceM ? `${fmtNumber(s.distanceM / 1000, 2)} km` : ''].filter(Boolean).join(' · ') || '–';
   if (type === 'bodyweight' && !s.weightKg) return tr('{0} Wdh.', [s.reps ?? '–']);
-  return `${fmtNumber(s.weightKg ?? 0)} × ${s.reps ?? '–'}`;
+  // schmale Leerzeichen: „68,75 × 10“ passt auch auf kleine iPhones in die Spalte
+  return `${fmtNumber(s.weightKg ?? 0)}\u2009×\u2009${s.reps ?? '–'}`;
 };
 
-const GRID = 'grid grid-cols-[2.25rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-2';
+const GRID = 'grid grid-cols-[2rem_1fr_4.75rem_3.75rem_2.75rem] items-center gap-x-1.5';
 
 export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, target, previous, bestBefore, disabled, side, onEnd }: Props) {
   const type = exercise.type;
@@ -327,7 +328,7 @@ function Row({
       >
         {n}
       </button>
-      <span className="truncate text-sm tabular-nums text-slate-500">
+      <span className="truncate text-[13px] tabular-nums tracking-tight text-slate-500">
         {prev}
         {logged?.excluded && <span className="ml-1 text-[10px] text-amber-300">{EXCLUDE_LABEL[logged.excludeReason ?? 'sonstiges']}</span>}
       </span>

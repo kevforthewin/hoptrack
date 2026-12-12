@@ -7,24 +7,7 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowRight,
-  ArrowUp,
-  Check,
-  Rotate3d,
-  ChevronDown,
-  ChevronUp,
-  Info,
-  LineChart,
-  MoreHorizontal,
-  Sparkles,
-  StickyNote,
-  TrendingDown,
-  TrendingUp,
-  X,
-} from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Check, Rotate3d, ChevronDown, ChevronUp, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -65,10 +48,6 @@ interface Props {
   onPickMachine: () => void;
   /** Gerät in diesem Gym anlegen, falls noch keins da ist (Gerät entsteht beim Trainieren) */
   ensureMachine?: () => Promise<GymMachine>;
-  onMove?: (dir: 'up' | 'down') => void;
-  onRemove?: () => void;
-  /** „Heute nicht“: Übung für dieses Training ausblenden */
-  onSkip?: () => void;
   /** vorzeitig beendet: offene Sätze entfallen */
   ended?: boolean;
   onEnd?: () => void;
@@ -101,11 +80,8 @@ export function ExerciseCard({
   sets,
   onPickMachine,
   ensureMachine,
-  onMove,
-  onRemove,
   onReplace,
   deload,
-  onSkip,
   ended,
   onEnd,
   dropped = 0,
@@ -176,22 +152,28 @@ export function ExerciseCard({
   };
 
   const [details, setDetails] = useState(false);
-  const firstTarget = target?.sets[0];
+  // konkreter Ziel-Chip: der erste Satz, der sich gegenüber letztem Mal ändert („Heute: 70 kg × 10“ · „letztes Mal 70 × 9“)
+  const changeAt = target
+    ? Math.max(
+        0,
+        target.sets.findIndex((x, i) => x.weightKg !== previous[i]?.weightKg || x.reps !== previous[i]?.reps),
+      )
+    : 0;
+  const goal = target?.sets[changeAt];
+  const before = previous[changeAt] ?? previous.at(-1);
+  const concrete = !!goal && (goal.weightKg !== undefined || exercise.type === 'bodyweight' || exercise.type === 'time_distance') && goal.reps !== undefined;
   const hint = !target
     ? ''
-    : target.reason === 'increase'
-      ? firstTarget?.weightKg !== undefined && previous[0]?.weightKg !== undefined && firstTarget.weightKg > (previous[0].weightKg ?? 0)
-        ? tr('Mehr Gewicht: {0}', [fmtSet(exercise.type, { weightKg: firstTarget.weightKg })])
-        : 'Steigern'
-      : target.reason === 'repeat'
-        ? tr('Gleiches Gewicht, insgesamt mehr Wdh.')
+    : target.reason === 'first' && !info?.estimate
+      ? orientation
+        ? tr('Neues Gerät')
+        : tr('Erstes Mal')
+      : concrete
+        ? tr(target.reason === 'deload' ? 'Deload: {0}' : info?.estimate && !used ? 'Heute etwa: {0}' : 'Heute: {0}', [fmtSet(exercise.type, goal!)])
         : target.reason === 'deload'
           ? tr('Deload: leichter trainieren')
-          : info?.estimate
-            ? tr('Schätzung: {0}', [fmtSet(exercise.type, { weightKg: info.estimate.weightKg })])
-            : orientation
-              ? tr('Neues Gerät')
-              : tr('Erstes Mal');
+          : tr('Erstes Mal');
+  const hintSub = target && concrete && before && used ? tr('letztes Mal {0}', [fmtSet(exercise.type, before).replace(' kg', '')]) : '';
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -207,7 +189,7 @@ export function ExerciseCard({
   const subText = machine && !sameName && linkedGym ? tr('wie in {0}', [linkedGym]) : !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
 
   // ohne Gerät: Zeile trotzdem zeigen, wenn man die Übung hier ersetzen kann (Gerät gibt's hier nicht)
-  const showMachineLine = !!machine || needsMachine || !!exercise.freeWeight || !!onReplace;
+  const showMachineLine = true;
   const sideSplit = side ? { base: exercise.name, side } : pair ? splitSide(exercise.name) : undefined;
   const machineButton = (
     <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
@@ -279,6 +261,7 @@ export function ExerciseCard({
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${HINT_STYLE[target.reason]}`}>
             <HintIcon size={14} strokeWidth={2.2} /> {hint}
           </span>
+          {hintSub && <span className="min-w-0 truncate text-xs text-slate-500">{hintSub}</span>}
           {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label={tr('Notiz vorhanden')} />}
         </button>
       )}
@@ -352,25 +335,10 @@ export function ExerciseCard({
           setMenu(false);
           setRemoving(false);
         }}
-        title={removing ? tr('{0} entfernen', [trName(exercise.name)]) : trName(exercise.name)}
+        title={removing ? tr('{0} aus dem Plan nehmen', [trName(exercise.name)]) : trName(exercise.name)}
       >
         {removing ? (
           <div className="space-y-2">
-            {(onSkip || onRemove) && sets.length === 0 && (
-              <Button
-                variant="secondary"
-                className="w-full justify-start py-3"
-                onClick={() => {
-                  close();
-                  (onRemove ?? onSkip)!();
-                }}
-              >
-                <span className="flex flex-col items-start text-left">
-                  <span>{tr('Nur heute')}</span>
-                  <span className="text-xs font-normal text-slate-400">{tr('Beim nächsten Training ist sie wieder da.')}</span>
-                </span>
-              </Button>
-            )}
             {plan?.onExcludeGym && (
               <Button
                 variant="secondary"
@@ -420,42 +388,21 @@ export function ExerciseCard({
                 <ArrowLeftRight size={18} /> {tr('Andere Übung')}
               </Button>
             )}
-            <Button
-              variant="secondary"
-              className="w-full"
-              onClick={() => {
-                close();
-                onPickMachine();
-              }}
-            >
-              {machine || alternatives.length ? tr('Gerät wechseln') : tr('Gerät benennen')}
-            </Button>
-            <div className={`grid gap-2 ${movement ? 'grid-cols-2' : ''}`}>
-              {movement && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    close();
-                    setExplain(true);
-                  }}
-                >
-                  <Rotate3d size={18} /> {tr('Technik')}
-                </Button>
-              )}
-              <Button variant="secondary" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
-                <LineChart size={18} /> {tr('Verlauf')}
+            {movement && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  close();
+                  setExplain(true);
+                }}
+              >
+                <Rotate3d size={18} /> {tr('Technik')}
               </Button>
-            </div>
-            {onMove && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="secondary" onClick={() => onMove('up')}>
-                  <ArrowUp size={16} /> {tr('Nach oben')}
-                </Button>
-                <Button variant="secondary" onClick={() => onMove('down')}>
-                  <ArrowDown size={16} /> {tr('Nach unten')}
-                </Button>
-              </div>
             )}
+            <Button variant="secondary" className="w-full" onClick={() => nav(`/progress?ex=${exercise.id}`)}>
+              <LineChart size={18} /> {tr('Verlauf')}
+            </Button>
             {plan?.onAdd && (
               <Button
                 variant="secondary"
@@ -468,10 +415,10 @@ export function ExerciseCard({
                 {tr('Zum Plan „{0}“ hinzufügen', [plan.dayName])}
               </Button>
             )}
-            {(((onSkip || onRemove) && sets.length === 0) || plan?.onExcludeGym || plan?.onRemove) && (
-              <Button variant="ghost" className="w-full text-red-400" onClick={() => setRemoving(true)}>
-                <X size={18} /> {tr('Entfernen …')}
-              </Button>
+            {(plan?.onExcludeGym || plan?.onRemove) && (
+              <button type="button" className="w-full py-3 text-sm font-semibold text-red-400" onClick={() => setRemoving(true)}>
+                {tr('Aus dem Plan nehmen …')}
+              </button>
             )}
           </div>
         )}

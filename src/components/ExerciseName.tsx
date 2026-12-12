@@ -49,7 +49,8 @@ export const shortLine = (line?: string) =>
 export function ExerciseName({ name, className = '', tagClassName = '' }: { name: string; className?: string; tagClassName?: string }) {
   const { title: rawTitle, tags: rawTags } = splitName(name);
   const title = trName(rawTitle);
-  const tags = rawTags.map((x) => trName(x));
+  // „Maschine“ sagt die Gerätezeile darunter schon – kein Chip
+  const tags = rawTags.filter((x) => x !== 'Maschine').map((x) => trName(x));
   return (
     <span className={`line-clamp-2 hyphens-auto break-words ${className}`}>
       {title}

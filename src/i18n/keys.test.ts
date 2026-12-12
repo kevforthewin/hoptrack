@@ -27,6 +27,12 @@ export function collectKeys(): Set<string> {
     for (const m of src.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) keys.add(m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'));
     // tr(bedingung ? 'a' : 'b', …)
     for (const m of src.matchAll(/\btr\(\s*[^'(),]*\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)'/g)) [m[1], m[2]].forEach((k) => keys.add(k.replace(/\\'/g, "'")));
+    // tr(a ? 'x' : b ? 'y' : 'z', …)
+    for (const m of src.matchAll(/\btr\(\s*[^'(),]*\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*[^'(),]*\?\s*'((?:[^'\\]|\\.)*)'\s*:\s*'((?:[^'\\]|\\.)*)'/g))
+      [m[1], m[2], m[3]].forEach((k) => keys.add(k.replace(/\\'/g, "'")));
+    // tn(n, 'Einzahl', 'Mehrzahl')
+    for (const m of src.matchAll(/\btn\([^'()]*(?:\([^()]*\))?[^'()]*,\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'/g))
+      [m[1], m[2]].forEach((k) => keys.add(k.replace(/\\'/g, "'")));
   }
   const name = (n?: string) => {
     if (!n) return;

@@ -91,7 +91,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           <span className="block text-sm font-bold tabular-nums">
             {r.unit === 'kg' ? (
               <>
-                {fmtNumber(r.lastSet.w ?? 0, 1)} <span className="text-xs font-normal text-slate-500">kg ×</span> {r.lastSet.r ?? 0}
+                {fmtNumber(r.lastSet.w ?? 0)} <span className="text-xs font-normal text-slate-500">kg ×</span> {r.lastSet.r ?? 0}
               </>
             ) : (
               <>

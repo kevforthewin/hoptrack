@@ -45,4 +45,15 @@ describe('historyLevels', () => {
     const l = historyLevels({ exerciseId: 'bp', freeWeight: true }, sets, machines, 's4');
     expect(bestLevel(l, true)?.sessions.map((s) => s.sessionId)).toEqual(['s1', 's2', 's3']);
   });
+
+  it('frisch angelegtes Gerät ohne eigene Sätze: bisher ohne Gerät erfasste Sätze bleiben „Vorher“', () => {
+    const neu: HistMachine = { id: 'n1', gymId: 'A', exerciseId: 'bp' };
+    const hist = [set('h1', undefined, 1, 40), set('h2', undefined, 2, 42.5), set('today', 'n1', 3, 45)];
+    const l = historyLevels({ machine: neu, exerciseId: 'bp' }, hist, [...machines, neu], 'today');
+    expect(bestLevel(l)?.level).toBe('machine');
+    expect(l.machine.sessions.map((x) => x.sessionId)).toEqual(['h1', 'h2']);
+    // sobald das Gerät eigene Historie hat, zählt nur diese
+    const l2 = historyLevels({ machine: neu, exerciseId: 'bp' }, [...hist, set('h3', 'n1', 2.5, 44)], [...machines, neu], 'today');
+    expect(l2.machine.sessions.map((x) => x.sessionId)).toEqual(['h3']);
+  });
 });

@@ -16,7 +16,7 @@ export async function setupNewUser(page: Page, gym = 'Iron Gym Test', goal: RegE
 /** Training des vorgeschlagenen Tages starten */
 export async function startTraining(page: Page) {
   await page.getByRole('button', { name: /starten/ }).click();
-  await expect(page.getByRole('button', { name: 'Beenden', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
 }
 
 /** Sichtbare Übungsnamen im Training (Überschriften der Karten) */

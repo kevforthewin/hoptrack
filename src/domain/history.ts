@@ -85,7 +85,11 @@ export function historyLevels(
   const relevant = sets.filter((s) => s.exerciseId === target.exerciseId && s.sessionId !== excludeSessionId);
   const machine = target.machine;
   // ohne Gerät (Geräteübung, hier noch nichts angelegt): nur Sätze, die ebenfalls ohne Gerät erfasst wurden
-  const sameMachine = machine ? relevant.filter((s) => s.machineId === machine.id) : target.freeWeight ? [] : relevant.filter((s) => !s.machineId);
+  const unassigned = relevant.filter((s) => !s.machineId);
+  const own = machine ? relevant.filter((s) => s.machineId === machine.id) : [];
+  // Gerät gerade erst angelegt (z. B. beim ersten Satz): bisher ohne Gerät erfasste Sätze zählen weiter als „dieses Gerät“ –
+  // sonst verschwindet „Vorher“ mitten in der Übung und die Zusammenfassung meldet fälschlich „Zum ersten Mal“
+  const sameMachine = machine ? (own.length ? own : unassigned) : target.freeWeight ? [] : unassigned;
   const key = machine ? (mMap.get(machine.id)?.deviceKey ?? deviceKeyOf(machine)) : undefined;
   const sameModel = key
     ? relevant.filter((s) => s.machineId && s.machineId !== machine!.id && (mMap.get(s.machineId)?.deviceKey ?? deviceKeyOf(mMap.get(s.machineId))) === key)

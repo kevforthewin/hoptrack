@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { tn, tr } from '../../i18n';
 /**
  * „Übungen aufräumen“: eigene Varianten (meist aus dem Import) mit der passenden Katalog-Übung zusammenführen.
  * Verlauf, Geräte und Plan-Einträge ziehen mit um. Erreichbar aus der Übungsauswahl und dem Profil.
@@ -101,7 +101,7 @@ export function ExerciseCleanupPage() {
       {!data ? null : data.suggestions.length === 0 ? (
         <Card className="flex items-center gap-3">
           <Check size={20} className="shrink-0 text-emerald-400" />
-          <span className="text-sm">{tr('{0}Alles aufgeräumt.', [done ? tr('{0} Übungen zusammengeführt. ', [done]) : ''])}</span>
+          <span className="text-sm">{tr('{0}Alles aufgeräumt.', [done ? tn(done, '{0} Übung zusammengeführt. ', '{0} Übungen zusammengeführt. ') : ''])}</span>
         </Card>
       ) : (
         <div className="space-y-3 pb-28">
@@ -118,7 +118,7 @@ export function ExerciseCleanupPage() {
                   {s.from.map((e) => (
                     <li key={e.id} className="flex items-baseline justify-between gap-3">
                       <ExerciseName name={e.name} className="text-sm font-medium" />
-                      <span className="shrink-0 text-xs text-slate-500">{tr('{0} Sätze', [data.count.get(e.id) ?? 0])}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{tn(data.count.get(e.id) ?? 0, '{0} Satz', '{0} Sätze')}</span>
                     </li>
                   ))}
                 </ul>

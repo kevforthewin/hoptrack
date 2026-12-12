@@ -40,7 +40,7 @@ export interface SessionSummary {
   first: ExerciseSummary[];
 }
 
-const fmt = (n: number, d = 1) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
+const fmt = (n: number, d = 2) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
 const bestE1rm = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0)));
 const maxReps = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => s.reps ?? 0));
 const maxDuration = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => s.durationSec ?? 0));

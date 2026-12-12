@@ -1,4 +1,4 @@
-import { tr, trName } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 import { Chip, MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { muscleSections, splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
@@ -6,13 +6,12 @@ import { askConfirm } from '../../components/confirm';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
-import { Check, ChevronDown, EyeOff, Link2, ListChecks, Plus } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, EyeOff, HeartPulse, Link2, Plus } from 'lucide-react';
 import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
 import { NewExerciseButton, QuickCreate } from '../../components/QuickCreate';
-import { MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
@@ -69,6 +68,7 @@ export function ActiveSessionPage() {
   /** „Andere Übung“: Plan-Übung in diesem Gym ersetzen */
   const [replacing, setReplacing] = useState<Unit | null>(null);
   const [addingExercise, setAddingExercise] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
   /** zusätzlich von Hand aufgeklappte Übungen – bleiben offen, wenn du eine weitere öffnest */
@@ -196,25 +196,21 @@ export function ActiveSessionPage() {
   };
   /** Übung beenden (Knopf oder Karte wegwischen): angefangen → offene Sätze entfallen, ohne Satz → heute weglassen. Mit Rückgängig. */
   const dismissGroup = async (g: Unit[]) => {
-    const before = { skipped: session.skipped ?? [], endedEarly: session.endedEarly ?? [] };
+    const before = { skipped: session.skipped ?? [], endedEarly: session.endedEarly ?? [], order: session.order };
     const started = g.some((u) => setsOf(u).some((s) => !s.isWarmup));
     const name = trName(g[0].exercise.name);
     if (started) await endGroup(g);
-    else {
+    else if (g.every((u) => !u.pde)) {
+      // selbst hinzugefügt und noch leer: ganz entfernen statt „weggelassen“-Liste
+      setExtraOpen((x) => x.filter((k) => k !== g[0].key));
+      await setOrder(units.filter((x) => !g.some((u) => u.key === x.key)).map((x) => x.key));
+    } else {
       setExtraOpen((x) => x.filter((k) => k !== g[0].key));
       await patch('sessions', session.id, { skipped: [...before.skipped.filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
     }
     setUndo({ text: started ? tr('{0} beendet', [name]) : tr('{0} heute weggelassen', [name]), run: () => patch('sessions', session.id, before) });
   };
   const setOrder = (keys: string[]) => patch('sessions', session.id, { order: keys });
-  const move = (u: Unit, dir: 'up' | 'down') => {
-    const keys = units.map((x) => x.key);
-    const i = keys.indexOf(u.key);
-    const j = dir === 'up' ? i - 1 : i + 1;
-    if (j < 0 || j >= keys.length) return;
-    [keys[i], keys[j]] = [keys[j], keys[i]];
-    setOrder(keys);
-  };
   /** Plan-Übung in diesem Training ersetzen; `remember` merkt den Ersatz für dieses Gym (null = Ersatz im Gym aufheben) */
   const swapExercise = async (u: Unit, exerciseId: string, remember: boolean | null) => {
     const nextMf = { ...mf };
@@ -247,29 +243,24 @@ export function ActiveSessionPage() {
     setFocus({ key, wasDone: false });
     setAddingExercise(false);
   };
+  // „Fertig“: alles erledigt → direkt zur Zusammenfassung; sonst kurzer Dialog (beenden · weiter · verwerfen)
   const finish = async () => {
-    if (!session.finishedAt) {
-      // ganz ohne Eintrag: nichts speichern, zählt nicht als Training
-      if (!sets.length && !data.cardio.length) {
-        if (!(await askConfirm(tr('Noch kein Satz gespeichert. Training beenden? Es wird nicht gezählt.'), { ok: tr('Beenden') }))) return;
-        await remove('sessions', session.id);
-        return nav('/', { replace: true });
-      }
-      const open = plannedSets - doneSets;
-      if (
-        open > 0 &&
-        !(await askConfirm(open === 1 ? tr('Noch 1 Satz offen. Training trotzdem beenden?') : tr('Noch {0} Sätze offen. Training trotzdem beenden?', [open]), {
-          ok: tr('Beenden'),
-          danger: false,
-        }))
-      )
-        return;
+    if (!session.finishedAt && (plannedSets - doneSets > 0 || (!sets.length && !data.cardio.length))) return setFinishing(true);
+    await complete();
+  };
+  const complete = async () => {
+    setFinishing(false);
+    // ganz ohne Eintrag: nichts speichern, zählt nicht als Training
+    if (!session.finishedAt && !sets.length && !data.cardio.length) {
+      await remove('sessions', session.id);
+      return nav('/', { replace: true });
     }
-    await patch('sessions', session.id, { finishedAt: Date.now() });
+    if (!session.finishedAt) await patch('sessions', session.id, { finishedAt: Date.now() });
     nav(`/session/${session.id}/summary`, { replace: true });
   };
   const discard = async () => {
-    if (!(await askConfirm(tr('Training verwerfen? Alle Sätze dieses Trainings werden gelöscht.'), { ok: tr('Verwerfen') }))) return;
+    setFinishing(false);
+    if (sets.length && !(await askConfirm(tr('Alle Sätze dieses Trainings werden gelöscht.'), { ok: tr('Verwerfen') }))) return;
     for (const s of sets) await remove('sets', s.id);
     for (const c of data.cardio) await remove('cardio', c.id);
     await remove('sessions', session.id);
@@ -297,7 +288,6 @@ export function ActiveSessionPage() {
   for (const u of units) if (!hidden.has(u.key) && !firstOf.has(dupKey(u))) firstOf.set(dupKey(u), u.key);
   const visible = units.filter((u) => !hidden.has(u.key) && firstOf.get(dupKey(u)) === u.key);
   const hiddenList = units.filter((u) => hidden.has(u.key));
-  const skip = (u: Unit) => patch('sessions', session.id, { skipped: [...(session.skipped ?? []).filter((k) => k !== u.key), u.key] });
   const restore = (u: Unit) =>
     patch('sessions', session.id, {
       skipped: (session.skipped ?? []).filter((k) => k !== u.key),
@@ -369,7 +359,6 @@ export function ActiveSessionPage() {
             }
           : undefined
       }
-      onSkip={pair === 'second' ? undefined : () => group.forEach((x) => skip(x))}
       ended={endedEarly(u)}
       onEnd={() => dismissGroup(group)}
       dropped={droppedOf(side ? `${u.key}:${side}` : u.key)}
@@ -383,8 +372,6 @@ export function ActiveSessionPage() {
       sets={side ? setsOf(u).filter((x) => (x.side ?? 'links') === side) : setsOf(u)}
       onPickMachine={() => setPicking(u)}
       ensureMachine={u.exercise.freeWeight ? undefined : () => createMachine(u)}
-      onMove={(d) => move(u, d)}
-      onRemove={u.pde ? undefined : () => setOrder(units.filter((x) => x.key !== u.key).map((x) => x.key))}
       plan={
         day
           ? {
@@ -421,15 +408,16 @@ export function ActiveSessionPage() {
 
   return (
     <>
-      <PageHeader title={day?.name ?? tr('Freies Training')} back={() => nav('/')} />
-      {/* Beenden sitzt in der mitlaufenden Leiste – beim Scrollen immer erreichbar */}
+      {/* Kopf + „Fertig“ in der mitlaufenden Leiste – beim Scrollen immer erreichbar */}
       <ProgressBar
+        title={day?.name ?? tr('Freies Training')}
+        onBack={() => nav('/')}
         gymName={gym?.name ?? ''}
         done={doneSets}
         planned={plannedSets}
         action={
           <Button className="h-9 min-h-0 shrink-0 px-3.5 py-0 text-sm" onClick={finish}>
-            {session.finishedAt ? tr('Fertig') : tr('Beenden')}
+            {tr('Fertig')}
           </Button>
         }
       />
@@ -501,17 +489,6 @@ export function ActiveSessionPage() {
       </div>
 
       {hiddenList.length > 0 && <HiddenUnits units={hiddenList} reason={(u) => REASON_TEXT(hidden.get(u.key)!)} onRestore={restore} />}
-      {day && (
-        <button
-          type="button"
-          className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-400"
-          onClick={() => nav(`/plan/${day.planId}?day=${day.id}`)}
-        >
-          <ListChecks size={16} /> {tr('Plan „')}
-          {day.name}
-          {tr('“ bearbeiten')}
-        </button>
-      )}
 
       {data.cardio.length > 0 && (
         <div className="mt-3 space-y-2">
@@ -521,18 +498,32 @@ export function ActiveSessionPage() {
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={() => setAddingExercise(true)}>
+      {!session.finishedAt && (
+        <Button variant="secondary" className="mt-4 w-full" onClick={() => setAddingExercise(true)}>
           {tr('+ Übung')}
         </Button>
-        <Button variant="secondary" onClick={() => setCardioSheet({})}>
-          {tr('+ Cardio')}
-        </Button>
-      </div>
+      )}
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
-      <button type="button" className="mt-6 w-full py-2 text-sm text-slate-500" onClick={discard}>
-        {tr('Training verwerfen')}
-      </button>
+      <Modal open={finishing} onClose={() => setFinishing(false)} title={!sets.length && !data.cardio.length ? tr('Noch nichts gespeichert') : tr('Training beenden?')}>
+        <p className="mb-5 text-[15px] leading-relaxed text-slate-300">
+          {!sets.length && !data.cardio.length
+            ? tr('Ohne gespeicherten Satz wird das Training nicht gezählt.')
+            : tn(plannedSets - doneSets, 'Noch {0} Satz offen. Gespeichert wird, was du gemacht hast.', 'Noch {0} Sätze offen. Gespeichert wird, was du gemacht hast.')}
+        </p>
+        <div className="space-y-2">
+          <Button className="w-full" onClick={complete}>
+            {!sets.length && !data.cardio.length ? tr('Beenden') : tr('Training beenden')}
+          </Button>
+          <Button variant="secondary" className="w-full" onClick={() => setFinishing(false)}>
+            {tr('Weiter trainieren')}
+          </Button>
+          {sets.length > 0 && (
+            <button type="button" className="w-full py-3 text-sm font-semibold text-red-400" onClick={discard}>
+              {tr('Training verwerfen')}
+            </button>
+          )}
+        </div>
+      </Modal>
 
       <PickMachineModal
         open={!!picking}
@@ -560,6 +551,10 @@ export function ActiveSessionPage() {
         exercises={data.exercises}
         prefer={splitOfDayName(day?.name ?? '')}
         onAdd={addExercise}
+        onCardio={() => {
+          setAddingExercise(false);
+          setCardioSheet({});
+        }}
       />
       {replacing?.pde && (
         <ReplaceExerciseModal
@@ -680,36 +675,44 @@ function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: 
 }
 
 /** Fortschritt im Training: Gym, Sätze als Ring, bisheriges Volumen – bewusst ohne Uhr. */
-function ProgressBar({ gymName, done, planned, action }: { gymName: string; done: number; planned: number; action?: ReactNode }) {
+/** Kopf im Training: klein und mitlaufend – Zurück, Tag + Gym, Fortschritt, „Fertig“ */
+function ProgressBar({ title, gymName, done, planned, onBack, action }: { title: string; gymName: string; done: number; planned: number; onBack: () => void; action?: ReactNode }) {
   const pct = planned ? Math.min(1, done / planned) : 0;
-  const r = 15;
+  const r = 13;
   const c = 2 * Math.PI * r;
   return (
-    <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-3 bg-black px-4 py-2">
-      <span className="chip min-w-0 max-w-[38%] gap-1 truncate bg-slate-800 px-3 py-1.5 text-sm text-slate-200">
-        <MapPin size={14} className="shrink-0" /> <span className="truncate">{gymName}</span>
+    <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2 bg-black px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+      <button
+        type="button"
+        aria-label={tr('Zurück')}
+        onClick={onBack}
+        className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-200 active:bg-slate-800"
+      >
+        <ChevronLeft size={24} strokeWidth={2} />
+      </button>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[17px] font-bold leading-tight">{title}</span>
+        {gymName && <span className="block truncate text-xs text-slate-500">{gymName}</span>}
       </span>
-      <span className="flex-1" />
-      <span className="flex items-center gap-2">
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
-          <circle cx="18" cy="18" r={r} fill="none" stroke="#3a3a3c" strokeWidth="4" />
+      <span className="flex shrink-0 items-center gap-1.5" aria-label={tr('{0} von {1} Sätzen', [done, planned])}>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
+          <circle cx="15" cy="15" r={r} fill="none" stroke="#3a3a3c" strokeWidth="3.5" />
           <circle
-            cx="18"
-            cy="18"
+            cx="15"
+            cy="15"
             r={r}
             fill="none"
             stroke={pct >= 1 ? '#34d399' : '#fff'}
-            strokeWidth="4"
+            strokeWidth="3.5"
             strokeLinecap="round"
-            strokeDasharray={`${pct * c} ${c}`}
-            transform="rotate(-90 18 18)"
+            strokeDasharray={`${c} ${c}`}
+            strokeDashoffset={(1 - pct) * c}
+            transform="rotate(-90 15 15)"
+            className="transition-[stroke-dashoffset,stroke] duration-500 ease-out"
           />
         </svg>
-        <span className="whitespace-nowrap text-sm">
-          <span className="font-bold tabular-nums">
-            {done}/{planned}
-          </span>{' '}
-          <span className="text-slate-400">{tr('Sätze')}</span>
+        <span className="text-sm font-bold tabular-nums">
+          {done}/{planned}
         </span>
       </span>
       {action}
@@ -735,6 +738,7 @@ function AddExerciseModal({
   exercises,
   prefer,
   onAdd,
+  onCardio,
 }: {
   open: boolean;
   onClose: () => void;
@@ -742,6 +746,7 @@ function AddExerciseModal({
   exercises: Map<string, Exercise>;
   prefer?: Split;
   onAdd: (exerciseId: string, machineId?: string) => void;
+  onCardio: () => void;
 }) {
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
@@ -798,6 +803,16 @@ function AddExerciseModal({
     <Modal tall open={open} onClose={onClose} title={tr('Übung hinzufügen')}>
       <CleanupHint />
       <SearchField value={q} onChange={setQ} placeholder={tr('Übung oder Gerät suchen')} />
+      {!t && (
+        <button type="button" className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-slate-800 px-3 py-3 text-left active:scale-[0.98]" onClick={onCardio}>
+          <HeartPulse size={18} className="shrink-0 text-orange-400" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">{tr('Cardio')}</span>
+            <span className="block text-xs text-slate-500">{tr('Laufband, Rad, Rudern …')}</span>
+          </span>
+          <Plus size={18} className="shrink-0 text-slate-500" />
+        </button>
+      )}
       {!t && (
         <NewExerciseButton
           exercises={[...exercises.values()]}
