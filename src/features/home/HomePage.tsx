@@ -249,7 +249,7 @@ export function HomePage() {
             )}
           </Card>
           <button type="button" className="mt-3 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-400" onClick={() => setCardioOpen(true)}>
-            <HeartPulse size={16} strokeWidth={2} /> {tr('Nur Cardio eintragen')}
+            <HeartPulse size={16} strokeWidth={2} /> {tr('Cardio-Einheit erfassen')}
           </button>
         </>
       )}
