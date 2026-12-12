@@ -26,6 +26,11 @@ test('neuer Nutzer: einrichten, ersten Satz eintragen, Training beenden', async 
   await expect(page.getByText('Dauer', { exact: true })).toBeVisible();
   await expect(page.getByText('Rekorde', { exact: true })).toBeVisible();
   await expect(page.getByText('Gewicht bewegt')).toHaveCount(0);
+  // trainierte Muskeln als Figur von vorne und hinten (eingefärbt, sobald die Bilder geladen sind)
+  const map = page.getByRole('region', { name: 'Trainierte Muskeln' }).getByTestId('muscle-map');
+  await expect(map).toHaveAttribute('data-primary', /\S/);
+  await expect(map.locator('canvas[data-ready="1"]')).toHaveCount(2);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/summary-muscles.png`, fullPage: true });
 });
 
 test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtbar, zurücksetzen', async ({ page }) => {
@@ -308,6 +313,11 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   await expect(card).toBeVisible();
   await sheet.getByRole('button', { name: 'Technik: Hammercurl' }).click();
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
+  // Muskelkarte: Bizeps ist Ziel
+  const map = page.getByTestId('muscle-map');
+  await expect(map).toHaveAttribute('data-primary', 'Bizeps');
+  await expect(map.locator('canvas[data-ready="1"]')).toHaveCount(2);
+  if (process.env.SHOTS) await map.locator('xpath=..').screenshot({ path: `${process.env.SHOTS}/technik-muscles.png` });
   // Escape schließt nur die Technik, die Auswahl bleibt offen
   await page.keyboard.press('Escape');
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toHaveCount(0);

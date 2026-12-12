@@ -5,6 +5,7 @@ import { Rotate3d } from 'lucide-react';
 import { technikFor } from '../domain/technik';
 import { ExplainModal } from './ExplainModal';
 import { MuscleTile } from './MuscleIcon';
+import { exerciseRoles } from '../domain/muscleMap';
 
 type Ex = { id: string; name: string; muscleGroup?: string };
 
@@ -12,7 +13,7 @@ type Ex = { id: string; name: string; muscleGroup?: string };
 export function useTechnik(ex: Ex) {
   const t = technikFor(ex);
   const [open, setOpen] = useState(false);
-  const modal = open && t ? <ExplainModal views={t.views} title={ex.name} onClose={() => setOpen(false)} /> : null;
+  const modal = open && t ? <ExplainModal views={t.views} title={ex.name} roles={exerciseRoles(ex)} onClose={() => setOpen(false)} /> : null;
   return { available: !!t, thumb: t?.thumb, open: () => setOpen(true), modal };
 }
 

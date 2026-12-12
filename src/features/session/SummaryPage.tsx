@@ -16,6 +16,8 @@ import { CardioRow } from '../cardio/CardioSheet';
 import { importedTitle } from '../progress/progressData';
 import { askConfirm } from '../../components/confirm';
 import { canGoBack, deleteSession } from '../../local/sessions';
+import { workoutRoles } from '../../domain/muscleMap';
+import { MuscleLegend, MuscleMap } from '../../components/MuscleMap';
 
 const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weightKg, reps, durationSec, distanceM });
 
@@ -52,6 +54,7 @@ export function SummaryPage() {
         );
         const used = bestLevel(levels, free);
         return {
+          exercise: exercise && !isCardioExercise(exercise) && !list.every((x) => x.isWarmup) ? { id: exercise.id, muscleGroup: exercise.muscleGroup } : undefined,
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:
             // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname (nicht „Bankdrücken (Langhantel) · Bankdrücken“)
@@ -89,6 +92,7 @@ export function SummaryPage() {
       gymName: gym?.name ?? '',
       dayName: day?.name ?? importedTitle(session) ?? tr('Freies Training'),
       summary: summarizeSession(items),
+      roles: workoutRoles(items.flatMap((i) => (i.exercise ? [i.exercise] : []))),
       cardio,
     };
   }, [id]);
@@ -121,6 +125,16 @@ export function SummaryPage() {
           <Tile label={tr('Sätze')} value={String(s.workSets)} />
           <Tile label={tr('Rekorde')} value={String(s.prs.length)} highlight={s.prs.length > 0} />
         </dl>
+        {data.roles.primary.length > 0 && (
+          <section className="flex items-center gap-4 rounded-2xl bg-slate-900 p-3" aria-label={tr('Trainierte Muskeln')}>
+            <MuscleMap roles={data.roles} className="w-40 shrink-0" />
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
+              <MuscleLegend roles={data.roles} />
+              <p className="text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Blau: hilft mit')}</p>
+            </div>
+          </section>
+        )}
         {data.cardio.length > 0 && (
           <section className="space-y-2">
             <h2 className="text-sm font-semibold">{tr('Cardio')}</h2>

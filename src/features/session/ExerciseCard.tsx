@@ -23,6 +23,7 @@ import { fmtSet } from './format';
 import { SetTable } from './SetTable';
 import { ExplainModal } from '../../components/ExplainModal';
 import { movementViewsFor } from '../../domain/exerciseLibrary';
+import { exerciseRoles } from '../../domain/muscleMap';
 
 const SHOW_EXERCISE_DEMOS = true;
 
@@ -420,7 +421,7 @@ export function ExerciseCard({
           </div>
         )}
       </Modal>
-      {explain && movement && <ExplainModal views={views} title={exercise.name} onClose={() => setExplain(false)} />}
+      {explain && movement && <ExplainModal views={views} title={exercise.name} roles={exerciseRoles(exercise)} onClose={() => setExplain(false)} />}
     </section>
   );
 }

@@ -5,12 +5,14 @@ import { AlertTriangle } from 'lucide-react';
 import { Modal, Segmented } from './ui';
 import { ExerciseDemo } from './ExerciseDemo';
 import { type AnyMovement } from '../domain/movement';
+import { type Roles } from '../domain/muscleMap';
+import { MuscleLegend, MuscleMap, MUSCLE_MAP_CREDIT } from './MuscleMap';
 
 // three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
 const Exercise3D = lazy(() => import('./Exercise3D'));
 
 /** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
-export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; title: string; onClose: () => void }) {
+export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovement[]; title: string; roles?: Roles; onClose: () => void }) {
   // 3D ist der Standard; die 2D-Ansichten folgen als weitere Reiter
   const [idx, setIdx] = useState(views.length);
   const is3d = idx === views.length;
@@ -46,6 +48,17 @@ export function ExplainModal({ views, title, onClose }: { views: AnyMovement[]; 
         <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
       )}
       <p className="mt-1 text-center text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Braun: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
+      {roles && roles.primary.length > 0 && (
+        <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
+          <MuscleMap roles={roles} className="w-36 shrink-0" />
+          <div className="min-w-0 space-y-2">
+            <h3 className="text-sm font-semibold">{tr('Muskeln')}</h3>
+            <MuscleLegend roles={roles} />
+            <p className="text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Blau: hilft mit')}</p>
+            <p className="text-[10px] text-slate-600">{MUSCLE_MAP_CREDIT}</p>
+          </div>
+        </section>
+      )}
       <p className="mt-3 text-sm text-slate-300">{tr(movement.setup)}</p>
       <ol className="mt-3 space-y-2 text-sm">
         {movement.steps.map((s, i) => (
