@@ -17,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, getMeta, patch, remove, save, setMeta } from '../../local/db';
 import { SwipeToDelete } from '../../components/SwipeToDelete';
+import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
@@ -260,13 +261,18 @@ export function ActiveSessionPage() {
     if (!session.finishedAt) await patch('sessions', session.id, { finishedAt: Date.now() });
     nav(`/session/${session.id}/summary`, { replace: true });
   };
+  /** läuft → verwerfen; abgeschlossen (aus dem Verlauf bearbeitet) → löschen. Ohne Eintrag ohne Rückfrage. */
   const discard = async () => {
-    setFinishing(false);
-    if (sets.length && !(await askConfirm(tr('Alle Sätze dieses Trainings werden gelöscht.'), { ok: tr('Verwerfen') }))) return;
-    for (const s of sets) await remove('sets', s.id);
-    for (const c of data.cardio) await remove('cardio', c.id);
-    await remove('sessions', session.id);
-    nav('/', { replace: true });
+    const empty = !sets.length && !data.cardio.length;
+    if (
+      !empty &&
+      !(await askConfirm(session.finishedAt ? tr('Das Training und alle Sätze werden gelöscht.') : tr('Alle Sätze dieses Trainings werden gelöscht.'), {
+        ok: session.finishedAt ? tr('Löschen') : tr('Verwerfen'),
+      }))
+    )
+      return;
+    await deleteSession(session.id);
+    nav(session.finishedAt ? '/progress?tab=history' : '/', { replace: true });
   };
 
   const hidden = hiddenUnits(
@@ -412,7 +418,7 @@ export function ActiveSessionPage() {
       {/* Kopf + „Fertig“ in der mitlaufenden Leiste – beim Scrollen immer erreichbar */}
       <ProgressBar
         title={day?.name ?? tr('Freies Training')}
-        onBack={() => nav('/')}
+        onBack={() => (session.finishedAt && canGoBack() ? nav(-1) : nav('/'))}
         gymName={gym?.name ?? ''}
         done={doneSets}
         planned={plannedSets}
@@ -519,13 +525,15 @@ export function ActiveSessionPage() {
           </div>
         )}
 
-        {!session.finishedAt && (
-          <div data-flip="add" className="pt-4">
-            <Button variant="secondary" className="w-full" onClick={() => setAddingExercise(true)}>
-              {tr('+ Übung')}
-            </Button>
-          </div>
-        )}
+        <div data-flip="add" className="pt-4">
+          <Button variant="secondary" className="w-full" onClick={() => setAddingExercise(true)}>
+            {tr('+ Übung')}
+          </Button>
+          {/* immer erreichbar am Listenende – nicht nur über „Fertig“ */}
+          <button type="button" className="mt-6 w-full py-3 text-sm font-semibold text-red-400 active:opacity-60" onClick={discard}>
+            {session.finishedAt ? tr('Training löschen') : tr('Training verwerfen')}
+          </button>
+        </div>
       </div>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <Modal open={finishing} onClose={() => setFinishing(false)} title={!sets.length && !data.cardio.length ? tr('Noch nichts gespeichert') : tr('Training beenden?')}>
@@ -541,11 +549,6 @@ export function ActiveSessionPage() {
           <Button variant="secondary" className="w-full" onClick={() => setFinishing(false)}>
             {tr('Weiter trainieren')}
           </Button>
-          {sets.length > 0 && (
-            <button type="button" className="w-full py-3 text-sm font-semibold text-red-400" onClick={discard}>
-              {tr('Training verwerfen')}
-            </button>
-          )}
         </div>
       </Modal>
 

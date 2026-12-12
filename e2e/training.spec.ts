@@ -67,12 +67,11 @@ test('Übungsmenü: nur Andere Übung, Technik, Verlauf', async ({ page }) => {
   for (const gone of ['Gerät wechseln', 'Gerät benennen', 'Nach oben', 'Nach unten', 'Nur heute']) await expect(sheet.getByRole('button', { name: gone })).toHaveCount(0);
 });
 
-test('Fertig mit offenen Sätzen: Dialog mit Weiter trainieren und Training verwerfen', async ({ page }) => {
+test('Fertig mit offenen Sätzen: Dialog mit Weiter trainieren; Verwerfen jederzeit am Listenende', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
   // unter der Liste nur „+ Übung“ – Cardio steckt in der Auswahl
   await expect(page.getByRole('button', { name: '+ Cardio' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Training verwerfen' })).toHaveCount(0);
   await page.getByRole('button', { name: '+ Übung' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: /Cardio/ })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -86,10 +85,56 @@ test('Fertig mit offenen Sätzen: Dialog mit Weiter trainieren und Training verw
   await dialog.getByRole('button', { name: 'Weiter trainieren' }).click();
   await expect(page.getByLabel('1 von 18 Sätzen')).toBeVisible();
 
+  // Verwerfen steht nicht mehr im Fertig-Dialog, sondern immer unter der Liste
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Training verwerfen' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Training verwerfen' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Weiter trainieren' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Training verwerfen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
   await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Fortschritt' }).click();
+  await page.getByRole('button', { name: 'Verlauf' }).click();
+  await expect(page.getByText('Keine Trainings in diesem Monat.')).toBeVisible();
+});
+
+test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({ page }) => {
+  await setupNewUser(page);
+  const train = async () => {
+    await startTraining(page);
+    await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+    await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+    await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+  };
+  await train();
+  await train();
+  await page.getByRole('link', { name: 'Fortschritt' }).click();
+  await page.getByRole('button', { name: 'Verlauf' }).click();
+  const rows = page.locator('main a[href*="/summary"]');
+  await expect(rows).toHaveCount(2);
+
+  // antippen → Zusammenfassung → Bearbeiten: Satz nachtragen, zurück
+  await rows.first().click();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await expect(page.getByRole('button', { name: 'Training löschen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await expect(page.getByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+
+  // in der Zusammenfassung löschen → zurück im Verlauf
+  await page.getByRole('button', { name: 'Training löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+  await expect(page.getByRole('button', { name: 'Verlauf' })).toBeVisible();
+  await expect(rows).toHaveCount(1);
+
+  // nach links wischen → Rückfrage → weg
+  await swipeLeft(page, rows.first());
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText('Keine Trainings in diesem Monat.')).toBeVisible();
 });
 
 test('Aufklappen: anfangs nur die oberste Übung, weitere öffnen schließt die offene nicht', async ({ page }) => {

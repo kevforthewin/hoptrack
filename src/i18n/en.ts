@@ -221,6 +221,7 @@ export const en: Record<string, string> = {
   'Darum gut': 'Why it works',
   'Das Passwort braucht mindestens 6 Zeichen.': 'The password needs at least 6 characters.',
   'Das Training erfolgt auf eigene Verantwortung.': 'You train at your own risk.',
+  'Das Training und alle Sätze werden gelöscht.': 'This workout and all its sets will be deleted.',
   'Das ist kein Plan-Link.': 'That’s not a plan link.',
   'Das neue Passwort muss sich vom alten unterscheiden.': 'The new password must be different from the old one.',
   Daten: 'Data',
@@ -1074,9 +1075,9 @@ export const en: Record<string, string> = {
   'Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':
     'Training somewhere else? The chest press there is a different one – HopTrack remembers your weights per gym and per machine.',
   Training: 'Workout',
-  'Training ansehen': 'View workout',
   'Training beenden': 'Finish workout',
   'Training beenden?': 'Finish workout?',
+  'Training löschen': 'Delete workout',
   'Training nicht gefunden.': 'Workout not found.',
   'Training starten': 'Start workout',
   'Training verwerfen': 'Discard workout',

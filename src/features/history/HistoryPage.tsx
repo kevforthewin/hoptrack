@@ -11,6 +11,9 @@ import type { CardioEntry } from '../../model/types';
 import { all } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
+import { SwipeToDelete } from '../../components/SwipeToDelete';
+import { askConfirm } from '../../components/confirm';
+import { deleteSession } from '../../local/sessions';
 
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -65,6 +68,9 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   items.sort((a, b) => new Date(dayOf(b)).getTime() - new Date(dayOf(a)).getTime() || b.ts - a.ts);
   const byDay = new Map<string, Item[]>();
   for (const it of items) byDay.set(dayOf(it), [...(byDay.get(dayOf(it)) ?? []), it]);
+  const del = async (id: string) => {
+    if (await askConfirm(tr('Das Training und alle Sätze werden gelöscht.'), { ok: tr('Löschen') })) await deleteSession(id);
+  };
   const cardioMin = Math.round(cardioMonth.reduce((a, c) => a + c.durationMin, 0));
 
   return (
@@ -128,25 +134,35 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
               c ? (
                 <CardioRow key={c.id} entry={c} onClick={() => setEditCardio(c)} />
               ) : s ? (
-                <Link key={s.id} to={`/session/${s.id}${s.finished ? '/summary' : ''}`} className="block rounded-card bg-slate-900 p-4 active:bg-slate-800">
-                  <p className="text-lg font-bold">{s.dayName}</p>
-                  <p className="text-sm text-slate-500">
-                    {[s.gymName, s.durationMin ? fmtMinutes(s.durationMin) : '', tn(s.sets, '{0} Satz', '{0} Sätze')].filter(Boolean).join(' · ')}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
-                    {s.prs > 0 && (
-                      <span className="chip gap-1 bg-best/15 text-best">
-                        <Trophy size={12} /> {tn(s.prs, '{0} Rekord', '{0} Rekorde')}
-                      </span>
-                    )}
-                    {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
-                    {cardioBySession.get(s.id)?.map((x) => (
-                      <span key={x.id} className="chip gap-1 bg-best/15 text-best">
-                        <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} {tr('min')}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
+                // nach links wischen → Training löschen (mit Rückfrage); antippen → Zusammenfassung mit „Bearbeiten“ und „Training löschen“
+                <SwipeToDelete key={s.id} rounded="rounded-card" label={tr('Löschen')} onDelete={() => del(s.id)}>
+                  <Link
+                    to={`/session/${s.id}${s.finished ? '/summary' : ''}`}
+                    state={{ from: 'history' }}
+                    // nicht als Link ziehen / Vorschau zeigen – sonst bricht das Wischen ab
+                    draggable={false}
+                    style={{ WebkitTouchCallout: 'none' }}
+                    className="block rounded-card bg-slate-900 p-4 transition-colors active:bg-slate-800"
+                  >
+                    <p className="text-lg font-bold">{s.dayName}</p>
+                    <p className="text-sm text-slate-500">
+                      {[s.gymName, s.durationMin ? fmtMinutes(s.durationMin) : '', tn(s.sets, '{0} Satz', '{0} Sätze')].filter(Boolean).join(' · ')}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
+                      {s.prs > 0 && (
+                        <span className="chip gap-1 bg-best/15 text-best">
+                          <Trophy size={12} /> {tn(s.prs, '{0} Rekord', '{0} Rekorde')}
+                        </span>
+                      )}
+                      {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
+                      {cardioBySession.get(s.id)?.map((x) => (
+                        <span key={x.id} className="chip gap-1 bg-best/15 text-best">
+                          <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} {tr('min')}
+                        </span>
+                      ))}
+                    </div>
+                  </Link>
+                </SwipeToDelete>
               ) : null,
             )}
           </div>

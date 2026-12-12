@@ -2,7 +2,7 @@ import { tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
 import { alive, all, db, save } from '../../local/db';
 import { activePlan, setActivePlan } from '../../local/plans';
@@ -14,12 +14,15 @@ import { fmtDate, fmtMinutes } from '../../domain/units';
 import { isCardioExercise, type SetEntry } from '../../model/types';
 import { CardioRow } from '../cardio/CardioSheet';
 import { importedTitle } from '../progress/progressData';
+import { askConfirm } from '../../components/confirm';
+import { canGoBack, deleteSession } from '../../local/sessions';
 
 const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weightKg, reps, durationSec, distanceM });
 
 export function SummaryPage() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  const fromHistory = (useLocation().state as { from?: string } | null)?.from === 'history';
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id);
     if (!alive(session)) return null;
@@ -99,14 +102,19 @@ export function SummaryPage() {
       </>
     );
   const s = data.summary;
+  // aus dem Verlauf geöffnet → zurück in den Verlauf; direkt nach dem Training → Startseite
+  const back = () => (fromHistory && canGoBack() ? nav(-1) : nav('/', { replace: true }));
+  const del = async () => {
+    if (!(await askConfirm(tr('Das Training und alle Sätze werden gelöscht.'), { ok: tr('Löschen') }))) return;
+    await deleteSession(data.session.id);
+    back();
+  };
   const { startedAt, finishedAt } = data.session;
   const duration = finishedAt && finishedAt > startedAt && finishedAt - startedAt < 5 * 3600000 ? Math.max(1, Math.round((finishedAt - startedAt) / 60000)) : 0;
   return (
     <>
-      <PageHeader title={s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={() => nav('/')} />
-      <p className="-mt-2 mb-4 text-sm text-slate-500">
-        {data.dayName} · {data.gymName} · {fmtDate(data.session.startedAt)}
-      </p>
+      <PageHeader title={fromHistory ? data.dayName : s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={back} />
+      <p className="-mt-2 mb-4 text-sm text-slate-500">{[!fromHistory && data.dayName, data.gymName, fmtDate(data.session.startedAt)].filter(Boolean).join(' · ')}</p>
       <div className="space-y-4">
         <dl className="grid grid-cols-3 gap-2 text-center">
           <Tile label={tr('Dauer')} value={duration ? fmtMinutes(duration) : '–'} />
@@ -134,12 +142,17 @@ export function SummaryPage() {
         )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
-            {tr('Training ansehen')}
+            {tr('Bearbeiten')}
           </Button>
-          <Button className="flex-1" onClick={() => nav('/', { replace: true })}>
-            {tr('Fertig')}
-          </Button>
+          {!fromHistory && (
+            <Button className="flex-1" onClick={back}>
+              {tr('Fertig')}
+            </Button>
+          )}
         </div>
+        <button type="button" className="w-full py-3 text-sm font-semibold text-red-400 active:opacity-60" onClick={del}>
+          {tr('Training löschen')}
+        </button>
       </div>
     </>
   );
