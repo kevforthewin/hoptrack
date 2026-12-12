@@ -1,14 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { answerSetup, setupNewUser, startTraining } from './helpers';
 
-test('Startseite: heute groß, anderer Tag nur auf Wunsch', async ({ page }) => {
+test('Startseite: Einheit groß mit „heute dran“, andere Einheit per Auswahl', async ({ page }) => {
   await setupNewUser(page);
   await expect(page.getByRole('heading', { name: 'Ganzkörper A' })).toBeVisible();
-  // Tagesauswahl erst nach „Anderen Tag wählen“
-  await expect(page.getByRole('button', { name: 'Ganzkörper B', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Anderen Tag wählen' }).click();
-  await page.getByRole('button', { name: 'Ganzkörper B', exact: true }).click();
+  await expect(page.getByText('heute dran', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anderen Tag wählen' })).toHaveCount(0);
+  // andere Einheit über die Auswahl am Namen – „heute dran“ steht dort beim fälligen Tag
+  const pick = page.getByLabel('Einheit wählen');
+  await expect(pick.locator('option', { hasText: 'Ganzkörper A – heute dran' })).toHaveCount(1);
+  await pick.selectOption({ label: 'Ganzkörper B' });
   await expect(page.getByRole('heading', { name: 'Ganzkörper B' })).toBeVisible();
+  await expect(page.getByText('heute dran', { exact: true })).toHaveCount(0);
+  await pick.selectOption({ label: 'Freies Training' });
+  await expect(page.getByRole('heading', { name: 'Freies Training' })).toBeVisible();
   await expect(page.getByText(/neu in diesem Gym/)).toHaveCount(0);
 });
 

@@ -3,7 +3,6 @@ import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
 import { useEffect, useState } from 'react';
 import { ChevronDown, Footprints, HeartPulse, MapPin } from 'lucide-react';
-import { Chip } from '../../components/MuscleAccordion';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
@@ -49,9 +48,7 @@ export function HomePage() {
   const [tourDone, setTourDone] = useState(false);
   const [gymId, setGymId] = useState('');
   const [dayId, setDayId] = useState('');
-  const [planSel, setPlanSel] = useState('');
   const [nextDayId, setNextDayId] = useState<string | undefined>();
-  const [choosing, setChoosing] = useState(false);
   useEffect(() => {
     (async () => {
       const v = await getMeta<{ gymId: string; dayId: string }>('lastStart');
@@ -61,16 +58,11 @@ export function HomePage() {
     })();
   }, []);
 
-  // Mehrere Pläne: nur die Tage eines Plans zeigen, umschalten über eine kleine Auswahl
+  // Auswahl der Einheit: alle Tage, bei mehreren Plänen nach Plan gruppiert
   const plans = [...new Map((days ?? []).map((d) => [d.planId, d.planName])).entries()];
-  const planOf = (id?: string) => days?.find((d) => d.id === id)?.planId;
-  const curPlan = planSel || planOf(dayId) || planOf(nextDayId) || plans[0]?.[0] || '';
-  const planDays = days?.filter((d) => d.planId === curPlan);
-  const pickPlan = (id: string) => {
-    setPlanSel(id);
-    const ds = days?.filter((d) => d.planId === id) ?? [];
-    setDayId((ds.find((d) => d.id === nextDayId) ?? ds[0])?.id ?? '');
-  };
+  // „heute dran“: nächster Tag nach dem letzten Training – ohne Verlauf der erste Tag des Plans
+  const dueId = nextDayId ?? days?.find((d) => d.planId === (days.find((x) => x.id === dayId)?.planId ?? plans[0]?.[0]))?.id;
+  const dayName = (id: string) => days?.find((d) => d.id === id)?.name ?? '';
 
   const active = sessions?.find((s) => !s.finishedAt && Date.now() - s.startedAt < 6 * 3600_000);
   // vorausgewählt: Gym des letzten Trainings (bis du selbst eins wählst)
@@ -181,67 +173,42 @@ export function HomePage() {
                 <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
               </div>
             )}
-            {/* groß: was heute dran ist – ein Knopf zum Starten, anderer Tag nur auf Wunsch */}
+            {/* groß: was heute dran ist – antippen öffnet die Auswahl (andere Einheit oder frei) */}
             <div>
-              <span className="label">{tr('Heute')}</span>
-              <h2 className="text-[28px] font-bold leading-tight tracking-tight">{days?.find((d) => d.id === dayId)?.name ?? tr('Freies Training')}</h2>
+              <span className="label">{tr('Deine Einheit')}</span>
+              <label className="relative flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <h2 className="truncate text-[28px] font-bold leading-tight tracking-tight">{dayId ? dayName(dayId) || tr('Freies Training') : tr('Freies Training')}</h2>
+                  {!!days?.length && <ChevronDown size={22} className="mt-1 shrink-0 text-slate-400" />}
+                </span>
+                {dayId && dayId === dueId && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>}
+                {!!days?.length && (
+                  <select aria-label={tr('Einheit wählen')} className="absolute inset-0 cursor-pointer opacity-0" value={dayId} onChange={(e) => setDayId(e.target.value)}>
+                    {plans.map(([pid, pname]) => {
+                      const opts = days
+                        .filter((d) => d.planId === pid)
+                        .map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.id === dueId ? tr('{0} – heute dran', [d.name]) : d.name}
+                          </option>
+                        ));
+                      return plans.length > 1 ? (
+                        <optgroup key={pid} label={pname}>
+                          {opts}
+                        </optgroup>
+                      ) : (
+                        opts
+                      );
+                    })}
+                    <option value="">{tr('Freies Training')}</option>
+                  </select>
+                )}
+              </label>
             </div>
             {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {tr('Training starten')}
             </Button>
-            {!!days?.length && (
-              <div className="-mt-1">
-                <button
-                  type="button"
-                  aria-expanded={choosing}
-                  className="mx-auto flex items-center gap-1 py-1 text-sm font-semibold text-slate-400"
-                  onClick={() => setChoosing(!choosing)}
-                >
-                  {tr('Anderen Tag wählen')} <ChevronDown size={15} className={`transition-transform duration-200 ${choosing ? 'rotate-180' : ''}`} />
-                </button>
-                {choosing && (
-                  <div className="mt-2 animate-fade-in">
-                    {plans.length > 1 && (
-                      <label className="relative mb-2 flex min-w-0 items-center gap-1 text-xs font-semibold text-slate-400">
-                        <span className="truncate">{plans.find((x) => x[0] === curPlan)?.[1]}</span>
-                        <ChevronDown size={14} className="shrink-0" />
-                        <select aria-label={tr('Plan wählen')} className="absolute inset-0 opacity-0" value={curPlan} onChange={(e) => pickPlan(e.target.value)}>
-                          {plans.map(([id, name]) => (
-                            <option key={id} value={id}>
-                              {name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {planDays?.map((d) => (
-                        <Chip
-                          key={d.id}
-                          on={d.id === dayId}
-                          onClick={() => {
-                            setDayId(d.id);
-                            setChoosing(false);
-                          }}
-                        >
-                          {d.name}
-                        </Chip>
-                      ))}
-                      <Chip
-                        on={!dayId}
-                        onClick={() => {
-                          setDayId('');
-                          setChoosing(false);
-                        }}
-                      >
-                        {tr('Frei')}
-                      </Chip>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
             {days && !days.length && (
               <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
                 <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>
