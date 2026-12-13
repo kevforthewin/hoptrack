@@ -11,8 +11,8 @@ describe('Technik-Abdeckung', () => {
     expect(missing).toEqual([]);
   });
 
-  it('jede 3D-Bewegung hat ein Video (WebM + MP4) und ein Vorschaubild', () => {
-    const missing = TECHNIK_KEYS.flatMap((k) => ['webm', 'mp4', 'webp'].map((ext) => `public/technik/${k}.${ext}`)).filter((f) => !existsSync(f) || statSync(f).size < 1000);
+  it('jede 3D-Bewegung hat ein Vorschaubild', () => {
+    const missing = TECHNIK_KEYS.flatMap((k) => [`public/technik/${k}.webp`]).filter((f) => !existsSync(f) || statSync(f).size < 1000);
     expect(missing).toEqual([]);
   });
 

@@ -1194,7 +1194,6 @@ export const en: Record<string, string> = {
   'Vertikal drücken': 'Vertical press',
   'Vertikal ziehen': 'Vertical pull',
   Verwerfen: 'Discard',
-  Video: 'Video',
   'Viel Abwechslung – jeder Muskelbereich bekommt seinen eigenen Tag.': 'Lots of variety – every muscle area gets its own day.',
   'Viel Abwechslung – jeder Muskelbereich hat seinen eigenen Tag': 'Lots of variety – every muscle area gets its own day',
   'Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.': 'High volume – if recovery suffers, cut sets here first.',

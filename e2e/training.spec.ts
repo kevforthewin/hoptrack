@@ -313,15 +313,6 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   await expect(card).toBeVisible();
   await sheet.getByRole('button', { name: 'Technik: Hammercurl' }).click();
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
-  // Standard: Video der Anatomie-Figur, läuft stumm in Schleife
-  const video = page.getByTestId('technik-video');
-  await expect(video).toBeVisible();
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState >= 2 && v.muted && v.loop)).toBe(true);
-  // Umschalten auf die drehbare 3D-Figur
-  await page.getByRole('button', { name: '3D', exact: true }).click();
-  await expect(video).toHaveCount(0);
-  await page.getByRole('button', { name: 'Video', exact: true }).click();
-  await expect(page.getByTestId('technik-video')).toBeVisible();
   // Muskelkarte: Bizeps ist Ziel
   const map = page.getByTestId('muscle-map');
   await expect(map).toHaveAttribute('data-primary', 'Bizeps');
