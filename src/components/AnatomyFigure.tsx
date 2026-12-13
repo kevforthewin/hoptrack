@@ -9,7 +9,7 @@ export type P = [number, number];
 
 export const SKIN = { near: '#c7c7cc', nearShade: '#a1a1a8', far: '#5e5e64', line: '#2c2c2e' };
 const MUSCLE = { far: '#55555b' };
-export const ACCENT = { primary: '#ff6a2c', primaryLight: '#ffa06e', secondary: '#8a5b47' };
+export const ACCENT = { primary: '#ff6a2c', primaryLight: '#ffa06e', secondary: '#4a68f5' };
 
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
 const len = (v: P) => Math.hypot(v[0], v[1]) || 1;

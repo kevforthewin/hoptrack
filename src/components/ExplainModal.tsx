@@ -47,7 +47,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (
         <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
       )}
-      <p className="mt-1 text-center text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Braun: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
+      <p className="mt-1 text-center text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Blau: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
           <MuscleMap roles={roles} className="w-36 shrink-0" />

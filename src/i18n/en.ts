@@ -895,7 +895,7 @@ export const en: Record<string, string> = {
   'Ohne gespeicherten Satz wird das Training nicht gezählt.': "Without a saved set, the workout won't count.",
   Optionen: 'Options',
   'Orange: Zielmuskel · Blau: hilft mit': 'Orange: target muscle · Blue: assists',
-  'Orange: Zielmuskel · Braun: hilft mit{0}': 'Orange: target muscle · Brown: assisting{0}',
+  'Orange: Zielmuskel · Blau: hilft mit{0}': 'Orange: target muscle · Blue: assisting{0}',
   'Orientierung (anderes Gerät, {0}): {1}': 'Reference (different machine, {0}): {1}',
   'Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.': 'Guidance only, not coaching advice – stop if anything hurts.',
   Passend: 'Matching',

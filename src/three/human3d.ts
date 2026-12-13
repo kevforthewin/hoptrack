@@ -57,7 +57,7 @@ const FOOT_TOP = 0.1;
 export const COLORS = {
   skin: new THREE.Color(0xb4b4bb),
   primary: new THREE.Color(0xff5a1c),
-  secondary: new THREE.Color(0xa0583a),
+  secondary: new THREE.Color(0x3a5cff),
 };
 
 interface Meta {
@@ -123,7 +123,7 @@ export interface Look {
 }
 /**
  * Gewählter Look („Zwischending 1“): echte Muskelkörper, inaktive Muskeln in warmem Grau,
- * Zielmuskel orange mit leichtem Leuchten, mithelfende Muskeln braun.
+ * Zielmuskel orange mit leichtem Leuchten, mithelfende Muskeln blau.
  * (Die Vergleichsvarianten von damals – aufgemalte Muskeln, Kontrast, Relief, Atlas, Anatomisch rot – sind im Git-Verlauf.)
  */
 const DEFAULT_LOOK: Look = {
@@ -136,7 +136,7 @@ const DEFAULT_LOOK: Look = {
   idleMuscle: new THREE.Color(0x9d9aa6),
   idleMix: 1,
   primary: new THREE.Color(0xff5a1c),
-  secondary: new THREE.Color(0x9a4628),
+  secondary: new THREE.Color(0x3a5cff),
   glow: 0.12,
   muscles: { idle: new THREE.Color(0xaa9d9a), tendon: new THREE.Color(0xdcd8d0) },
 };
