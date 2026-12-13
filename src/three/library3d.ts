@@ -196,7 +196,8 @@ const CFG: Record<string, Cfg> = {
     handX: 0.4,
     elbowOut: 0.6,
     grip: 'over',
-    arms: { start: { elbow: [0.2, -0.15, -0.06], hand: [0.2, -0.12, 0.145] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest' },
+    // Ellenbogen fest: unten ~60° vom Rumpf abgespreizt, Unterarm senkrecht unter der Stange (sonst klappt er nach unten weg)
+    arms: { start: { elbow: [0.2, -0.12, -0.205], hand: [0.2, -0.12, 0.145] }, end: { elbow: [0.118, -0.01, 0.255], hand: [0.2, 0, 0.595] }, space: 'chest', fixed: true },
     az: 55,
     foot: 'world',
   },

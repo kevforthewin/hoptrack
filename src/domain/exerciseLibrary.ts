@@ -169,7 +169,7 @@ const SIDE: Movement[] = [
     id: 'pulldown',
     title: 'Latzug',
     start: sit(194, [10, -54], 'down'),
-    end: sit(198, [12, 4], 'down'),
+    end: sit(198, [12, 2], 'down'),
     highlight: ['lats'],
     secondary: ['biceps', 'rearDelt', 'forearm'],
     gear: [{ k: 'seat' }, { k: 'kneePad' }, { k: 'cable', from: [76, 6], bar: true, tower: false }],

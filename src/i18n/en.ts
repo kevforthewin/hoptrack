@@ -81,6 +81,8 @@ export const en: Record<string, string> = {
   'Arme nach oben-vorne strecken': 'Extend your arms up and forward',
   'Arme seitlich anheben, bis sie etwa waagerecht sind': 'Raise your arms to the sides until they are about horizontal',
   'Arnold Press': 'Arnold press',
+  'Atmung: beim Drücken oder Ziehen ausatmen, beim Zurückführen einatmen. Tempo: kontrolliert, das Absenken etwa 2–3 Sekunden.':
+    'Breathing: exhale as you push or pull, inhale on the way back. Tempo: controlled, lowering takes about 2–3 seconds.',
   'Auch für mehr als ein Studio': 'Works across gyms too',
   'Auf den Barren stützen, Arme gestreckt, Oberkörper leicht nach vorne.': 'Support yourself on the bars, arms straight, upper body leaning slightly forward.',
   'Auf der Bank liegen, Augen unter der Stange, Füße fest am Boden, Schulterblätter zusammen.':
@@ -1192,6 +1194,7 @@ export const en: Record<string, string> = {
   'Vertikal drücken': 'Vertical press',
   'Vertikal ziehen': 'Vertical pull',
   Verwerfen: 'Discard',
+  Video: 'Video',
   'Viel Abwechslung – jeder Muskelbereich bekommt seinen eigenen Tag.': 'Lots of variety – every muscle area gets its own day.',
   'Viel Abwechslung – jeder Muskelbereich hat seinen eigenen Tag': 'Lots of variety – every muscle area gets its own day',
   'Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.': 'High volume – if recovery suffers, cut sets here first.',

@@ -27,6 +27,7 @@ export function technikKey(ids: string[]): string | undefined {
 export const TECHNIK_KEYS = [...new Set(ALL_MOVEMENTS.map((m) => SAME_AS[m.id] ?? m.id))];
 
 export const thumbUrl = (key: string) => `${import.meta.env.BASE_URL}technik/${key}.webp`;
+export const videoUrl = (key: string, ext: 'webm' | 'mp4') => `${import.meta.env.BASE_URL}technik/${key}.${ext}`;
 
 export function technikFor(ex: { id: string; name: string }) {
   const views = movementViewsFor(ex);

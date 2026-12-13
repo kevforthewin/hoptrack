@@ -320,7 +320,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           for (const [i, S] of (['R', 'L'] as const).entries()) {
             const sh = W(b, `shoulder${S}`);
             // Polster liegt auf der Schulter, von hinten nach vorne
-            const top = sh.clone().setX(sh.x * 0.7).addScaledVector(s.up, 0.115);
+            const top = sh.clone().setX(sh.x * 0.7).addScaledVector(s.up, 0.14);
             const rear = top.clone().addScaledVector(s.back, 0.1);
             const front = top.clone().addScaledVector(s.back, -0.1);
             alignY(shPads[i], rear, front);

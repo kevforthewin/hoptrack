@@ -101,7 +101,10 @@ function setWorldQuat(bone: THREE.Object3D, world: THREE.Quaternion) {
 /** gerader Rahmen eines Segments: zeigt entlang `dir`, Beugeachse `axis` */
 function straightFrame(dir: THREE.Vector3, axis: THREE.Vector3, out: THREE.Quaternion) {
   const y = dir.clone().negate().normalize();
-  const x = axis.clone().sub(y.clone().multiplyScalar(axis.dot(y))).normalize();
+  const x = axis
+    .clone()
+    .sub(y.clone().multiplyScalar(axis.dot(y)))
+    .normalize();
   const z = new THREE.Vector3().crossVectors(x, y);
   mBasis.makeBasis(x, y, z);
   return out.setFromRotationMatrix(mBasis);
@@ -130,7 +133,10 @@ function solveChain(b: Body3D, c: Chain, target: THREE.Vector3, pole: THREE.Vect
   p.normalize();
   const cosA = (la * la + dist * dist - lb * lb) / (2 * la * dist);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-  const mid = s.clone().add(d.clone().multiplyScalar(la * cosA)).add(p.clone().multiplyScalar(la * sinA));
+  const mid = s
+    .clone()
+    .add(d.clone().multiplyScalar(la * cosA))
+    .add(p.clone().multiplyScalar(la * sinA));
   const end = s.clone().add(d.clone().multiplyScalar(dist));
   const u = mid.clone().sub(s).normalize();
   const f = end.clone().sub(mid).normalize();
@@ -175,45 +181,22 @@ function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3) {
   kp.normalize();
   gp.normalize();
   const ang = Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp));
-  for (const [bone, share] of [[elbow, 0.65], [wrist, 0.35]] as const) {
+  for (const [bone, share] of [
+    [elbow, 0.65],
+    [wrist, 0.35],
+  ] as const) {
     bone.getWorldQuaternion(qA);
     setWorldQuat(bone, qB.setFromAxisAngle(a, ang * share).multiply(qA));
   }
 }
 
-/** Pose anwenden */
-export function applyP3(b: Body3D, p: P3) {
+/** Arme per IK auf die Ziele der Pose stellen (Schlüsselbeine müssen schon stehen) */
+function solveArms(b: Body3D, p: P3) {
   const J = b.joints;
-  b.root.position.set(0, 0, 0);
-  J.pelvis.position.set(...p.pelvis);
-  J.pelvis.quaternion.setFromAxisAngle(X, R(p.pitch));
-  // Beugung um die Querachse, Drehung um die eigene Längsachse (je zur Hälfte auf Lenden- und Brustwirbelsäule)
-  const tw = new THREE.Quaternion().setFromAxisAngle(Y, R((p.twist ?? 0) * 0.5));
-  J.spine.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
-  J.chest.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
-  // Kopf: beim Stehen/Beugen Blick halten, im Liegen in Verlängerung des Rumpfs
-  const total = p.pitch + p.spine;
-  const comp = Math.abs(total) <= 70 ? -0.35 * total : -0.35 * Math.sign(total) * 70 * Math.max(0, (90 - Math.abs(total)) / 20);
-  J.neck.quaternion.setFromAxisAngle(X, R(comp * 0.6));
-  J.head.quaternion.setFromAxisAngle(X, R(comp * 0.4));
-  for (const side of ['R', 'L'] as const) {
-    const s = side === 'R' ? -1 : 1;
-    const arm = p[side].arm;
-    // Schulterblatt: hebt sich ab ~30° Armhebung mit (Richtung Hand als Schätzung)
-    const rel = !arm.space || arm.space === 'shoulder' ? v(arm.hand) : new THREE.Vector3(0, -1, 0);
-    const elev = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(0).normalize().y, -1, 1)));
-    // Schulterblatt dreht beim Armheben mit (Verhältnis Oberarm : Schulterblatt etwa 2 : 1 ab ~30°)
-    const clav = ((globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV ? 0 : Math.min(45, 0.35 * Math.max(0, elev - 30))) + p.shrug;
-    J[`clavicle${side}`].quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), R(s * clav));
-    J[`wrist${side}`].quaternion.identity();
-    J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));
-  }
-  b.root.updateMatrixWorld(true);
   for (const side of ['R', 'L'] as const) {
     const arm = p[side].arm;
     const sh = J[`shoulder${side}`].getWorldPosition(new THREE.Vector3());
-    const target =
-      !arm.space || arm.space === 'shoulder' ? new THREE.Vector3(arm.hand[0], sh.y + arm.hand[1], sh.z + arm.hand[2]) : J[arm.space].localToWorld(v(arm.hand));
+    const target = !arm.space || arm.space === 'shoulder' ? new THREE.Vector3(arm.hand[0], sh.y + arm.hand[1], sh.z + arm.hand[2]) : J[arm.space].localToWorld(v(arm.hand));
     const pole = v(arm.pole);
     if (arm.poleInSpace && arm.space && arm.space !== 'shoulder') pole.applyQuaternion(J[arm.space].getWorldQuaternion(new THREE.Quaternion()));
     const chain: Chain = { root: `shoulder${side}`, mid: `elbow${side}`, end: `wrist${side}`, bend: 1 };
@@ -242,6 +225,55 @@ export function applyP3(b: Body3D, p: P3) {
       h.quaternion.identity().slerp(J[`shoulder${side}`].quaternion, 0.5);
       h.updateMatrixWorld(true);
     }
+  }
+}
+
+/** Pose anwenden */
+export function applyP3(b: Body3D, p: P3) {
+  const J = b.joints;
+  b.root.position.set(0, 0, 0);
+  J.pelvis.position.set(...p.pelvis);
+  J.pelvis.quaternion.setFromAxisAngle(X, R(p.pitch));
+  // Beugung um die Querachse, Drehung um die eigene Längsachse (je zur Hälfte auf Lenden- und Brustwirbelsäule)
+  const tw = new THREE.Quaternion().setFromAxisAngle(Y, R((p.twist ?? 0) * 0.5));
+  J.spine.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
+  J.chest.quaternion.setFromAxisAngle(X, R(p.spine * 0.5)).multiply(tw);
+  // Kopf: beim Stehen/Beugen Blick halten, im Liegen in Verlängerung des Rumpfs
+  const total = p.pitch + p.spine;
+  const comp = Math.abs(total) <= 70 ? -0.35 * total : -0.35 * Math.sign(total) * 70 * Math.max(0, (90 - Math.abs(total)) / 20);
+  J.neck.quaternion.setFromAxisAngle(X, R(comp * 0.6));
+  J.head.quaternion.setFromAxisAngle(X, R(comp * 0.4));
+  // Schulterblatt dreht beim Armheben mit (Verhältnis Oberarm : Schulterblatt etwa 2 : 1 ab ~30°).
+  // Maßgeblich ist die Hebung des Oberarms – nicht die Richtung zur Hand (sonst zieht z. B. der Curl die Schultern hoch).
+  // Erster Durchgang schätzt aus der Hand, zweiter nimmt den tatsächlich gelösten Oberarm (höchstens die Schätzung).
+  const noClav = (globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV;
+  const setClav = (side: Side, elev: number) => {
+    // weicher Einsatz zwischen 20° und 40° (kein Knick bei 30° → Ellenbogen läuft ruhig)
+    const e = Math.max(0, elev - 20);
+    const lift = e < 20 ? (0.35 * e * e) / 40 : 0.35 * (e - 10);
+    const clav = (noClav ? 0 : Math.min(45, lift)) + p.shrug;
+    J[`clavicle${side}`].quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), R((side === 'R' ? -1 : 1) * clav));
+  };
+  const guess = { R: 0, L: 0 };
+  for (const side of ['R', 'L'] as const) {
+    const arm = p[side].arm;
+    // x ist hier absolut (Seitenlage der Hand), nur Höhe/Tiefe relativ zur Schulter
+    const rel = !arm.space || arm.space === 'shoulder' ? v(arm.elbow ?? arm.hand) : new THREE.Vector3(0, -1, 0);
+    guess[side] = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(0).normalize().y, -1, 1)));
+    setClav(side, guess[side]);
+    J[`wrist${side}`].quaternion.identity();
+    J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));
+  }
+  b.root.updateMatrixWorld(true);
+  solveArms(b, p);
+  for (const side of ['R', 'L'] as const) {
+    const up = J[`elbow${side}`].getWorldPosition(new THREE.Vector3()).sub(J[`shoulder${side}`].getWorldPosition(new THREE.Vector3())).normalize();
+    // nie mehr als die Schätzung: gebeugter Arm (Curl) hebt die Schulter nicht
+    setClav(side, Math.min(guess[side], THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-up.y, -1, 1)))));
+  }
+  b.root.updateMatrixWorld(true);
+  solveArms(b, p);
+  for (const side of ['R', 'L'] as const) {
     const leg = p[side].leg;
     solveChain(b, { root: `hip${side}`, mid: `knee${side}`, end: `ankle${side}`, bend: -1 }, v(leg.ankle), v(leg.pole));
     const ankle = J[`ankle${side}`];
