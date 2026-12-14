@@ -7,7 +7,7 @@ import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
 
 /** Zielmuskel (orange wie überall in der App) und mitarbeitende Muskeln (blau) */
-export const MAP_COLORS = { primary: [255, 92, 38], secondary: [86, 116, 255] } as const;
+export const MAP_COLORS = { primary: [226, 38, 27], secondary: [86, 116, 255] } as const;
 
 export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canonMuscle(muscle)) + 1;
 
@@ -52,7 +52,7 @@ export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: 
   for (let i = 0; i < rgba.length; i += 4) {
     const r = role[(labels[i] + 8) >> 4];
     if (!r) continue;
-    const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 152; // Grauton der Figur ≈ 152
+    const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 132; // Grauton der Figur ≈ 132
     const k = lum > 1.3 ? 1.3 : lum;
     rgba[i] = (r === 1 ? pr : sr) * k;
     rgba[i + 1] = (r === 1 ? pg : sg) * k;

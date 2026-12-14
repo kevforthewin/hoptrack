@@ -10,7 +10,7 @@ const Exercise3D = lazy(() => import('../components/Exercise3D'));
 
 export default function Dev3D() {
   const [p] = useSearchParams();
-  setLook(p.get('look') ?? 'mitte1');
+  setLook(p.get('look') ?? 'tafel');
   (globalThis as { HT_NOSKIN?: boolean }).HT_NOSKIN = p.get('noskin') === '1';
   (globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV = p.get('noclav') === '1';
   (globalThis as { HT_ONLY?: string }).HT_ONLY = p.get('only') ?? undefined;

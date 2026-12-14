@@ -56,7 +56,7 @@ const FOOT_TOP = 0.1;
 
 export const COLORS = {
   skin: new THREE.Color(0xb4b4bb),
-  primary: new THREE.Color(0xff5a1c),
+  primary: new THREE.Color(0xe2261b),
   secondary: new THREE.Color(0x3a5cff),
 };
 
@@ -120,11 +120,15 @@ export interface Look {
   glow: number;
   /** echte Muskelkörper (BodyParts3D) statt aufgemalter Regionen */
   muscles?: { idle: THREE.Color; tendon: THREE.Color };
+  /** Haut (Kopf, Hände, Füße), Tiefengewebe in den Fugen, Faszien/Sehnenplatten (Brustbein, Linea alba, Lendenfaszie) */
+  skin?: THREE.Color;
+  deep?: THREE.Color;
+  fascia?: THREE.Color;
 }
 /**
- * Gewählter Look („Zwischending 1“): echte Muskelkörper, inaktive Muskeln in warmem Grau,
- * Zielmuskel orange mit leichtem Leuchten, mithelfende Muskeln blau.
- * (Die Vergleichsvarianten von damals – aufgemalte Muskeln, Kontrast, Relief, Atlas, Anatomisch rot – sind im Git-Verlauf.)
+ * Gewählter Look (nach der Anatomie-Tafel): echte Muskelkörper, inaktive Muskeln in warmem Grau, weiße Sehnen und
+ * Faszien, Zielmuskel rot mit leichtem Leuchten, mithelfende Muskeln blau.
+ * (Frühere Varianten – orange Zielmuskel, Atlas mit roten Muskeln u. a. – sind im Git-Verlauf.)
  */
 const DEFAULT_LOOK: Look = {
   fiberIdle: 0.16,
@@ -135,12 +139,13 @@ const DEFAULT_LOOK: Look = {
   bump: 0.1,
   idleMuscle: new THREE.Color(0x9d9aa6),
   idleMix: 1,
-  primary: new THREE.Color(0xff5a1c),
+  primary: new THREE.Color(0xe2261b),
   secondary: new THREE.Color(0x3a5cff),
   glow: 0.12,
-  muscles: { idle: new THREE.Color(0xaa9d9a), tendon: new THREE.Color(0xdcd8d0) },
+  muscles: { idle: new THREE.Color(0x968885), tendon: new THREE.Color(0xf6f3ee) },
+  fascia: new THREE.Color(0xf2efea),
 };
-export const LOOKS: Record<string, Look> = { mitte1: DEFAULT_LOOK };
+export const LOOKS: Record<string, Look> = { tafel: DEFAULT_LOOK };
 let LOOK: Look = DEFAULT_LOOK;
 export const setLook = (name: string) => (LOOK = LOOKS[name] ?? DEFAULT_LOOK);
 
@@ -164,6 +169,7 @@ attribute float edge;
 attribute vec2 fiber;
 attribute float role;
 attribute float cover;
+varying vec3 vBind;
 varying float vRole;
 varying float vMuscle;
 varying float vEdge;
@@ -172,7 +178,7 @@ varying vec2 vFiber;`,
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vMuscle = muscle; vEdge = edge; vFiber = fiber; vRole = role;
+vMuscle = muscle; vEdge = edge; vFiber = fiber; vRole = role; vBind = position;
 transformed += normal * (muscle * (1.0 - edge) * ${f(look.bulge)} - edge * ${f(look.groove)} - cover * ${f(shrink)});`,
       );
     sh.fragmentShader = sh.fragmentShader
@@ -183,7 +189,9 @@ varying float vMuscle;
 varying float vEdge;
 varying vec2 vFiber;
 varying float vRole;
-float gFib;`,
+varying vec3 vBind;
+float gFib;
+${look.fascia ? fasciaGLSL() : ''}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -197,6 +205,12 @@ float gFib;`,
   gFib = line * fade * vMuscle * step(0.2, length(vFiber));
   diffuseColor.rgb *= 1.0 - mix(${f(look.fiberIdle)}, ${f(look.fiberActive)}, vRole) * gFib;
   diffuseColor.rgb *= 1.0 - ${f(look.edge)} * smoothstep(0.25, 0.9, vEdge);
+${
+  look.fascia
+    ? `  diffuseColor.rgb *= 1.0 - neckGroove(vBind);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${[look.fascia.r, look.fascia.g, look.fascia.b].map(f).join(', ')}), 0.9 * fasciaAt(vBind));`
+    : ''
+}
 }`,
       )
       .replace(
@@ -365,11 +379,173 @@ function openSkin(x: number, y: number, z: number) {
   const sternum = z > 0 ? 0.55 * ramp(1.2, 1.25, y) * (1 - ramp(1.41, 1.445, y)) * (1 - ramp(0.012, 0.03, Math.abs(x))) : 0;
   // Handgelenk: Sehnen unter dünner Haut – die Unterarmmuskeln enden vorher, die Haut bleibt außen
   const wrist = Math.max(...WRISTS.map((w) => 1 - ramp(0.045, 0.075, Math.hypot(x - w[0], y - w[1], z - w[2]))));
-  return Math.max(neck, sternum, wrist);
+  // Schlüsselbein: Knochen direkt unter der Haut – deckt die ausgefransten Ursprünge von Brust-, Delta- und Kapuzenmuskel ab
+  const ax = Math.abs(x);
+  const ct = Math.min(1, Math.max(0, (ax - 0.022) / 0.143));
+  const cd = Math.abs(y - clavicleY(ax));
+  const clav = ax < 0.175 && z > 0.07 * (1 - ct) - 0.015 ? 0.9 * (1 - ramp(0.012, 0.02, cd)) : 0;
+  return Math.max(neck, sternum, wrist, clav);
 }
 const WRISTS = (['wristR', 'wristL'] as const).map((n) => M.joints.find((j) => j.name === n)!.pos);
+/**
+ * Sehnen, Faszien und Bänder, die beim Menschen weiß durchscheinen (Vorlage: Anatomie-Tafel) – pro Bildpunkt im Shader
+ * aus der Bindpose-Position berechnet, damit die Linien scharf sind (Eckpunktfarben verschmierten sie):
+ *  Rumpf: Brustbein, Linea alba, Rektusscheide mit drei Zwischensehnen (Sixpack), Leistenband („V“), Lendenfaszie (Raute)
+ *  Beine/Arme: Iliotibialtrakt, Kniescheibe mit Quadrizepssehne und Kniescheibenband, Halte-Bänder an Hand- und Fußgelenk
+ */
+function fasciaGLSL() {
+  const f = (n: number) => n.toFixed(4);
+  const v = (p: number[]) => `vec3(${p.map(f).join(', ')})`;
+  const J = (n: JointName) => M.joints.find((j) => j.name === n)!.pos;
+  const limb = (['R', 'L'] as const)
+    .map((S) => {
+      const [hip, knee, ankle, shoulder, elbow, wrist] = (['hip', 'knee', 'ankle', 'shoulder', 'elbow', 'wrist'] as const).map((n) => J(`${n}${S}` as JointName));
+      const side = Math.sign(hip[0]);
+      return `
+  if (p.x * ${f(side)} > 0.0) {
+    // Iliotibialtrakt: Außenseite des Oberschenkels bis unters Knie
+    float k = rampf(${f(hip[1])}, ${f(knee[1])}, p.y);
+    vec2 ax = mix(vec2(${f(hip[0])}, ${f(hip[2])}), vec2(${f(knee[0])}, ${f(knee[2])}), k);
+    float outv = (p.x - ax.x) * ${f(side)};
+    float inThigh = rampf(${f(hip[1] - 0.04)}, ${f(hip[1] - 0.12)}, p.y) * (1.0 - rampf(${f(knee[1] + 0.02)}, ${f(knee[1] - 0.03)}, p.y));
+    w = max(w, rampf(0.04, 0.05, outv) * (1.0 - rampf(0.016, 0.026, abs(p.z - ax.y))) * inThigh);
+    // Kniescheibe, Quadrizepssehne und Kniescheibenband
+    // (Die Kniescheibe sitzt am Modell etwas unter dem Gelenkpunkt der Haut: dort enden die Schenkelmuskeln vorne.)
+    vec3 pat = ${v(knee)} + vec3(0.0, -0.012, 0.045);
+    float fr = rampf(${f(knee[2] + 0.015)}, ${f(knee[2] + 0.035)}, p.z);
+    float dx = abs(p.x - pat.x);
+    w = max(w, fr * (1.0 - rampf(0.021, 0.028, length(vec2(dx, (p.y - pat.y) * 0.75)))));
+    // Quadrizepssehne über und Kniescheibenband unter der Kniescheibe: schmal, nach oben breiter auslaufend
+    float lig = mix(0.009, 0.016, rampf(pat.y, pat.y + 0.06, p.y));
+    w = max(w, fr * (1.0 - rampf(lig, lig + 0.005, dx)) * rampf(pat.y - 0.08, pat.y - 0.06, p.y) * (1.0 - rampf(pat.y + 0.05, pat.y + 0.07, p.y)));
+    // Halte-Bänder seitlich der Kniescheibe (innen und außen), leicht durchscheinend
+    w = max(w, 0.4 * fr * rampf(0.018, 0.024, dx) * (1.0 - rampf(0.034, 0.042, dx)) * rampf(pat.y - 0.045, pat.y - 0.025, p.y) * (1.0 - rampf(pat.y + 0.01, pat.y + 0.03, p.y)));
+    // Schienbein: liegt vorne innen direkt unter der Haut – heller Streifen vom Knie bis zum Innenknöchel
+    float ks = rampf(${f(knee[1])}, ${f(ankle[1])}, p.y);
+    vec2 sh = mix(vec2(${f(knee[0])}, ${f(knee[2])}), vec2(${f(ankle[0])}, ${f(ankle[2])}), ks);
+    float tib = (p.x - sh.x) * ${f(side)} + 0.012;
+    w = max(w, 0.7 * bandf(tib, mix(0.016, 0.01, ks)) * rampf(sh.y + 0.01, sh.y + 0.03, p.z) * rampf(${f(ankle[1] + 0.03)}, ${f(ankle[1] + 0.06)}, p.y) * (1.0 - rampf(${f(knee[1] - 0.09)}, ${f(knee[1] - 0.06)}, p.y)));
+    w = max(w, fr * (1.0 - rampf(0.011, 0.016, dx)) * rampf(pat.y - 0.085, pat.y - 0.06, p.y) * (1.0 - rampf(pat.y + 0.06, pat.y + 0.085, p.y)));
+    // Achillessehne: hinten vom Fersenbein bis zur Wade
+    float back = rampf(${f(ankle[2] - 0.02)}, ${f(ankle[2] - 0.035)}, p.z);
+    // nach oben breiter: geht in der Wadenmitte flächig in Zwillingswaden- und Schollenmuskel über (V-Form)
+    float ah = rampf(${f(ankle[1])}, ${f(ankle[1] + 0.22)}, p.y);
+    float acx = mix(${f(ankle[0])}, ${f(knee[0])}, ah * 0.5);
+    float aw = mix(0.011, 0.034, ah * ah);
+    w = max(w, back * (1.0 - rampf(aw, aw + 0.005, abs(p.x - acx))) * rampf(${f(ankle[1] - 0.04)}, ${f(ankle[1] - 0.02)}, p.y) * (1.0 - rampf(0.0, 0.02, p.y - ${f(ankle[1] + 0.25)} + 3.2 * abs(p.x - acx))));
+    // Trizepssehne: breite Sehnenplatte hinten auf der unteren Oberarmhälfte, endet am Ellenbogen
+    vec3 dU = normalize(${v(elbow)} - ${v(shoulder)});
+    float tu = dot(p - ${v(shoulder)}, dU) / ${f(Math.hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1], elbow[2] - shoulder[2]))};
+    vec3 au = ${v(shoulder)} + dU * tu * ${f(Math.hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1], elbow[2] - shoulder[2]))};
+    vec3 nU = normalize(vec3(-dU.y, dU.x, 0.0));
+    float tw2 = mix(0.012, 0.02, rampf(0.55, 0.85, tu));
+    w = max(w, 0.85 * rampf(-0.012, -0.022, p.z - au.z) * (1.0 - rampf(tw2, tw2 + 0.006, abs(dot(p - au, nU)))) * rampf(0.5, 0.62, tu) * (1.0 - rampf(1.04, 1.08, tu)));
+    // Kniekehle: Sehnen von Halbsehnen- und zweiköpfigem Schenkelmuskel links und rechts
+    float kb = rampf(${f(knee[2] - 0.025)}, ${f(knee[2] - 0.045)}, p.z) * rampf(${f(knee[1] - 0.03)}, ${f(knee[1] + 0.0)}, p.y) * (1.0 - rampf(${f(knee[1] + 0.08)}, ${f(knee[1] + 0.12)}, p.y));
+    w = max(w, 0.8 * kb * max(bandf(p.x - ${f(knee[0] + 0.038)}, 0.01), bandf(p.x - ${f(knee[0] - 0.038)}, 0.01)));
+    // Gänsefuß: gemeinsame Sehnenplatte von Schneider-, Schlank- und Halbsehnenmuskel innen unter dem Knie
+    vec2 pa = vec2((p.x - ${f(knee[0])}) * ${f(side)} + 0.03, p.y - ${f(knee[1] - 0.065)});
+    w = max(w, 0.55 * (1.0 - rampf(0.012, 0.022, length(vec2(pa.x * 1.3, pa.y * 0.6)))) * rampf(${f(knee[2] - 0.01)}, ${f(knee[2] + 0.015)}, p.z));
+    // Unterarm: am Ellenbogen die gemeinsamen Beuger-/Streckersehnen, im unteren Drittel die langen Sehnen zur Hand
+    vec3 dF = normalize(${v(wrist)} - ${v(elbow)});
+    float tf = dot(p - ${v(elbow)}, dF) / ${f(Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]))};
+    float nearF = 1.0 - rampf(0.045, 0.06, length(p - ${v(elbow)} - dF * clamp(tf, 0.0, 1.0) * ${f(Math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1], wrist[2] - elbow[2]))}));
+    w = max(w, 0.55 * nearF * rampf(0.6, 0.75, tf) * (1.0 - rampf(0.98, 1.02, tf)));
+    w = max(w, 0.4 * nearF * rampf(-0.02, 0.02, tf) * (1.0 - rampf(0.08, 0.14, tf)));
+    // Bizepssehne in der Ellenbeuge, mit der Sehnenplatte (Aponeurose) schräg nach innen
+    w = max(w, 0.75 * rampf(0.012, 0.022, p.z - au.z) * (1.0 - rampf(0.006, 0.01, abs(dot(p - au, nU)))) * rampf(0.84, 0.9, tu) * (1.0 - rampf(1.02, 1.06, tu)));
+    // Gemeinsame Streckersehne am äußeren Ellenbogenknorren
+    w = max(w, 0.5 * (1.0 - rampf(0.012, 0.02, distance(p, ${v(elbow)} + vec3(${f(side * 0.025)}, -0.005, -0.005)))));
+    // Halte-Bänder kurz über Hand- und Fußgelenk
+    vec3 dA = normalize(${v(wrist)} - ${v(elbow)});
+    vec3 cA = ${v(wrist)} - dA * 0.03;
+    if (distance(p, cA) < 0.07) w = max(w, 0.75 * bandf(dot(p - cA, dA), 0.009));
+    vec3 dL = normalize(${v(ankle)} - ${v(knee)});
+    vec3 cL = ${v(ankle)} - dL * 0.045;
+    if (distance(p, cL) < 0.08) w = max(w, 0.75 * bandf(dot(p - cL, dL), 0.011));
+  }`;
+    })
+    .join('');
+  return `
+float rampf(float a, float b, float v) { return clamp((v - a) / (b - a), 0.0, 1.0); }
+float bandf(float d, float w) { return 1.0 - rampf(w * 0.5, w, abs(d)); }
+/** Kopfwender: Abstand zur Achse Warzenfortsatz → Brustbein (x = Lage 0..1, y = Abstand minus halbe Breite) */
+vec2 scmAt(vec3 p) {
+  float sx = p.x < 0.0 ? -1.0 : 1.0;
+  vec3 A = vec3(0.052 * sx, 1.575, 0.0), B = vec3(0.02 * sx, 1.452, 0.08);
+  float t = clamp(dot(p - A, B - A) / dot(B - A, B - A), 0.0, 1.0);
+  float hw = 0.009 + 0.006 * sin(3.14159 * t);
+  return vec2(t, length(p - A - t * (B - A)) - hw);
+}
+/** Muskelfugen am Hals (Ränder des Kopfwenders), 0..1 abdunkeln */
+float neckGroove(vec3 p) {
+  if (p.y < 1.44 || p.y > 1.6) return 0.0;
+  vec2 s = scmAt(p);
+  return 0.35 * bandf(s.y, 0.004) * rampf(0.04, 0.12, s.x) * (1.0 - rampf(0.85, 0.95, s.x));
+}
+float fasciaAt(vec3 p) {
+  float ax = abs(p.x);
+  float w = 0.0;
+  if (p.y > 1.44 && p.y < 1.6) {
+    vec2 s = scmAt(p);
+    // Schlüsselbein: liegt direkt unter der Haut, vom Brustbein leicht S-förmig zum Schulterdach
+    vec2 C0 = vec2(0.022, 1.428), C1 = vec2(0.165, 1.45);
+    vec2 cq = vec2(abs(p.x), p.y);
+    float ct = clamp(dot(cq - C0, C1 - C0) / dot(C1 - C0, C1 - C0), 0.0, 1.0);
+    float cd = length(cq - C0 - ct * (C1 - C0));
+    w = max(w, 0.65 * bandf(cd, 0.012) * rampf(-0.01, 0.02, p.z - mix(0.07, 0.0, ct)));
+    // Sehniger Ursprung des Kopfwenders am Brustbein (das V über der Drosselgrube)
+    w = max(w, 0.8 * (1.0 - rampf(-0.003, 0.002, s.y)) * rampf(0.8, 0.9, s.x));
+  }
+  if (p.z > 0.0) {
+    w = max(w, rampf(1.2, 1.25, p.y) * (1.0 - rampf(1.41, 1.445, p.y)) * (1.0 - rampf(0.012, 0.026, ax)));       // Brustbein
+    // Linea alba: über dem Nabel breiter, darunter schmal
+    float alba = mix(0.0035, 0.0075, rampf(1.0, 1.08, p.y));
+    w = max(w, 0.85 * rampf(0.9, 0.95, p.y) * (1.0 - rampf(1.2, 1.25, p.y)) * (1.0 - rampf(alba, alba + 0.004, ax)));
+    // Rektusscheide: gebogener Seitenrand, am Rippenbogen am breitesten, unten zum Schambein hin schmal
+    float xs = 0.03 + 0.062 * sin(3.14159 * 0.5 * rampf(0.9, 1.08, p.y)) - 0.012 * rampf(1.12, 1.22, p.y);
+    float inAbs = rampf(0.9, 0.93, p.y) * (1.0 - rampf(1.2, 1.23, p.y)) * rampf(0.0, 0.03, p.z);
+    w = max(w, 0.7 * bandf(ax - xs, 0.006) * inAbs);
+    // drei Zwischensehnen über dem Nabel: leicht gewellt, nach außen ansteigend
+    float yy = p.y - 0.18 * ax * ax / 0.08 - 0.003 * sin(ax * 140.0);
+    float iy = min(min(abs(yy - 1.195), abs(yy - 1.13)), abs(yy - 1.068));
+    w = max(w, 0.6 * bandf(iy, 0.0055) * (1.0 - rampf(xs - 0.01, xs - 0.003, ax)) * inAbs);
+    // Sehnenplatte des äußeren schrägen Bauchmuskels: neben der Rektusscheide, unten zur Leiste hin breiter
+    float ob = mix(0.03, 0.008, rampf(0.93, 1.1, p.y));
+    w = max(w, 0.45 * rampf(xs, xs + 0.004, ax) * (1.0 - rampf(xs + ob, xs + ob + 0.008, ax)) * rampf(0.92, 0.95, p.y) * (1.0 - rampf(1.08, 1.12, p.y)) * rampf(0.0, 0.03, p.z));
+    vec2 A = vec2(0.125, 0.985), B = vec2(0.025, 0.9), q = vec2(ax, p.y);
+    float t = clamp(dot(q - A, B - A) / dot(B - A, B - A), 0.0, 1.0);
+    w = max(w, bandf(length(q - A - t * (B - A)), 0.011) * rampf(0.0, 0.03, p.z));                            // Leistenband
+  } else if (p.z < -0.03) {
+    // Sehnenspiegel des Kapuzenmuskels: Raute um den 7. Halswirbel
+    float tw = max(0.0, 0.035 - abs(p.y - 1.425) * 0.75);
+    if (tw > 0.002) w = max(w, 0.8 * (1.0 - rampf(tw * 0.6, tw + 0.003, ax)));
+    // Lendenfaszie: Raute vom Kreuzbein bis zur unteren Brustwirbelsäule, am Beckenkamm am breitesten
+    float lw = p.y < 1.0 ? max(0.0, 0.095 - (1.0 - p.y) * 0.9) : max(0.0, 0.095 - (p.y - 1.0) * 0.48);
+    // Gesäßfaszie über dem mittleren Gesäßmuskel (oben außen)
+    w = max(w, 0.4 * rampf(0.06, 0.09, ax) * (1.0 - rampf(0.15, 0.17, ax)) * rampf(0.93, 0.96, p.y) * (1.0 - rampf(1.0, 1.03, p.y)));
+    w = max(w, (1.0 - rampf(lw * 0.75, lw + 0.004, ax)) * rampf(0.9, 0.94, p.y) * (1.0 - rampf(1.18, 1.2, p.y)));
+  }${limb}
+  return w;
+}`;
+}
+
 /** Rumpfhaut zwischen den Muskeln (Leiste, Flanken): Faszie im Muskelton statt grauer Haut */
 const trunkFascia = (x: number, y: number) => ramp(0.78, 0.84, y) * (1 - ramp(1.42, 1.46, y)) * (1 - ramp(0.2, 0.24, Math.abs(x)));
+
+/** Schlüsselbeinlinie (Bindpose, an den Ursprüngen von Brust- und Deltamuskel gemessen): vom Brustbein (x 2 cm) zum Schulterdach (x 16,5 cm) leicht ansteigend */
+const clavicleY = (ax: number) => {
+  const ct = Math.min(1, Math.max(0, (ax - 0.022) / 0.143));
+  return 1.428 + 0.022 * ct;
+};
+const aboveClavicle = (pos: Float32Array, v: number) => {
+  const x = Math.abs(pos[v * 3]);
+  const ct = Math.min(1, Math.max(0, (x - 0.022) / 0.143));
+  return x < 0.17 && pos[v * 3 + 2] > 0.07 * (1 - ct) - 0.03 && pos[v * 3 + 1] > clavicleY(x) - 0.006;
+};
+const KNEES = (['kneeR', 'kneeL'] as const).map((n) => M.joints.find((j) => j.name === n)!.pos);
+/** Kniegelenk (Bindpose): 1 im Gelenkbereich, nach außen weich auslaufend */
+const kneeCap = (x: number, y: number, z: number) => Math.max(...KNEES.map((k) => 1 - ramp(0.045, 0.075, Math.hypot((x - k[0]) * 1.2, (y - k[1] + 0.02) * 0.8, z - k[2]))));
 
 /** Schulterhöhe: der Trapezius deckt sie bis zum Schulterdach – die Haut darunter liegt innen (keine Hautbuckel) */
 const shoulderCap = (x: number, y: number) => ramp(0.085, 0.1, Math.abs(x)) * (1 - ramp(0.17, 0.2, Math.abs(x))) * ramp(1.4, 1.43, y) * (1 - ramp(1.49, 1.51, y));
@@ -559,10 +735,13 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       // Kopfwender wird auf der Halshaut geformt (sculptNeck), das Modellteil entfällt
       const scm = MM.parts.findIndex((p) => p.name === 'sternocleidomastoid');
       const trap = MM.parts.findIndex((p) => p.name === 'trapezius (descending)');
+      const atClavicle = new Set(['pectoralis major (clavicular)', 'deltoid (anterior)', 'trapezius (descending)'].map((n) => MM.parts.findIndex((p) => p.name === n)));
       for (let i = 0; i < tri.length; i += 3) {
         if (ms.part[tri[i]] === scm) continue;
         // Trapezius setzt am Hinterhauptshöcker an – darüber nur ausgefranste Kanten
         if (ms.part[tri[i]] === trap && Math.min(ms.pos[tri[i] * 3 + 1], ms.pos[tri[i + 1] * 3 + 1], ms.pos[tri[i + 2] * 3 + 1]) > 1.565) continue;
+        // Ursprünge am Schlüsselbein: die Zacken über der Knochenlinie entfallen, dort liegt das Schlüsselbein frei
+        if (atClavicle.has(ms.part[tri[i]]) && [0, 1, 2].some((k) => aboveClavicle(ms.pos, tri[i + k]))) continue;
         const low = Math.min(ms.pos[tri[i] * 3 + 1], ms.pos[tri[i + 1] * 3 + 1], ms.pos[tri[i + 2] * 3 + 1]);
         if (low >= FOOT_TOP - 0.02) keep.push(tri[i], tri[i + 1], tri[i + 2]);
       }
@@ -645,15 +824,18 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     const c = new THREE.Color();
     if (ms) {
       // Unter den Muskeln: dunkles Tiefengewebe (liest sich als Spalt), sonst Haut (Kopf, Hände, Füße)
-      const deep = new THREE.Color(0x5e5251);
+      const deep = look.deep ?? new THREE.Color(0x5e5251);
       for (let i = 0; i < M.vertices; i++) {
-        c.copy(COLORS.skin).lerp(deep, Math.min(1, cover[i] * 1.4));
+        c.copy(look.skin ?? COLORS.skin).lerp(deep, Math.min(1, cover[i] * 1.4));
         // Hals im Muskelton: Kopfwender hell, tiefe Halsmuskeln dazwischen etwas dunkler
         if (open[i] > 0 && look.muscles) {
           c.lerp(look.muscles.idle, open[i] * 0.85);
           c.lerp(deep, open[i] * 0.22 * (1 - scmBand(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])));
         }
         // Schulterhöhe unter dem Trapezius im Muskelton (sonst ein dunkler „Schatten“ zwischen Hals und Schulter)
+        // Knie: zwischen Kniescheibe, Bändern und Schienbeinkopf liegt kaum Muskel – Gelenkkapsel statt dunkler Lücke
+        const kn = kneeCap(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+        if (kn > 0 && look.muscles) c.lerp(look.muscles.tendon, kn * 0.55);
         const cap = shoulderCap(P[i * 3], P[i * 3 + 1]);
         if (cap > 0 && look.muscles) c.lerp(look.muscles.idle, cap * 0.8);
         const fascia = trunkFascia(P[i * 3], P[i * 3 + 1]) * (1 - cover[i]);

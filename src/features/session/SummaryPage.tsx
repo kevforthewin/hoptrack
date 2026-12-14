@@ -131,7 +131,7 @@ export function SummaryPage() {
             <div className="min-w-0 space-y-2">
               <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
               <MuscleLegend roles={data.roles} />
-              <p className="text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Blau: hilft mit')}</p>
+              <p className="text-[11px] text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
             </div>
           </section>
         )}
