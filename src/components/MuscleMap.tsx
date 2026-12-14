@@ -1,7 +1,7 @@
 import { tr, trName } from '../i18n';
 /**
  * Muskelkarte: die 3D-Figur der App von vorne und hinten, Zielmuskeln orange, mitarbeitende blau.
- * Figur: MakeHuman (CC0), Muskeln: BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
+ * Figur: „Ecorche“ von Galan (CC BY 4.0, verändert), Hände MakeHuman (CC0), Muskelzuordnung BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
  */
 import { useEffect, useRef } from 'react';
 import { tint, type Roles } from '../domain/muscleMap';

@@ -633,8 +633,11 @@ function hugNeck(skinPos: Float32Array, open: Float32Array, ms: { pos: Float32Ar
 
 export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer): Promise<Body3D> {
   const look = LOOK;
+  // Muskelfigur: „Ecorche“ von Galan (CC BY 4.0) – im Browser Standard; Tests/Skripte (mit `buffer`) und ?eco=old nutzen die Hautfigur mit BodyParts3D-Muskeln
+  const eco = (globalThis as { HT_ECO?: string }).HT_ECO;
+  const galan = eco ? eco === 'galan' : !buffer;
   const s = sections(buffer ?? (await loadBuffer()));
-  const ms0 = look.muscles ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
+  const ms0 = look.muscles && !galan ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
   const ms = ms0 && !(globalThis as { HT_NOFIX?: boolean }).HT_NOFIX ? fixShoulderWeights(ms0) : ms0;
   const g = new THREE.BufferGeometry();
   const P = s.pos;
@@ -879,5 +882,53 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     length[`hip${S}`] = bindPos[`hip${S}`].distanceTo(bindPos[`knee${S}`]);
     length[`knee${S}`] = bindPos[`knee${S}`].distanceTo(bindPos[`ankle${S}`]);
   }
-  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles, delt };
+  let roleFn = setRoles;
+  // Hände bleiben von der Hautfigur (greifen sauber um Stange/Griff)
+  const showOnlyHands = () => {
+    const hands = (['R', 'L'] as const).map((S) => {
+      const w = v3(M.joints.find((j) => j.name === `wrist${S}`)!.pos);
+      return {
+        S,
+        w,
+        d: w
+          .clone()
+          .sub(v3(M.joints.find((j) => j.name === `elbow${S}`)!.pos))
+          .normalize(),
+      };
+    });
+    const inHand = (v: number) =>
+      hands.some(
+        (h) =>
+          Math.sign(P[v * 3]) === (h.S === 'R' ? -1 : 1) &&
+          Math.hypot(P[v * 3] - h.w.x, P[v * 3 + 1] - h.w.y, P[v * 3 + 2] - h.w.z) < 0.25 &&
+          (P[v * 3] - h.w.x) * h.d.x + (P[v * 3 + 1] - h.w.y) * h.d.y + (P[v * 3 + 2] - h.w.z) * h.d.z > -0.04,
+      );
+    const handTri: number[] = [];
+    for (let i = 0; i < s.index.length; i += 3)
+      if (inHand(s.index[i]) && inHand(s.index[i + 1]) && inHand(s.index[i + 2])) handTri.push(s.index[i], s.index[i + 1], s.index[i + 2]);
+    g.setIndex(handTri);
+    mesh.visible = true;
+  };
+  if (galan) {
+    const { loadGalan } = await import('./galan');
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o !== mesh) o.visible = false;
+    });
+    showOnlyHands();
+    // Hände, Füße und Kopf in einem ruhigen Hautton (wie die Vorlage: dort sind sie nicht präpariert)
+    const skinTone = new THREE.Color(0xb9b2ad);
+    mesh.material = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.62 });
+    const gal = await loadGalan(skeleton, root, M.regions, {
+      idle: look.muscles?.idle ?? new THREE.Color(0x968885),
+      tendon: look.fascia ?? new THREE.Color(0xf2efea),
+      skin: skinTone,
+      primary: look.primary,
+      secondary: look.secondary,
+    });
+    roleFn = (pr, se) => {
+      setRoles([], []); // Hände der Hautfigur bleiben neutral
+      gal.setRoles(pr, se);
+    };
+  }
+  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt };
 }

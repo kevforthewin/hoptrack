@@ -1,4 +1,11 @@
 export const en: Record<string, string> = {
+  '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
+    "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
+  Modell: 'Model',
+  'Hände und Skelett: MakeHuman – CC0': 'Hands and skeleton: MakeHuman – CC0',
+  'Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)':
+    'Figure: “Ecorche” by Galan (CC BY 4.0, modified) · Hands: MakeHuman (CC0) · Muscle mapping: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)',
+  Lizenz: 'Licence',
   ' Nächste: KW {0}.': ' Next: week {0}.',
   ' · Deload alle {0} Wochen': ' · deload every {0} weeks',
   ' · {0} Änderungen ausstehend': ' · {0} changes pending',
@@ -19,7 +26,6 @@ export const en: Record<string, string> = {
   '15 Sekunden mehr': '15 seconds more',
   '15 Sekunden weniger': '15 seconds less',
   '3D wird geladen …': 'Loading 3D …',
-  '3D-Figur: MakeHuman – CC0': '3D figure: MakeHuman – CC0',
   '50 kg sind nicht überall 50 kg.': '50 kg isn’t 50 kg everywhere.',
   '5× oder öfter': '5× or more',
   '8 Wochen: {0}{1}': '8 weeks: {0}{1}',
@@ -793,7 +799,6 @@ export const en: Record<string, string> = {
   'Mit drei Tagen kommt jeder Muskel einmal pro Woche dran, mit sechs Tagen zweimal.': 'With three days each muscle is trained once a week, with six days twice.',
   'Mit einer leichten Steigung gehen, aufrecht, ohne dich an den Griffen festzuhalten.': 'Walk on a slight incline, upright, without holding on to the handrails.',
   'Mit geradem Rücken nach unten beugen': 'Bend down with a straight back',
-  'Modell: MakeHuman (CC0) · Muskeln: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)': 'Model: MakeHuman (CC0) · Muscles: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)',
   Multipresse: 'Smith machine',
   Muskel: 'Muscle',
   'Muskel ändern': 'Change muscle',

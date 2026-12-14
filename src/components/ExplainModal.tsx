@@ -41,7 +41,9 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       {is3d && (
         <p className="mt-1 text-center text-[11px] text-slate-400">
           {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
-          <span className="block text-[10px] text-slate-600">{tr('Modell: MakeHuman (CC0) · Muskeln: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)')}</span>
+          <span className="block text-[10px] text-slate-600">
+            {tr('Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)')}
+          </span>
         </p>
       )}
       {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (

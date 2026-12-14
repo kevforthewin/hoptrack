@@ -195,7 +195,17 @@ export function LegalPage() {
 
         <Section id="lizenzen" title={tr('Quellen & Lizenzen')}>
           <ul className="list-disc space-y-1 pl-5">
-            <li>{tr('3D-Figur: MakeHuman – CC0')}</li>
+            <li>
+              {tr('3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.')}{' '}
+              <a className="underline" href="https://sketchfab.com/3d-models/ecorche-ca36d43dec034fff905c118d571bb21d" target="_blank" rel="noreferrer">
+                {tr('Modell')}
+              </a>
+              {' · '}
+              <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                {tr('Lizenz')}
+              </a>
+            </li>
+            <li>{tr('Hände und Skelett: MakeHuman – CC0')}</li>
             <li>
               {tr(
                 'Muskelmodelle: BodyParts3D, © The Database Center for Life Science (DBCLS) – CC BY-SA 2.1 JP. Die daraus abgeleiteten Muskeldaten in HopTrack stehen unter derselben Lizenz.',

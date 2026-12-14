@@ -1,5 +1,5 @@
 /**
- * 3D-Ansicht einer Übung: anatomische Figur (MakeHuman + BodyParts3D-Muskeln) mit Gerät,
+ * 3D-Ansicht einer Übung: anatomische Figur („Ecorche“ von Galan, CC BY 4.0; Hände MakeHuman) mit Gerät,
  * mit dem Finger 360° drehbar. Wird nur bei Bedarf geladen (three.js ist groß).
  */
 import { useEffect, useRef } from 'react';
