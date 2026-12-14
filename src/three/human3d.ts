@@ -481,7 +481,7 @@ vec2 scmAt(vec3 p) {
 float neckGroove(vec3 p) {
   if (p.y < 1.44 || p.y > 1.6) return 0.0;
   vec2 s = scmAt(p);
-  return 0.35 * bandf(s.y, 0.004) * rampf(0.04, 0.12, s.x) * (1.0 - rampf(0.85, 0.95, s.x));
+  return 0.25 * bandf(s.y, 0.004) * rampf(0.3, 0.45, s.x) * (1.0 - rampf(0.8, 0.9, s.x));
 }
 float fasciaAt(vec3 p) {
   float ax = abs(p.x);
@@ -493,9 +493,9 @@ float fasciaAt(vec3 p) {
     vec2 cq = vec2(abs(p.x), p.y);
     float ct = clamp(dot(cq - C0, C1 - C0) / dot(C1 - C0, C1 - C0), 0.0, 1.0);
     float cd = length(cq - C0 - ct * (C1 - C0));
-    w = max(w, 0.65 * bandf(cd, 0.012) * rampf(-0.01, 0.02, p.z - mix(0.07, 0.0, ct)));
+    w = max(w, 0.65 * bandf(cd, 0.012) * rampf(0.0, 0.015, p.z - mix(0.07, 0.01, ct)));
     // Sehniger Ursprung des Kopfwenders am Brustbein (das V über der Drosselgrube)
-    w = max(w, 0.8 * (1.0 - rampf(-0.003, 0.002, s.y)) * rampf(0.8, 0.9, s.x));
+    w = max(w, 0.7 * (1.0 - rampf(-0.006, -0.001, s.y)) * rampf(0.88, 0.95, s.x));
   }
   if (p.z > 0.0) {
     w = max(w, rampf(1.2, 1.25, p.y) * (1.0 - rampf(1.41, 1.445, p.y)) * (1.0 - rampf(0.012, 0.026, ax)));       // Brustbein
@@ -621,7 +621,8 @@ function hugNeck(skinPos: Float32Array, open: Float32Array, ms: { pos: Float32Ar
     const skin = Math.max(rad[k * SECT + s0], rad[k * SECT + ((s0 + 1) % SECT)], rad[k * SECT + ((s0 + SECT - 1) % SECT)]);
     if (!skin) continue;
     const r = Math.hypot(dx, dz);
-    const max = skin + 0.005;
+    // ab Höhe des Hinterhaupts knapp unter die Halshaut: die ausgefranste Oberkante bleibt verdeckt
+    const max = skin + 0.005 - 0.01 * ramp(1.52, 1.55, y);
     if (r <= max) continue;
     const f = 1 + (max / r - 1) * ramp(Y0, Y0 + 0.03, y);
     pos[v * 3] = dx * f;
