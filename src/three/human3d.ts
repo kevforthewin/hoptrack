@@ -348,13 +348,122 @@ function fixShoulderWeights<T extends { skinIndex: Uint8Array; skinWeight: Uint8
 }
 
 /** `buffer` nur für Tests/Skripte (sonst wird human.bin geladen) */
+// ---------- Hals und Schultergürtel nach der Anatomie ----------
+// Maße der Bindpose (m): Hals ~12 cm breit, ~11 cm tief, Mitte vor der Wirbelsäule; Drosselgrube ~1,45 m hoch.
+const ramp = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+/** Halsmitte (x = 0, z) in Höhe y – der Hals neigt sich nach vorne zum Kinn */
+const neckZ = (y: number) => 0.03 + (y - 1.5) * 0.12;
+
+/**
+ * Wo die Haut trotz Muskeldaten außen bleibt (0 = Unterlage, 1 = volle Haut):
+ *  - Hals: ein voller Körper (Wirbelsäule, Kehlkopf, tiefe Halsmuskeln), auf dem Kopfwender und oberer Trapezius liegen
+ *  - Brustbein: liegt direkt unter der Haut zwischen den Brustmuskeln (flache Rinne statt schwarzer Spalt)
+ */
+function openSkin(x: number, y: number, z: number) {
+  const r = Math.hypot(x / 1.1, z - neckZ(y));
+  const neck = ramp(1.445, 1.48, y) * (1 - ramp(0.066, 0.09, r));
+  const sternum = z > 0 ? 0.55 * ramp(1.2, 1.25, y) * (1 - ramp(1.41, 1.445, y)) * (1 - ramp(0.012, 0.03, Math.abs(x))) : 0;
+  // Handgelenk: Sehnen unter dünner Haut – die Unterarmmuskeln enden vorher, die Haut bleibt außen
+  const wrist = Math.max(...WRISTS.map((w) => 1 - ramp(0.045, 0.075, Math.hypot(x - w[0], y - w[1], z - w[2]))));
+  return Math.max(neck, sternum, wrist);
+}
+const WRISTS = (['wristR', 'wristL'] as const).map((n) => M.joints.find((j) => j.name === n)!.pos);
+/** Rumpfhaut zwischen den Muskeln (Leiste, Flanken): Faszie im Muskelton statt grauer Haut */
+const trunkFascia = (x: number, y: number) => ramp(0.78, 0.84, y) * (1 - ramp(1.42, 1.46, y)) * (1 - ramp(0.2, 0.24, Math.abs(x)));
+
+/** Schulterhöhe: der Trapezius deckt sie bis zum Schulterdach – die Haut darunter liegt innen (keine Hautbuckel) */
+const shoulderCap = (x: number, y: number) => ramp(0.085, 0.1, Math.abs(x)) * (1 - ramp(0.17, 0.2, Math.abs(x))) * ramp(1.4, 1.43, y) * (1 - ramp(1.49, 1.51, y));
+
+/**
+ * Kopfwender (M. sternocleidomastoideus): zieht vom Warzenfortsatz hinter dem Ohr schräg nach vorne unten zum
+ * Brustbein-Schlüsselbein-Gelenk – zusammen bilden beide das V am Hals. Das Modellteil war ein dünner, fast senkrechter
+ * Streifen, der vom Hals abstand; er wird stattdessen als Wulst auf der Halshaut geformt. Rückgabe: Stärke 0..1.
+ */
+function scmBand(x: number, y: number, z: number) {
+  const sx = Math.sign(x) || 1;
+  const A = [0.052 * sx, 1.575, 0.0]; // Warzenfortsatz
+  const B = [0.02 * sx, 1.452, 0.08]; // Brustbein-/Schlüsselbeinansatz
+  const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+  const t = Math.min(1, Math.max(0, ((x - A[0]) * d[0] + (y - A[1]) * d[1] + (z - A[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)));
+  const dist = Math.hypot(x - A[0] - t * d[0], y - A[1] - t * d[1], z - A[2] - t * d[2]);
+  // breiter Bauch in der Mitte, schmale Sehnen an beiden Enden
+  const half = 0.009 + 0.006 * Math.sin(Math.PI * t);
+  return 1 - ramp(half * 0.6, half, dist);
+}
+
+/** Halshaut formen: Kopfwender als Wulst nach außen (Kopie der Positionen, der Puffer bleibt unverändert) */
+function sculptNeck(pos: Float32Array, open: Float32Array) {
+  const out = Float32Array.from(pos);
+  for (let i = 0; i < open.length; i++) {
+    if (open[i] <= 0) continue;
+    const x = pos[i * 3];
+    const y = pos[i * 3 + 1];
+    const z = pos[i * 3 + 2];
+    const k = scmBand(x, y, z) * open[i] * 0.007;
+    if (k <= 0) continue;
+    const dx = x;
+    const dz = z - neckZ(y);
+    const r = Math.hypot(dx, dz) || 1;
+    out[i * 3] += (dx / r) * k;
+    out[i * 3 + 2] += (dz / r) * k;
+  }
+  return out;
+}
+
+/**
+ * Oberer Trapezius liegt dem Nacken an (Hinterhaupt → Schulterdach). Seine Oberkante stand als Zacken ab: Punkte,
+ * die in ihrer Richtung weiter als die Haut (+ Muskeldicke) von der Halsmitte entfernt sind, werden darauf gezogen.
+ */
+function hugNeck(skinPos: Float32Array, open: Float32Array, ms: { pos: Float32Array; part: Uint8Array }) {
+  const TRAP = MM.parts.findIndex((p) => p.name === 'trapezius (descending)');
+  const Y0 = 1.47;
+  const STEP = 0.01;
+  const N = 14;
+  const SECT = 12;
+  const rad = new Float64Array(N * SECT);
+  const slice = (y: number) => Math.round((y - Y0) / STEP);
+  const sector = (dx: number, dz: number) => Math.floor(((Math.atan2(dz, dx) / (2 * Math.PI) + 1) % 1) * SECT) % SECT;
+  for (let i = 0; i < open.length; i++) {
+    const y = skinPos[i * 3 + 1];
+    const k = slice(y);
+    if (open[i] < 0.9 || k < 0 || k >= N) continue;
+    const dx = skinPos[i * 3];
+    const dz = skinPos[i * 3 + 2] - neckZ(y);
+    const j = k * SECT + sector(dx, dz);
+    rad[j] = Math.max(rad[j], Math.hypot(dx, dz));
+  }
+  const pos = Float32Array.from(ms.pos);
+  for (let v = 0; v < ms.part.length; v++) {
+    if (ms.part[v] !== TRAP) continue;
+    const y = pos[v * 3 + 1];
+    const k = slice(y);
+    if (k < 0 || k >= N) continue;
+    const dx = pos[v * 3];
+    const dz = pos[v * 3 + 2] - neckZ(y);
+    const s0 = sector(dx, dz);
+    // Nachbarsektoren mitnehmen (die Haut ist am Hals grob aufgelöst)
+    const skin = Math.max(rad[k * SECT + s0], rad[k * SECT + ((s0 + 1) % SECT)], rad[k * SECT + ((s0 + SECT - 1) % SECT)]);
+    if (!skin) continue;
+    const r = Math.hypot(dx, dz);
+    const max = skin + 0.005;
+    if (r <= max) continue;
+    const f = 1 + (max / r - 1) * ramp(Y0, Y0 + 0.03, y);
+    pos[v * 3] = dx * f;
+    pos[v * 3 + 2] = neckZ(y) + dz * f;
+  }
+  return pos;
+}
+
 export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer): Promise<Body3D> {
   const look = LOOK;
   const s = sections(buffer ?? (await loadBuffer()));
   const ms0 = look.muscles ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
   const ms = ms0 && !(globalThis as { HT_NOFIX?: boolean }).HT_NOFIX ? fixShoulderWeights(ms0) : ms0;
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
+  const P = s.pos;
+  const open = ms ? Float32Array.from({ length: M.vertices }, (_, i) => openSkin(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])) : new Float32Array(M.vertices);
+  const skinPos = ms ? sculptNeck(P, open) : P;
+  g.setAttribute('position', new THREE.BufferAttribute(skinPos, 3));
   g.setIndex(new THREE.BufferAttribute(s.index, 1));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(s.skinIndex), 4));
   g.setAttribute(
@@ -413,10 +522,10 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
 
   // Füße: Haut in voller Größe (die Sehnen darüber werden unten am Knöchel abgeschnitten), zum Unterschenkel weich überblenden
   const footFade = (y: number) => Math.min(1, Math.max(0, (y - FOOT_TOP) / 0.05));
-  g.setAttribute(
-    'cover',
-    new THREE.BufferAttribute(ms ? new Float32Array(Array.from(ms.cover, (v, i) => (v / 255) * footFade(s.pos[i * 3 + 1]))) : new Float32Array(M.vertices), 1),
-  );
+  const cover = ms
+    ? Float32Array.from(ms.cover, (v, i) => Math.max((v / 255) * footFade(P[i * 3 + 1]) * (1 - open[i]), 0.85 * shoulderCap(P[i * 3], P[i * 3 + 1])))
+    : new Float32Array(M.vertices);
+  g.setAttribute('cover', new THREE.BufferAttribute(cover, 1));
   // Mit echten Muskeln: Haut nur noch als Unterlage (Kopf, Hände, Füße, Gelenke), unter den Muskeln nach innen versetzt
   const skinLook: Look = ms ? { ...look, fiberIdle: 0, fiberActive: 0, edge: 0, bulge: 0, groove: 0, bump: 0, idleMix: 0, glow: 0 } : look;
   const mat = muscleMaterial(skinLook, ms ? 0.035 : 0);
@@ -435,7 +544,7 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   if (ms && look.muscles) {
     const mg = new THREE.BufferGeometry();
     const n = MM.vertices;
-    mg.setAttribute('position', new THREE.BufferAttribute(ms.pos, 3));
+    mg.setAttribute('position', new THREE.BufferAttribute(hugNeck(P, open, ms), 3));
     // nur in der Entwicklung: nur Muskeln zeigen, deren Name passt (Fehlersuche)
     const only = (globalThis as { HT_ONLY?: string }).HT_ONLY;
     if (only) {
@@ -447,7 +556,13 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       // Sehnen auf dem Fußrücken (Schienbein-/Zehenstrecker) nicht zeichnen – sie ragten als „Krallen“ über die Zehen
       const tri = ms.index;
       const keep: number[] = [];
+      // Kopfwender wird auf der Halshaut geformt (sculptNeck), das Modellteil entfällt
+      const scm = MM.parts.findIndex((p) => p.name === 'sternocleidomastoid');
+      const trap = MM.parts.findIndex((p) => p.name === 'trapezius (descending)');
       for (let i = 0; i < tri.length; i += 3) {
+        if (ms.part[tri[i]] === scm) continue;
+        // Trapezius setzt am Hinterhauptshöcker an – darüber nur ausgefranste Kanten
+        if (ms.part[tri[i]] === trap && Math.min(ms.pos[tri[i] * 3 + 1], ms.pos[tri[i + 1] * 3 + 1], ms.pos[tri[i + 2] * 3 + 1]) > 1.565) continue;
         const low = Math.min(ms.pos[tri[i] * 3 + 1], ms.pos[tri[i + 1] * 3 + 1], ms.pos[tri[i + 2] * 3 + 1]);
         if (low >= FOOT_TOP - 0.02) keep.push(tri[i], tri[i + 1], tri[i + 2]);
       }
@@ -530,9 +645,19 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     const c = new THREE.Color();
     if (ms) {
       // Unter den Muskeln: dunkles Tiefengewebe (liest sich als Spalt), sonst Haut (Kopf, Hände, Füße)
-      const deep = new THREE.Color(0x2c2626);
+      const deep = new THREE.Color(0x5e5251);
       for (let i = 0; i < M.vertices; i++) {
-        c.copy(COLORS.skin).lerp(deep, Math.min(1, (ms.cover[i] / 255) * 1.4));
+        c.copy(COLORS.skin).lerp(deep, Math.min(1, cover[i] * 1.4));
+        // Hals im Muskelton: Kopfwender hell, tiefe Halsmuskeln dazwischen etwas dunkler
+        if (open[i] > 0 && look.muscles) {
+          c.lerp(look.muscles.idle, open[i] * 0.85);
+          c.lerp(deep, open[i] * 0.22 * (1 - scmBand(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])));
+        }
+        // Schulterhöhe unter dem Trapezius im Muskelton (sonst ein dunkler „Schatten“ zwischen Hals und Schulter)
+        const cap = shoulderCap(P[i * 3], P[i * 3 + 1]);
+        if (cap > 0 && look.muscles) c.lerp(look.muscles.idle, cap * 0.8);
+        const fascia = trunkFascia(P[i * 3], P[i * 3 + 1]) * (1 - cover[i]);
+        if (fascia > 0 && look.muscles) c.lerp(look.muscles.idle, fascia * 0.75);
         colors[i * 3] = c.r;
         colors[i * 3 + 1] = c.g;
         colors[i * 3 + 2] = c.b;

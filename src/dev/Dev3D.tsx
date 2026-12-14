@@ -20,13 +20,28 @@ export default function Dev3D() {
   if (map === 'front' || map === 'back')
     return (
       <Suspense fallback={null}>
-        <DevMap view={map} hl={(p.get('hl') ?? '').split(',').filter(Boolean) as Highlight[]} w={Number(p.get('w') ?? 480)} h={Number(p.get('h') ?? 1200)} />
+        <DevMap
+          view={map}
+          hl={(p.get('hl') ?? '').split(',').filter(Boolean) as Highlight[]}
+          w={Number(p.get('w') ?? 480)}
+          h={Number(p.get('h') ?? 1200)}
+          az={p.get('az') ? Number(p.get('az')) : undefined}
+          cy={p.get('cy') ? Number(p.get('cy')) : undefined}
+          span={p.get('span') ? Number(p.get('span')) : undefined}
+        />
       </Suspense>
     );
   return (
     <div style={{ width: Number(p.get('w') ?? 360), height: Number(p.get('h') ?? 320), background: p.get('bg') ?? '#0b0b0c' }}>
       <Suspense fallback={null}>
-        <Exercise3D ids={[p.get('id') ?? 'squat']} progress={Number(p.get('k') ?? 0)} azimuth={az === null || az === 'auto' ? undefined : Number(az)} distance={p.get('d') ? Number(p.get('d')) : undefined} className="h-full w-full" fit={p.get('fit') ? Number(p.get('fit')) : undefined} />
+        <Exercise3D
+          ids={[p.get('id') ?? 'squat']}
+          progress={Number(p.get('k') ?? 0)}
+          azimuth={az === null || az === 'auto' ? undefined : Number(az)}
+          distance={p.get('d') ? Number(p.get('d')) : undefined}
+          className="h-full w-full"
+          fit={p.get('fit') ? Number(p.get('fit')) : undefined}
+        />
       </Suspense>
     </div>
   );
