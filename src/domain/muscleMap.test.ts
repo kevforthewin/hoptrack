@@ -41,7 +41,7 @@ describe('Muskelkarte', () => {
   });
 
   it('färbt nur Pixel der Gruppen und behält die Schattierung', () => {
-    const rgba = new Uint8ClampedArray([168, 168, 168, 255, 84, 84, 84, 255, 168, 168, 168, 255]);
+    const rgba = new Uint8ClampedArray([152, 152, 152, 255, 76, 76, 76, 255, 168, 168, 168, 255]);
     const labels = new Uint8ClampedArray([16, 16, 16, 255, 16, 16, 16, 255, 0, 0, 0, 255]); // Brust, Brust (dunkler), nichts
     tint(rgba, labels, { primary: ['Brust'], secondary: [] });
     expect([...rgba.slice(0, 3)]).toEqual([255, 92, 38]);

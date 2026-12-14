@@ -1,6 +1,6 @@
 /**
- * Muskelkarte (Vorder-/Rückansicht der Anatomie-Figur): welche Gruppen eingefärbt werden und wie.
- * Bilder: public/anatomy (scripts/anatomy/musclemap.py). Label-Karte: Grauwert = Gruppenindex × 16,
+ * Muskelkarte (Vorder-/Rückansicht der 3D-Figur): welche Gruppen eingefärbt werden und wie.
+ * Bilder: public/anatomy (scripts/render-musclemap.cjs + scripts/pack-dollmap.py). Label-Karte: Grauwert = Gruppenindex × 16,
  * Index = Position in MUSCLE_ORDER + 1.
  */
 import { canonMuscle, MUSCLE_ORDER } from './planVolume';
@@ -52,7 +52,7 @@ export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: 
   for (let i = 0; i < rgba.length; i += 4) {
     const r = role[(labels[i] + 8) >> 4];
     if (!r) continue;
-    const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 168; // Grauton der Figur ≈ 168
+    const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 152; // Grauton der Figur ≈ 152
     const k = lum > 1.3 ? 1.3 : lum;
     rgba[i] = (r === 1 ? pr : sr) * k;
     rgba[i + 1] = (r === 1 ? pg : sg) * k;

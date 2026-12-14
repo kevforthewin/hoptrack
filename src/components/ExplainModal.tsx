@@ -6,7 +6,7 @@ import { Modal, Segmented } from './ui';
 import { ExerciseDemo } from './ExerciseDemo';
 import { type AnyMovement } from '../domain/movement';
 import { type Roles } from '../domain/muscleMap';
-import { MuscleLegend, MuscleMap, MUSCLE_MAP_CREDIT } from './MuscleMap';
+import { MuscleLegend, MuscleMap } from './MuscleMap';
 
 // three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
 const Exercise3D = lazy(() => import('./Exercise3D'));
@@ -55,7 +55,6 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
             <h3 className="text-sm font-semibold">{tr('Muskeln')}</h3>
             <MuscleLegend roles={roles} />
             <p className="text-[11px] text-slate-500">{tr('Orange: Zielmuskel · Blau: hilft mit')}</p>
-            <p className="text-[10px] text-slate-600">{MUSCLE_MAP_CREDIT}</p>
           </div>
         </section>
       )}

@@ -2,6 +2,9 @@
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { setLook } from '../three/human3d';
+import { type Highlight } from '../domain/movement';
+
+const DevMap = lazy(() => import('./DevMap'));
 
 const Exercise3D = lazy(() => import('../components/Exercise3D'));
 
@@ -13,6 +16,13 @@ export default function Dev3D() {
   (globalThis as { HT_ONLY?: string }).HT_ONLY = p.get('only') ?? undefined;
   (globalThis as { HT_NOFIX?: boolean }).HT_NOFIX = p.get('nofix') === '1';
   const az = p.get('az');
+  const map = p.get('map');
+  if (map === 'front' || map === 'back')
+    return (
+      <Suspense fallback={null}>
+        <DevMap view={map} hl={(p.get('hl') ?? '').split(',').filter(Boolean) as Highlight[]} w={Number(p.get('w') ?? 480)} h={Number(p.get('h') ?? 1200)} />
+      </Suspense>
+    );
   return (
     <div style={{ width: Number(p.get('w') ?? 360), height: Number(p.get('h') ?? 320), background: p.get('bg') ?? '#0b0b0c' }}>
       <Suspense fallback={null}>

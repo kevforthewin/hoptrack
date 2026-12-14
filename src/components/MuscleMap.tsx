@@ -1,7 +1,7 @@
 import { tr, trName } from '../i18n';
 /**
- * Muskelkarte: Anatomie-Figur von vorne und hinten, Zielmuskeln orange, mitarbeitende blau.
- * Figur: Z-Anatomy (CC BY-SA 4.0) auf Basis von BodyParts3D (© DBCLS, CC BY 4.0).
+ * Muskelkarte: die 3D-Figur der App von vorne und hinten, Zielmuskeln orange, mitarbeitende blau.
+ * Figur: MakeHuman (CC0), Muskeln: BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
  */
 import { useEffect, useRef } from 'react';
 import { tint, type Roles } from '../domain/muscleMap';
@@ -104,5 +104,3 @@ export function MuscleLegend({ roles }: { roles: Roles }) {
     </div>
   );
 }
-
-export const MUSCLE_MAP_CREDIT = 'Figur: Z-Anatomy (CC BY-SA 4.0), BodyParts3D © DBCLS (CC BY 4.0)';
