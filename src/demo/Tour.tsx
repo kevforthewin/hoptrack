@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { askConfirm } from '../components/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Check, Link2, MapPin } from 'lucide-react';
+import { ArrowDown, Check, Link2, Repeat } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
@@ -10,33 +10,6 @@ import { all, getMeta, setMeta } from '../local/db';
 import { hasDemo, loadDemo, removeDemo } from './demoData';
 
 /* ---------- Bildelemente: echte Ausschnitte im Stil der App statt Symbolen ---------- */
-
-function GymsVisual() {
-  const rows = [
-    { gym: tr('Studio Ehrenfeld'), machine: tr('Brustpresse am Fenster'), last: '50 kg × 10', active: true },
-    { gym: tr('Studio Südstadt'), machine: tr('Brustpresse'), last: '45 kg × 12' },
-  ];
-  return (
-    <div className="w-full space-y-2.5">
-      <p className="mb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{tr('Brustpresse · dein letzter Satz')}</p>
-      {rows.map((r) => (
-        <div
-          key={r.gym}
-          className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${r.active ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,106,44,0.45)]' : 'bg-slate-900 opacity-70'}`}
-        >
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${r.active ? 'bg-[#ff6a2c] text-black' : 'bg-slate-800 text-slate-400'}`}>
-            <MapPin size={17} strokeWidth={2.2} />
-          </span>
-          <span className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-sm font-semibold">{r.gym}</span>
-            <span className="block truncate text-xs text-slate-500">{r.machine}</span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold tabular-nums">{r.last}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function SetVisual() {
   const rows = [
@@ -101,9 +74,58 @@ function ModelVisual() {
   );
 }
 
+function TechnikVisual() {
+  return (
+    <div className="flex w-full items-center gap-4 rounded-3xl bg-slate-900 p-4 text-left">
+      <div className="relative shrink-0">
+        <img src={`${import.meta.env.BASE_URL}technik/bench.webp`} alt="" className="h-28 w-28 rounded-2xl bg-black object-cover" />
+        <span className="absolute -right-1.5 -top-1.5 rounded-full bg-white px-1.5 text-[10px] font-black leading-5 text-black">3D</span>
+      </div>
+      <div className="min-w-0 space-y-1.5">
+        <p className="font-bold">{tr('Bankdrücken')}</p>
+        <div className="flex flex-wrap gap-1">
+          <span className="chip bg-[#ff6a2c]/20 text-[#ff8a50]">{tr('Brust')}</span>
+          <span className="chip bg-slate-800 text-slate-300">{tr('Trizeps')}</span>
+          <span className="chip bg-slate-800 text-slate-300">{tr('Vordere Schulter')}</span>
+        </div>
+        <p className="text-xs leading-snug text-slate-400">{tr('Tipp: Füße fest in den Boden drücken.')}</p>
+      </div>
+    </div>
+  );
+}
+
+function PlanVisual() {
+  const days = [
+    { name: tr('Ganzkörper A'), ex: tr('Beinpresse · Brustpresse · Latzug · …'), next: true },
+    { name: tr('Ganzkörper B'), ex: tr('Kreuzheben (rumänisch) · Rudern · …') },
+  ];
+  return (
+    <div className="w-full rounded-3xl bg-slate-900 p-4 text-left">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="font-bold">{tr('Ganzkörper')}</span>
+        <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Empfehlung von HopTrack')}</span>
+      </div>
+      <div className="space-y-1.5">
+        {days.map((d) => (
+          <div key={d.name} className={`rounded-xl px-3 py-2 ${d.next ? 'bg-slate-800' : 'opacity-60'}`}>
+            <span className="flex items-center justify-between text-sm font-semibold">
+              {d.name}
+              {d.next && <span className="text-xs font-semibold text-[#ff8a50]">{tr('als Nächstes')}</span>}
+            </span>
+            <span className="block truncate text-xs text-slate-400">{d.ex}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+        <Repeat size={13} /> {tr('5–8 Übungen à 3 Sätze, je nach Zeit')}
+      </p>
+    </div>
+  );
+}
+
 function StartVisual() {
   const steps = [
-    { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, Zeit – und dein Gym.') },
+    { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, wie oft, wie lange – und dein Gym.') },
     { t: tr('Plan vorgeschlagen'), d: tr('Mit Begründung – und jederzeit änderbar.') },
     { t: tr('Einfach trainieren'), d: tr('Immer der nächste Tag, egal wie oft du kommst.') },
   ];
@@ -127,19 +149,25 @@ const SLIDES = [
     visual: SetVisual,
     kicker: tr('Dein Gym-Tracker'),
     title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('Neben jedem Satz steht, was du zuletzt an dieser Maschine geschafft hast. Abhaken – Bestwerte markiert HopTrack von selbst.'),
+    text: tr('Neben jedem Satz steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert Bestwerte und sagt dir, wann du steigern kannst.'),
   },
   {
-    visual: GymsVisual,
-    kicker: tr('Auch für mehr als ein Studio'),
-    title: tr('50 kg sind nicht überall 50 kg.'),
-    text: tr('Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.'),
+    visual: PlanVisual,
+    kicker: tr('Dein Plan'),
+    title: tr('Ein bewährter Plan – fertig in einer Minute.'),
+    text: tr('HopTrack schlägt dir einen Plan passend zu Erfahrung, Ziel und Zeit vor. Kein fester Wochenplan: Du machst immer den nächsten Tag. Und alles bleibt änderbar.'),
+  },
+  {
+    visual: TechnikVisual,
+    kicker: tr('Technik'),
+    title: tr('Jede Übung in 3D erklärt.'),
+    text: tr('Die Bewegung aus jedem Winkel, die trainierten Muskeln markiert – dazu Tipps und die häufigsten Fehler.'),
   },
   {
     visual: ModelVisual,
-    kicker: tr('Neues Studio, bekannte Maschine'),
-    title: tr('Dieselbe Maschine? Dann kennst du dein Gewicht.'),
-    text: tr('Erster Besuch in Nippes? Sag einmal „Ja, dieselbe wie in Südstadt“ – und du startest mit deinen 45 kg statt zu raten.'),
+    kicker: tr('Auch für mehr als ein Studio'),
+    title: tr('50 kg sind nicht überall 50 kg.'),
+    text: tr('HopTrack merkt sich deine Gewichte pro Gym und Gerät. Dieselbe Maschine im neuen Studio? Einmal bestätigen – und du startest mit deinem Gewicht statt zu raten.'),
   },
   {
     visual: StartVisual,

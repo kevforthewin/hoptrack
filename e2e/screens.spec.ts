@@ -98,7 +98,11 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   await page.getByRole('link', { name: 'Profil' }).click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: 'Rundgang ansehen' }).click();
-  for (let k = 0; k < 3; k++) await page.getByRole('button', { name: 'Weiter' }).click();
+  // Folien: Satz, Plan, Technik in 3D, mehrere Studios, Start
+  for (const h of ['Letztes Mal 10, heute 11.', 'Ein bewährter Plan – fertig in einer Minute.', 'Jede Übung in 3D erklärt.', '50 kg sind nicht überall 50 kg.']) {
+    await expect(page.getByRole('heading', { name: h })).toBeVisible();
+    await page.getByRole('button', { name: 'Weiter' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'In drei Schritten startklar.' })).toBeVisible();
   // ganz unten: nicht von der Navigation verdeckt (Playwright klickt nur, wenn der Knopf oben liegt)
   const demo = page.getByRole('button', { name: 'Erst mit Beispieldaten umsehen' });
