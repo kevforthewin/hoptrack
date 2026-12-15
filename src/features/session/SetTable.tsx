@@ -1,4 +1,7 @@
 import { tr } from '../../i18n';
+import { LOCALE } from '../../i18n';
+import { useToggle } from '../../local/settings';
+import { BAR_KG, isBarbell, platesPerSide } from '../../domain/plates';
 /**
  * Satz-Tabelle nach gängigem Muster (Strong/Hevy):
  * - Spalten: Satz · Vorher · kg · Wdh. · ✓
@@ -65,6 +68,8 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   const focused = !useEditor ? -1 : (focusIdx ?? (sets.length < rows ? sets.length : -1));
   const step = (w: number) => inputStep(exercise, w, machine?.weightStepKg || 2.5);
   const steps = machine?.weightSteps;
+  const plateCalc = useToggle('plateCalc');
+  const showPlates = !!plateCalc && isBarbell(exercise);
   useEffect(() => {
     if (extraRows && sets.length >= target.length + extraRows) setExtraRows(0);
   }, [sets.length, target.length, extraRows]);
@@ -138,6 +143,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 firstHint={firstTime && !work.length && !logged && hint.weightKg === undefined}
                 step={step}
                 steps={steps}
+                plates={showPlates}
                 onNumber={logged ? () => setMenuFor(logged) : undefined}
                 onSave={async (v) => {
                   await onSave(v);
@@ -414,6 +420,7 @@ function SetEditor({
   type,
   step,
   steps,
+  plates,
   onNumber,
   onSave,
   onClose,
@@ -427,6 +434,7 @@ function SetEditor({
   type: Exercise['type'];
   step: (w: number) => number;
   steps?: number[];
+  plates?: boolean;
   onNumber?: () => void;
   onSave: (v: Partial<SetEntry>) => Promise<void>;
   onClose: () => void;
@@ -462,6 +470,7 @@ function SetEditor({
         onPlus={() => setW(stepUp(w ?? 0, step(w ?? 0), steps))}
         stepLabel={steps?.length ? undefined : fmtNumber(step(w ?? 0))}
       />
+      {plates && <PlateHint kg={w} />}
       <BigStepper
         label={tr('Wiederholungen')}
         unit={tr('Wdh.')}
@@ -555,3 +564,18 @@ const SET_KINDS: { id: SetKind; label: string; short?: string }[] = [
   { id: 'failure', label: tr('Bis Versagen'), short: 'F' },
 ];
 const kindOf = (s: SetEntry): SetKind => (s.isWarmup ? 'warmup' : (s.setType ?? 'normal'));
+
+const fmtPlate = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
+
+/** Scheibenrechner unter dem Gewicht: was pro Seite auf die 20-kg-Stange kommt */
+function PlateHint({ kg }: { kg?: number }) {
+  const r = kg === undefined ? null : platesPerSide(kg);
+  if (!r) return null;
+  return (
+    <p className="mt-1.5 text-center text-xs text-slate-400" data-testid="plates">
+      {tr('Pro Seite: {0}', [r.plates.length ? r.plates.map(fmtPlate).join(' + ') : '–'])}
+      {r.rest > 0 && <span className="text-orange-300">{' · ' + tr('{0} kg fehlen je Seite', [fmtPlate(r.rest)])}</span>}
+      <span className="text-slate-600">{' · ' + tr('Stange {0} kg', [BAR_KG])}</span>
+    </p>
+  );
+}

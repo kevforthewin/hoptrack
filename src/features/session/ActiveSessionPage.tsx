@@ -1,4 +1,6 @@
 import { tn, tr, trName } from '../../i18n';
+import { useToggle } from '../../local/settings';
+import { useWakeLock } from '../../local/wakeLock';
 import { splitOfDayName } from '../../domain/exerciseGroups';
 import { CleanupHint } from '../exercises/ExerciseCleanupPage';
 import { askConfirm } from '../../components/confirm';
@@ -39,6 +41,8 @@ const exOfKey = (k: string) => k.split(':')[1];
 export function ActiveSessionPage() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  // optional: Bildschirm im Training anlassen (Profil → Einstellungen)
+  useWakeLock(!!useToggle('keepAwake'));
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id);
     if (!alive(session)) return null;

@@ -1,6 +1,7 @@
 import { tr } from '../../i18n';
 import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
+import { BackupReminder } from './BackupReminder';
 import { useEffect, useState } from 'react';
 import { Footprints, HeartPulse, MapPin } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -107,6 +108,7 @@ export function HomePage() {
       <PageHeader title={tr('Training')} subtitle={new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} profile />
       <DemoBanner />
       <HealthNotice />
+      <BackupReminder />
       {deload?.active && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
           <span className="flex-1 text-slate-400">

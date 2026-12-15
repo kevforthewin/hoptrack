@@ -12,8 +12,11 @@ import { cloudEnabled } from '../../sync/supabase';
 import { deleteAccount, runSync, signOut, useSyncStore } from '../../sync/useSync';
 import { AuthForm } from './AuthForm';
 import { retryRejected } from '../../sync/engine';
-import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
+import { exportAll } from '../../local/backup';
+import { setToggle, useToggle, type Toggle } from '../../local/settings';
+import { askNotifyPermission } from '../../local/restNotify';
+import { isNative } from '../../platform';
 import { AvatarCard } from './AvatarCard';
 import { ExternalImport } from './ExternalImport';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -45,17 +48,6 @@ export function ProfilePage() {
     } catch (e) {
       setMsg(tr('Fehler: {0}', [(e as Error).message]));
     }
-  };
-
-  const exportJson = async () => {
-    const tables: Record<string, unknown[]> = {};
-    for (const t of [...SHARED_TABLES, ...PRIVATE_TABLES]) tables[t] = await db.table(t).toArray();
-    tables.meta = await db.meta.toArray();
-    const blob = new Blob([JSON.stringify({ format: 'gym-tracker-pro', version: 1, exportedAt: Date.now(), tables })], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `hoptrack-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
   };
 
   return (
@@ -121,7 +113,7 @@ export function ProfilePage() {
                   <p className="text-xs text-slate-500">{tr('Aus einer zuvor exportierten HopTrack-Datei. Vorhandene Daten bleiben erhalten.')}</p>
                 </>
               )}
-              <Button variant="secondary" className="w-full" onClick={exportJson}>
+              <Button variant="secondary" className="w-full" onClick={() => exportAll()}>
                 {tr('Alle Daten exportieren (JSON)')}
               </Button>
               <ExternalImport />
@@ -304,20 +296,56 @@ function Account() {
   );
 }
 
-/** Einstellungen fürs Training: Pause nach jedem Satz */
+/** Einstellungen fürs Training: Pause nach jedem Satz, optionale Helfer */
 function TrainingSettings() {
   const restSec = useRestSec();
   if (restSec === undefined) return null;
   return (
-    <label className="flex items-center justify-between gap-3 py-1 text-sm">
-      <span>{tr('Pause nach jedem Satz')}</span>
-      <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
-        {[...REST_OPTIONS, 0].map((o) => (
-          <option key={o} value={o}>
-            {restLabel(o)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className="flex items-center justify-between gap-3 py-1 text-sm">
+        <span>{tr('Pause nach jedem Satz')}</span>
+        <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
+          {[...REST_OPTIONS, 0].map((o) => (
+            <option key={o} value={o}>
+              {restLabel(o)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ToggleRow
+        k="restSound"
+        label={tr('Signal am Ende der Pause')}
+        hint={isNative ? tr('Ton und Mitteilung – auch bei gesperrtem Handy.') : tr('Ton, solange HopTrack geöffnet ist.')}
+      />
+      <ToggleRow k="keepAwake" label={tr('Bildschirm im Training anlassen')} hint={tr('Damit der Pausentimer sichtbar bleibt. Braucht etwas mehr Akku.')} />
+      <ToggleRow k="plateCalc" label={tr('Scheibenrechner')} hint={tr('Bei Langhantel-Übungen: welche Scheiben pro Seite.')} />
+      <ToggleRow k="backupReminder" label={tr('An Sicherung erinnern')} hint={tr('Nur ohne Konto, höchstens einmal im Monat.')} />
+    </>
+  );
+}
+
+function ToggleRow({ k, label, hint }: { k: Toggle; label: string; hint: string }) {
+  const on = useToggle(k);
+  if (on === undefined) return null;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className="flex w-full items-center gap-3 py-1.5 text-left text-sm"
+      onClick={async () => {
+        if (!on && k === 'restSound') await askNotifyPermission();
+        await setToggle(k, !on);
+      }}
+    >
+      <span className="flex-1">
+        {label}
+        <span className="block text-xs text-slate-500">{hint}</span>
+      </span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[1.375rem]' : 'translate-x-0.5'}`} />
+      </span>
+    </button>
   );
 }

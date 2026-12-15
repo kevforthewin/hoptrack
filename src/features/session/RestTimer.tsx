@@ -6,6 +6,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { getMeta, setMeta } from '../../local/db';
 import { createPortal } from 'react-dom';
 import { Timer, X } from 'lucide-react';
+import { useToggle } from '../../local/settings';
+import { beep, unlockAudio } from '../../local/sound';
+import { cancelRestEnd, scheduleRestEnd } from '../../local/restNotify';
 
 export const DEFAULT_REST_SEC = 90;
 export const REST_OPTIONS = [60, 90, 120, 180];
@@ -24,6 +27,13 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
   const [extra, setExtra] = useState({ for: 0, sec: 0 });
   const [skipped, setSkipped] = useState(0);
   const buzzed = useRef(0);
+  const sound = useToggle('restSound');
+  // iOS: Ton erst nach einer Berührung möglich – bei jedem Tippen im Training freischalten
+  useEffect(() => {
+    if (!sound) return;
+    document.addEventListener('pointerdown', unlockAudio);
+    return () => document.removeEventListener('pointerdown', unlockAudio);
+  }, [sound]);
   const add = lastSetAt && extra.for === lastSetAt ? extra.sec : 0;
   const end = lastSetAt ? lastSetAt + (restSec + add) * 1000 : 0;
   const visible = enabled && restSec > 0 && !!lastSetAt && skipped !== lastSetAt && now < end + DONE_SHOW_MS;
@@ -35,6 +45,12 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
     const t = setTimeout(() => setNow(Date.now()), toNextSecond > 0 ? toNextSecond + 5 : 1000);
     return () => clearTimeout(t);
   }, [visible, now, end]);
+  // App-Version: Mitteilung zum Pausenende, auch wenn das Handy gesperrt ist
+  const pending = !!sound && enabled && restSec > 0 && !!lastSetAt && skipped !== lastSetAt && end > Date.now();
+  useEffect(() => {
+    void (pending ? scheduleRestEnd(end) : cancelRestEnd());
+  }, [pending, end]);
+  useEffect(() => () => void cancelRestEnd(), []);
   // neuer Satz → sofort neu rechnen
   useEffect(() => setNow(Date.now()), [lastSetAt]);
   const left = Math.max(0, Math.ceil((end - now) / 1000));
@@ -42,8 +58,9 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
     if (visible && left === 0 && lastSetAt && buzzed.current !== lastSetAt) {
       buzzed.current = lastSetAt;
       navigator.vibrate?.([200, 100, 200]);
+      if (sound) beep();
     }
-  }, [visible, left, lastSetAt]);
+  }, [visible, left, lastSetAt, sound]);
 
   if (!visible || !lastSetAt) return null;
   const done = left === 0;
