@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { useAvatar } from '../local/avatar';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { velocityTracker } from './motion';
 import { createPortal } from 'react-dom';
@@ -50,14 +51,15 @@ export function Card({ children, className = '', id }: { children: ReactNode; cl
 /** Profil oben rechts auf den Hauptseiten (wie in anderen Apps) */
 export function ProfileButton() {
   const { pathname } = useLocation();
+  const avatar = useAvatar();
   return (
     <Link
       to="/profile"
       state={{ from: pathname }}
       aria-label={tr('Profil')}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200 transition-transform duration-150 active:scale-90 active:bg-slate-700"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-200 transition-transform duration-150 active:scale-90 active:bg-slate-700"
     >
-      <UserRound size={20} strokeWidth={2} />
+      {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <UserRound size={20} strokeWidth={2} />}
     </Link>
   );
 }

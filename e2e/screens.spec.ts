@@ -150,3 +150,17 @@ test('Profil oben rechts: von jeder Hauptseite erreichbar, zurück führt dorthi
     await expect(page.getByRole('link', { name: 'Profil' })).toBeVisible();
   }
 });
+
+test('Profilbild: Foto wählen, erscheint oben rechts, entfernen', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Profil' }).click();
+  // 1×1-PNG als Testbild
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.getByTestId('avatar-input').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByRole('img', { name: 'Profilbild' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('link', { name: 'Profil' }).locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByRole('button', { name: 'Entfernen', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Profilbild' })).toHaveCount(0);
+});

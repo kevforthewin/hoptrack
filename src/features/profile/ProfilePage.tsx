@@ -14,6 +14,7 @@ import { AuthForm } from './AuthForm';
 import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
+import { AvatarCard } from './AvatarCard';
 import { ExternalImport } from './ExternalImport';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PRIVACY_VERSION } from '../../legal/operator';
@@ -61,6 +62,7 @@ export function ProfilePage() {
     <>
       <PageHeader title={tr('Profil')} back={back} />
       <div className="space-y-4">
+        <AvatarCard />
         <Account />
 
         <Duplicates />
