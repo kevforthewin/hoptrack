@@ -34,6 +34,8 @@ export async function createPlanFromTemplate(templateId: string, frequency?: num
     }
   }
   await setMeta('weeklyGoal', freq);
+  // als HopTrack-Empfehlung kennzeichnen (Plan-Übersicht)
+  await setMeta('recommendedPlans', { ...((await getMeta<Record<string, string>>('recommendedPlans')) ?? {}), [plan.id]: templateId });
   return plan;
 }
 

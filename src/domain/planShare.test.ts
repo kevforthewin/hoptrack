@@ -23,7 +23,7 @@ describe('Pläne teilen', () => {
     expect(p.days.map((d) => d.n)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
     await importSharedPlan(p);
     const pdes = await all('planDayExercises');
-    expect(pdes.length).toBe(27);
+    expect(pdes.length).toBe(29); // 4 Tage × 7 Übungen + eigene
     expect(pdes.some((x) => x.slotId)).toBe(false);
     expect((await all('exercises')).some((e) => e.name === 'Kabel-Außenrotation')).toBe(true);
   });

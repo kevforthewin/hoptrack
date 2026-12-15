@@ -66,6 +66,7 @@ export function SetupPage() {
       const plan = await createPlanFromTemplate(pick.templateId, pick.freq, repStyleFor(profile), gym?.id, profile.minutes);
       await setActivePlan(plan.id);
       await setMeta('weeklyGoal', pick.freq);
+      await setMeta('trainingMinutes', profile.minutes);
       const days = (await all('planDays')).filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
       // erster Tag des neuen Plans auf der Startseite vorausgewählt
       await setMeta('lastStart', { gymId: gym?.id ?? '', dayId: days[0]?.id ?? '' });
@@ -168,9 +169,9 @@ export function SetupPage() {
               title={tr('Wie viel Zeit hast du pro Training?')}
               hint={tr('Mit Pausen, ohne Umziehen.')}
               options={[
-                { v: 45, label: tr('Etwa 45 Minuten'), sub: tr('Kompakt – höchstens 5 Übungen') },
-                { v: 60, label: tr('Etwa eine Stunde'), sub: tr('Der Standard') },
-                { v: 75, label: tr('Mehr als eine Stunde'), sub: tr('Eine Übung mehr pro Training') },
+                { v: 45, label: tr('Etwa 45 Minuten'), sub: tr('5 Übungen à 3 Sätze') },
+                { v: 60, label: tr('Etwa eine Stunde'), sub: tr('7 Übungen à 3 Sätze – der Standard') },
+                { v: 75, label: tr('Mehr als eine Stunde'), sub: tr('8 Übungen à 3 Sätze') },
               ]}
               value={profile.minutes}
               onPick={(v) => set('minutes', v)}

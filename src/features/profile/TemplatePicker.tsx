@@ -1,11 +1,11 @@
 import { tr, trName } from '../../i18n';
 import { CATALOG_EXERCISES } from '../../catalog/catalog';
 import { splitName } from '../../components/ExerciseName';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
-import { slotById, TEMPLATES } from '../../domain/slots';
-import { all, getMeta, save } from '../../local/db';
+import { repsFor, slotById, slotsForTime, TEMPLATES } from '../../domain/slots';
+import { all, getMeta, save, setMeta } from '../../local/db';
 import { createPlanFromTemplate } from '../../local/plans';
 import { TemplateFacts } from './PlanGuide';
 
@@ -15,6 +15,11 @@ const exampleName = (slotId: string) => {
   const e = CATALOG_EXERCISES.find((x) => x.id === slot?.alternatives[0]);
   return e ? splitName(trName(e.name)).title : (slot?.label ?? '');
 };
+const MINUTES: [number, string][] = [
+  [45, tr('45 min')],
+  [60, tr('60 min')],
+  [75, tr('75+ min')],
+];
 // Einsteiger-Empfehlung zuerst
 const ORDERED = [...TEMPLATES].sort((a, b) => Number(!!b.guide.beginner) - Number(!!a.guide.beginner));
 
@@ -23,12 +28,18 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
   const nav = useNavigate();
   const [openId, setOpenId] = useState<string | null>(null);
   const [freq, setFreq] = useState<Record<string, number>>({});
+  const [minutes, setMinutes] = useState(60);
+  // Zeit pro Training aus der Einrichtung übernehmen
+  useEffect(() => {
+    if (open) void getMeta<number>('trainingMinutes').then((m) => m && setMinutes(m));
+  }, [open]);
 
   const take = async (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id)!;
     // Übungen passend zum zuletzt genutzten Gym wählen
     const gymId = (await getMeta<{ gymId?: string }>('lastStart'))?.gymId || undefined;
-    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0], false, gymId);
+    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0], false, gymId, minutes);
+    await setMeta('trainingMinutes', minutes);
     onClose();
     nav(`/plan/${plan.id}`);
   };
@@ -41,9 +52,27 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Modal open={open} onClose={onClose} title={tr('Neuer Plan')}>
-      <p className="mb-3 text-sm text-slate-400">
-        {tr('Jeder Plan läuft im Wechsel: Du machst immer den nächsten Tag – egal, wie oft du in einer Woche kommst. Übungen kannst du danach jederzeit tauschen.')}
+      <Button variant="secondary" className="mb-4 w-full" onClick={empty}>
+        {tr('Eigenen Plan erstellen')}
+      </Button>
+      <h3 className="font-bold">{tr('Empfehlungen von HopTrack')}</h3>
+      <p className="mb-3 mt-0.5 text-sm text-slate-400">
+        {tr('Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag – Übungen kannst du danach jederzeit tauschen.')}
       </p>
+      <div className="mb-3 flex items-center gap-2" role="radiogroup" aria-label={tr('Zeit pro Training')}>
+        {MINUTES.map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={minutes === m}
+            onClick={() => setMinutes(m)}
+            className={`flex-1 rounded-full py-2 text-sm font-semibold ${minutes === m ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="space-y-2">
         {ORDERED.map((t) => {
           const f = freq[t.id] ?? t.frequencies[0];
@@ -67,14 +96,19 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
               </button>
               {expanded && (
                 <div className="mt-3 space-y-3">
-                  <TemplateFacts t={t} hideFits hideFreq />
+                  <TemplateFacts t={t} hideFits hideFreq hideCount />
                   <div className="space-y-2 rounded-xl bg-black/30 p-2.5">
-                    {t.days.map((d) => (
-                      <div key={d.name}>
-                        <p className="text-sm font-semibold">{d.name}</p>
-                        <p className="text-xs text-slate-400">{d.slots.map(exampleName).join(' · ')}</p>
-                      </div>
-                    ))}
+                    {t.days.map((d) => {
+                      const slots = slotsForTime(d, minutes);
+                      return (
+                        <div key={d.name}>
+                          <p className="text-sm font-semibold">
+                            {d.name} <span className="font-normal text-slate-500">{tr('· {0} Übungen à {1} Sätze', [slots.length, repsFor(slotById(slots[0])!).sets])}</span>
+                          </p>
+                          <p className="text-xs text-slate-400">{slots.map(exampleName).join(' · ')}</p>
+                        </div>
+                      );
+                    })}
                   </div>
                   {t.frequencies.length > 1 && (
                     <div className="flex items-center gap-2">
@@ -105,9 +139,6 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
           );
         })}
         <PastePlan onDone={onClose} />
-        <Button variant="ghost" className="w-full" onClick={empty}>
-          {tr('Leeren Plan anlegen')}
-        </Button>
       </div>
     </Modal>
   );

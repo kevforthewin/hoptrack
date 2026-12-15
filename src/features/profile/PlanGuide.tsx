@@ -1,18 +1,28 @@
 import { tr } from '../../i18n';
 /** Erklärkarte zu den Plan-Vorlagen: für wen, was daran gut ist, was man wissen sollte – zum Vergleichen vor der Wahl. */
 import { Button, Modal } from '../../components/ui';
-import { TEMPLATES, type Template } from '../../domain/slots';
+import { slotsForTime, TEMPLATES, type Template } from '../../domain/slots';
 
 /** „6–7 Übungen“ pro Training, aus den Tagen der Vorlage */
 const exerciseRange = (t: Template) => {
-  const n = t.days.map((d) => d.slots.length);
-  const lo = Math.min(...n);
-  const hi = Math.max(...n);
+  // je nach Zeit pro Training (45 min bis über 60 min)
+  const lo = Math.min(...t.days.map((d) => slotsForTime(d, 45).length));
+  const hi = Math.max(...t.days.map((d) => slotsForTime(d, 75).length));
   return lo === hi ? String(lo) : `${lo}–${hi}`;
 };
 
 /** Eckdaten und die drei Zeilen einer Vorlage – im Vergleich und beim Aufklappen unter „+ Plan“ */
-export function TemplateFacts({ t, hideFits, hideFreq }: { t: Template; /** steht schon in der Kopfzeile */ hideFits?: boolean; hideFreq?: boolean }) {
+export function TemplateFacts({
+  t,
+  hideFits,
+  hideFreq,
+  hideCount,
+}: {
+  t: Template;
+  /** steht schon in der Kopfzeile */ hideFits?: boolean;
+  hideFreq?: boolean;
+  /** Übungen je Tag stehen schon in der Tagesliste */ hideCount?: boolean;
+}) {
   const freq = t.frequencies
     .slice()
     .sort((a, b) => a - b)
@@ -26,7 +36,7 @@ export function TemplateFacts({ t, hideFits, hideFreq }: { t: Template; /** steh
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
         {!hideFreq && <span className="chip bg-slate-700 text-slate-200">{tr('{0}× pro Woche', [freq])}</span>}
-        <span className="chip bg-slate-700 text-slate-200">{tr('{0} Übungen pro Training', [exerciseRange(t)])}</span>
+        {!hideCount && <span className="chip bg-slate-700 text-slate-200">{tr('{0} Übungen pro Training', [exerciseRange(t)])}</span>}
         {t.guide.beginner && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Für Einsteiger empfohlen')}</span>}
       </div>
       <dl className="space-y-1.5 text-sm">

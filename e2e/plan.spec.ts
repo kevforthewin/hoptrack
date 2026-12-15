@@ -28,3 +28,29 @@ test('Plan bearbeiten: Übung antippen, Sätze ändern, verschieben, tauschen oh
     .fill('Latzug');
   await expect(page.getByRole('dialog').getByText('Latzug', { exact: true })).toHaveCount(0);
 });
+
+test('Neuer Plan: HopTrack-Empfehlung je Zeit (45 → 5, 60 → 7 Übungen), eigener Plan bleibt ein Tipp', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Eigenen Plan erstellen' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Empfehlungen von HopTrack' })).toBeVisible();
+  // Zeit aus der Einrichtung (1 h) ist vorgewählt
+  await expect(dialog.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
+  await dialog.getByRole('button', { name: /Push \/ Pull \/ Legs/ }).click();
+  await expect(dialog.getByText('· 7 Übungen à 3 Sätze')).toHaveCount(3);
+  await dialog.getByRole('radio', { name: '45 min' }).click();
+  await expect(dialog.getByText('· 5 Übungen à 3 Sätze')).toHaveCount(3);
+  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+  // Plan mit 5 Übungen pro Tag angelegt
+  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Aktivieren' }).first().click();
+  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
+  // eigener Plan: ohne Kennzeichnung
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eigenen Plan erstellen' }).click();
+  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+});

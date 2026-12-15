@@ -43,6 +43,20 @@ export const SLOTS: Slot[] = [
     alternatives: ['seated-row', 'cable-row', 't-bar-row', 'high-row', 'db-row'],
   },
   {
+    id: 'pull-2',
+    why: tr('Zweite Rückenübung – für einen dichten Rücken'),
+    label: tr('Rücken (Variante)'),
+    compound: true,
+    alternatives: ['high-row', 't-bar-row', 'db-row', 'cable-row', 'seated-row', 'barbell-row'],
+  },
+  {
+    id: 'chest-2',
+    why: tr('Zweite Druckübung für die Brust'),
+    label: tr('Brust (Variante)'),
+    compound: true,
+    alternatives: ['decline-chest-press', 'db-bench-press', 'dips', 'smith-bench-press'],
+  },
+  {
     id: 'squat',
     why: tr('Hauptübung für die Beine'),
     label: tr('Kniebeuge-Muster'),
@@ -50,6 +64,13 @@ export const SLOTS: Slot[] = [
     alternatives: ['leg-press', 'hack-squat', 'pendulum-squat', 'belt-squat', 'squat'],
   },
   { id: 'hinge', why: tr('Gesäß und Beinrückseite'), label: tr('Hüfte strecken'), compound: true, alternatives: ['romanian-deadlift', 'hip-thrust', 'back-extension'] },
+  {
+    id: 'single-leg',
+    why: tr('Ein Bein nach dem anderen – Gesäß, Beine und Gleichgewicht'),
+    label: tr('Einbeinig'),
+    compound: true,
+    alternatives: ['bulgarian-split-squat', 'lunges', 'step-up'],
+  },
   { id: 'chest-iso', why: tr('Ergänzung für die Brust'), label: tr('Brust isoliert'), compound: false, alternatives: ['butterfly', 'cable-fly'] },
   {
     id: 'lateral-raise',
@@ -66,6 +87,7 @@ export const SLOTS: Slot[] = [
   { id: 'leg-extension', why: tr('Vorderer Oberschenkel gezielt'), label: tr('Beinstrecker'), compound: false, alternatives: ['leg-extension'] },
   { id: 'leg-curl', why: tr('Beinrückseite gezielt'), label: tr('Beinbeuger'), compound: false, alternatives: ['leg-curl-seated', 'leg-curl-lying'] },
   { id: 'calves', why: tr('Waden'), label: tr('Waden'), compound: false, alternatives: ['calf-raise', 'seated-calf-raise'] },
+  { id: 'glutes', why: tr('Gesäß gezielt'), label: tr('Gesäß'), compound: false, alternatives: ['hip-thrust', 'glute-machine', 'cable-kickback', 'glute-bridge'] },
   { id: 'adductors', why: tr('Innenseite der Oberschenkel'), label: tr('Adduktoren'), compound: false, alternatives: ['adductor'] },
   { id: 'abs', why: tr('Bauch und Rumpfstabilität'), label: tr('Bauch'), compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise'] },
   { id: 'shrug', why: tr('Oberer Rücken und Nacken'), label: tr('Nacken'), compound: false, alternatives: ['shrug-machine', 'shrug'] },
@@ -73,7 +95,12 @@ export const SLOTS: Slot[] = [
 
 export const slotById = (id?: string) => SLOTS.find((s) => s.id === id);
 
-/** Übungen eines Vorlagen-Tags je nach Zeit: ca. 45 min → höchstens 5 (Grundübungen zuerst), über 60 min → plus Extra-Übung */
+/**
+ * Übungen eines Vorlagen-Tags je nach Zeit (immer 3 Sätze pro Übung):
+ * ca. 45 min → 5 Übungen, ca. 60 min → 7, mehr als 60 min → 8 (plus Extra-Übung).
+ * Faustregel: ein Satz mit Pause (Grundübung 2–3 min, Isolation 1–2 min) dauert rund 2½ Minuten,
+ * dazu ca. 5 Minuten Aufwärmen – 45 min ≈ 15 Sätze, 60 min ≈ 21, 75 min ≈ 24.
+ */
 export const slotsForTime = (day: { slots: string[]; extra?: string }, minutes?: number) =>
   minutes && minutes <= 45 ? day.slots.slice(0, 5) : minutes && minutes > 60 && day.extra && !day.slots.includes(day.extra) ? [...day.slots, day.extra] : day.slots;
 /**
@@ -102,6 +129,11 @@ export interface Template {
   guide: { fits: string; pro: string; note: string; beginner?: boolean };
 }
 
+/**
+ * HopTrack-Empfehlungen. Jeder Tag hat 7 Übungen (≈ 60 min): die ersten 5 sind die 45-Minuten-Version
+ * (Grundübungen zuerst), `extra` kommt bei mehr als 60 min dazu. Grundlage (Stand der Trainingswissenschaft):
+ * etwa 10–20 harte Sätze pro Muskel und Woche, jeder Muskel möglichst zweimal pro Woche, Grundübungen vor Isolation.
+ */
 export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
@@ -114,10 +146,10 @@ export const TEMPLATES: Template[] = [
       note: tr('Läuft am besten mit festen Tagen, z. B. Mo, Di, Do, Fr.'),
     },
     days: [
-      { name: tr('Upper A'), slots: ['horizontal-push', 'horizontal-pull', 'vertical-push', 'vertical-pull', 'lateral-raise', 'biceps', 'triceps'], extra: 'abs' },
-      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'], extra: 'adductors' },
-      { name: tr('Upper B'), slots: ['incline-push', 'vertical-pull', 'chest-iso', 'horizontal-pull', 'rear-delt', 'triceps-2', 'biceps-2'], extra: 'lateral-raise' },
-      { name: tr('Lower B'), slots: ['hinge', 'squat', 'leg-curl', 'leg-extension', 'adductors', 'calves'], extra: 'abs' },
+      { name: tr('Upper A'), slots: ['horizontal-push', 'vertical-pull', 'vertical-push', 'horizontal-pull', 'lateral-raise', 'triceps', 'biceps'], extra: 'rear-delt' },
+      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-curl', 'leg-extension', 'calves', 'adductors', 'abs'], extra: 'glutes' },
+      { name: tr('Upper B'), slots: ['incline-push', 'horizontal-pull', 'vertical-pull', 'chest-iso', 'rear-delt', 'triceps-2', 'biceps-2'], extra: 'lateral-raise' },
+      { name: tr('Lower B'), slots: ['hinge', 'single-leg', 'leg-extension', 'leg-curl', 'glutes', 'calves', 'abs'], extra: 'adductors' },
     ],
   },
   {
@@ -131,9 +163,9 @@ export const TEMPLATES: Template[] = [
       note: tr('Mit drei Tagen kommt jeder Muskel einmal pro Woche dran, mit sechs Tagen zweimal.'),
     },
     days: [
-      { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps'], extra: 'chest-iso' },
-      { name: 'Pull', slots: ['vertical-pull', 'horizontal-pull', 'rear-delt', 'biceps', 'shrug'], extra: 'biceps-2' },
-      { name: 'Legs', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'abs'], extra: 'adductors' },
+      { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps', 'chest-iso', 'triceps-2'], extra: 'abs' },
+      { name: 'Pull', slots: ['vertical-pull', 'horizontal-pull', 'pull-2', 'rear-delt', 'biceps', 'biceps-2', 'shrug'], extra: 'abs' },
+      { name: 'Legs', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'adductors', 'abs'], extra: 'glutes' },
     ],
   },
   {
@@ -148,8 +180,8 @@ export const TEMPLATES: Template[] = [
       beginner: true,
     },
     days: [
-      { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'abs'], extra: 'triceps' },
-      { name: tr('Ganzkörper B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps'], extra: 'calves' },
+      { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'triceps', 'abs'], extra: 'calves' },
+      { name: tr('Ganzkörper B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps', 'calves'], extra: 'abs' },
     ],
   },
   {
@@ -163,11 +195,11 @@ export const TEMPLATES: Template[] = [
       note: tr('Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.'),
     },
     days: [
-      { name: tr('Brust'), slots: ['horizontal-push', 'incline-push', 'chest-iso', 'triceps'], extra: 'triceps-2' },
-      { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'hinge', 'rear-delt'], extra: 'biceps' },
-      { name: tr('Schultern'), slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'shrug'], extra: 'abs' },
-      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves'], extra: 'adductors' },
-      { name: tr('Arme'), slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs'] },
+      { name: tr('Brust'), slots: ['horizontal-push', 'incline-push', 'chest-2', 'chest-iso', 'triceps', 'triceps-2', 'abs'], extra: 'lateral-raise' },
+      { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'pull-2', 'hinge', 'rear-delt', 'shrug', 'biceps'], extra: 'abs' },
+      { name: tr('Schultern'), slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'incline-push', 'shrug', 'triceps', 'abs'], extra: 'biceps' },
+      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'single-leg', 'adductors'], extra: 'abs' },
+      { name: tr('Arme'), slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs', 'lateral-raise', 'rear-delt'], extra: 'shrug' },
     ],
   },
 ];
