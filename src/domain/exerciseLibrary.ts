@@ -1199,6 +1199,76 @@ FRONT.push(
     mistake: 'Schultern kreisen oder die Arme beugen.',
   },
 );
+// Varianten mit eigenem Text (gleiche Bewegung wie die Grundübung, anderes Gerät oder andere Fußstellung)
+SIDE.push(
+  {
+    ...variant('preacher-curl', 'preacher', 'Scott-Curls', [{ k: 'seat' }, { k: 'armPad' }, { k: 'barbell' }]),
+    setup: 'SZ-Stange im Untergriff, Oberarme ganz auf dem schrägen Polster, Achseln an der Oberkante.',
+    steps: ['Stange Richtung Schultern beugen', 'Oberarme bleiben auf dem Polster', 'Langsam ablassen, bis die Arme fast gestreckt sind'],
+    mistake: 'Unten ruckartig durchstrecken oder den Po vom Sitz heben.',
+  },
+  {
+    ...variant('db-overhead-triceps', 'overhead-triceps', 'Trizepsdrücken über Kopf (Kurzhantel)', [{ k: 'dumbbell' }]),
+    setup: 'Aufrecht stehen, Kurzhanteln über dem Kopf, Oberarme neben den Ohren.',
+    steps: ['Hanteln hinter dem Kopf absenken, bis du die Dehnung im Trizeps spürst', 'Oberarme bleiben still', 'Arme wieder nach oben strecken'],
+    mistake: 'Ellenbogen weit nach außen nehmen oder ins Hohlkreuz fallen.',
+  },
+  {
+    ...variant('sumo-deadlift', 'deadlift', 'Kreuzheben (Sumo)', [{ k: 'barbell' }]),
+    // aufrechter als beim klassischen Kreuzheben: Hüfte tiefer, Schienbeine senkrecht
+    start: stand(134, 246, 174, { hand: [4, 56], elbow: 'back' }),
+    // oben: Stange liegt vor den Oberschenkeln (Hände eng, also vor statt neben den Beinen)
+    end: stand(180, 180, 180, { hand: [10, 56], elbow: 'back' }),
+    highlight: ['glutes', 'quads', 'adductors'],
+    secondary: ['hamstrings', 'lowerBack', 'traps', 'forearm'],
+    setup: 'Füße weit auseinander, Zehen nach außen, Hände schulterbreit innerhalb der Knie an der Stange.',
+    steps: [
+      'Knie nach außen drücken, Rücken gerade, Brust hoch',
+      'Stange nah am Körper vom Boden lösen, Beine und Hüfte gleichzeitig strecken',
+      'Oben aufrecht stehen, kontrolliert zurück',
+    ],
+    mistake: 'Knie fallen nach innen oder die Hüfte schießt zuerst nach oben.',
+  },
+  {
+    ...variant('decline-bench', 'bench', 'Negativ-Bankdrücken', [{ k: 'bench' }, { k: 'barbell' }]),
+    // Kopf tiefer als die Hüfte (Bank etwa 15° negativ)
+    start: { ...SIDE.find((m) => m.id === 'bench')!.start, torso: 284 },
+    end: { ...SIDE.find((m) => m.id === 'bench')!.end, torso: 284 },
+    setup: 'Auf der Negativbank liegen, Beine unter den Polstern eingehakt, Schulterblätter zusammen.',
+    steps: ['Stange kontrolliert zur unteren Brust senken', 'Ellenbogen etwa 45–70° vom Körper', 'Senkrecht nach oben drücken'],
+    mistake: 'Die Stange zu weit oben am Hals absenken.',
+  },
+  {
+    id: 'incline-db-curl',
+    title: 'Schrägbank-Curls',
+    // auf der Schrägbank (~45°) angelehnt, Arme hängen senkrecht – der Bizeps startet gedehnt
+    start: { root: [118, 132], rootAt: 'pelvis', torso: 226, upperArm: 0, forearm: 4, thigh: 80, shin: 6 },
+    end: { root: [118, 132], rootAt: 'pelvis', torso: 226, upperArm: 6, forearm: 148, thigh: 80, shin: 6 },
+    highlight: ['biceps'],
+    secondary: ['forearm'],
+    gear: [{ k: 'bench' }, { k: 'dumbbell' }],
+    setup: 'Bank auf etwa 45–60° stellen, Rücken anlehnen, Arme hängen gerade nach unten.',
+    steps: ['Hanteln Richtung Schultern beugen', 'Oberarme bleiben senkrecht hängen', 'Langsam ganz ablassen, bis die Arme gestreckt sind'],
+    mistake: 'Die Schultern nach vorne ziehen, damit es leichter wird.',
+  },
+  {
+    ...variant('db-fly', 'bench', 'Fliegende (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
+    highlight: ['chest'],
+    secondary: ['frontDelt'],
+    setup: 'Auf der Flachbank liegen, Kurzhanteln über der Brust, Handflächen zeigen zueinander, Ellenbogen leicht gebeugt.',
+    steps: ['Arme in einem weiten Bogen seitlich absenken', 'Bis du eine Dehnung in der Brust spürst', 'Im gleichen Bogen wieder über der Brust zusammenführen'],
+    mistake: 'Die Arme beugen und strecken wie beim Drücken – der Winkel im Ellenbogen bleibt gleich.',
+  },
+  {
+    ...variant('goblet-squat', 'squat', 'Goblet Squat', [{ k: 'goblet' }]),
+    // eine Kurzhantel senkrecht vor der Brust, Ellenbogen zeigen nach unten
+    start: stand(180, 180, 180, { upperArm: 22, forearm: 168 }),
+    end: stand(156, 270, 146, { upperArm: 34, forearm: 178 }),
+    setup: 'Eine Kurzhantel senkrecht vor der Brust halten, Füße etwas weiter als schulterbreit.',
+    steps: ['Hüfte nach hinten-unten, Oberkörper bleibt aufrecht', 'Ellenbogen zwischen die Knie absenken', 'Aus der Tiefe kraftvoll hochdrücken'],
+    mistake: 'Die Hantel vom Körper weg kippen lassen und den Rücken runden.',
+  },
+);
 
 const ALL = new Map<string, AnyMovement>([...SIDE, ...FRONT].map((m) => [m.id, m]));
 export const ALL_MOVEMENTS: AnyMovement[] = [...SIDE, ...FRONT];
@@ -1278,33 +1348,33 @@ const BY_EXERCISE: Record<string, string[]> = {
   'seated-calf-raise': ['seated-calf'],
   'ab-crunch': ['crunch'],
   'hanging-leg-raise': ['leg-raise'],
+  'preacher-curl': ['preacher-curl'],
+  'db-overhead-triceps': ['db-overhead-triceps'],
+  'sumo-deadlift': ['sumo-deadlift'],
+  'decline-bench-press': ['decline-bench'],
+  'incline-db-curl': ['incline-db-curl'],
+  'db-fly': ['db-fly'],
+  'goblet-squat': ['goblet-squat'],
 };
 
 /** Katalog-Übungen, die (noch) keine Animation haben – zeigen das Muskel-Icon. Jede neue Animation hier austragen. */
 export const NO_ANIMATION_YET = new Set([
-  'decline-bench-press',
   'push-up',
-  'db-fly',
   'overhead-press',
   'arnold-press',
   'smith-shoulder-press',
   'db-front-raise',
   'upright-row',
   'skullcrusher',
-  'db-overhead-triceps',
   'triceps-kickback',
   'bench-dips',
   'straight-arm-pulldown',
   'inverted-row',
   'rear-delt-fly-db',
-  'preacher-curl',
-  'incline-db-curl',
   'concentration-curl',
   'front-squat',
-  'goblet-squat',
   'bulgarian-split-squat',
   'step-up',
-  'sumo-deadlift',
   'trap-bar-deadlift',
   'glute-bridge',
   'cable-kickback',

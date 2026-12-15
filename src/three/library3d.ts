@@ -693,6 +693,26 @@ CFG['barbell-curl'] = { ...CFG.curl };
 CFG['barbell-row'] = { ...CFG['t-bar-row'], handX: 0.25, grip: 'over', handFwd: 0 };
 CFG['db-rdl'] = { ...CFG.rdl, grip: 'neutral', handX: 0.2 };
 CFG['chin-up'] = { ...CFG.pullup, grip: 'under', fixedHandX: 0.22 };
+CFG['preacher-curl'] = { ...CFG.preacher };
+CFG['decline-bench'] = { ...CFG.bench };
+CFG['incline-db-curl'] = { ...CFG.curl, az: 50 };
+// Fliegende: Ellenbogen leicht gebeugt, weiter Bogen von seitlich unten bis über die Brust
+CFG['db-fly'] = {
+  ...CFG.bench,
+  grip: 'neutral',
+  arms: {
+    start: { elbow: [0.3, -0.02, 0.0], hand: [0.56, -0.02, 0.13] },
+    mid: { elbow: [0.27, -0.02, 0.17], hand: [0.42, -0.02, 0.4] },
+    end: { elbow: [0.17, -0.02, 0.27], hand: [0.09, -0.02, 0.53] },
+    space: 'chest',
+    fixed: true,
+  },
+};
+// Hantel vor der Brust: Hände dicht beieinander unter dem Kinn
+CFG['goblet-squat'] = { ...CFG.squat, handsAt: { space: 'chest', at: [0.06, 0.32, 0.24], pole: [0.3, -1, 0.3] }, grip: 'neutral', wristDev: false, kneeOut: 0.35, footX: 0.2 };
+CFG['db-overhead-triceps'] = { ...CFG['overhead-triceps'] };
+// Sumo: Füße weit, Zehen nach außen, Hände schulterbreit innerhalb der Knie
+CFG['sumo-deadlift'] = { ...CFG.deadlift, footX: 0.34, kneeOut: 0.6, handX: 0.15 };
 // eng: Hände schulterbreit, Ellenbogen am Körper (~50° zum Rumpf), Stange unten an der unteren Brust
 // (~14 cm unter dem Schultergelenk, nicht tiefer als beim Bankdrücken), Unterarm dort fast senkrecht
 CFG['close-grip-bench'] = {

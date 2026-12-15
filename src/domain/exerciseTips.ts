@@ -16,6 +16,8 @@ const TIPS: Record<string, string[]> = {
     'Füße fest in den Boden drücken – das gibt Stabilität, ohne den Po anzuheben.',
     'Schwere Sätze nur mit Sicherung: Ablagen tief einstellen oder jemanden fragen.',
   ],
+  'decline-bench': ['Nur mit Partner oder in der Multipresse schwer trainieren – das Ablegen ist in Schräglage schwieriger.', 'Spüren solltest du es im unteren Teil der Brust.'],
+  'db-fly': ['Lieber leichter: schon kleine Gewichte dehnen die Brust stark.', 'Unten nur so tief, wie es für die Schulter angenehm ist.'],
   'incline-bench': ['Stange etwas höher auf der Brust aufsetzen als beim flachen Bankdrücken.', 'Spüren solltest du es in oberer Brust und vorderer Schulter.'],
   'close-grip-bench': ['Ellenbogen streifen fast den Oberkörper – so arbeitet vor allem der Trizeps.', 'Etwas weniger Gewicht als beim normalen Bankdrücken nehmen.'],
   dips: [
@@ -58,6 +60,7 @@ const TIPS: Record<string, string[]> = {
     'Unten die Arme ganz strecken und kurz halten.',
     'Mit Seil statt Stange kannst du unten die Hände auseinanderziehen.',
   ],
+  'db-overhead-triceps': ['Mit einer Hantel in beiden Händen ist es oft angenehmer für die Schultern.', 'Bauch fest – der Rücken bleibt gerade.'],
   'overhead-triceps': ['Ellenbogen zeigen nach vorne, nicht weit nach außen.', 'Spüren solltest du eine Dehnung hinten am Oberarm.'],
   // Rücken
   pulldown: [
@@ -87,6 +90,8 @@ const TIPS: Record<string, string[]> = {
   ],
   'cable-curl': ['Einen kleinen Schritt zurück, damit das Kabel schon unten Spannung hat.', 'Oben kurz halten und den Bizeps anspannen.'],
   preacher: ['Oberarme liegen ganz auf dem Polster.', 'Unten nicht ruckartig durchstrecken – das schont den Ellenbogen.'],
+  'preacher-curl': ['Polster so einstellen, dass die Achseln oben an der Kante liegen.', 'Unten nicht ganz durchstrecken – das schont den Ellenbogen.'],
+  'incline-db-curl': ['Kopf und Schultern bleiben an der Lehne.', 'Leichter als beim stehenden Curl anfangen – die gedehnte Position ist härter.'],
   'hammer-curl': ['Daumen zeigen die ganze Zeit nach oben.', 'Trainiert neben dem Bizeps auch den Unterarm.'],
   // Beine
   squat: [
@@ -94,6 +99,7 @@ const TIPS: Record<string, string[]> = {
     'So tief, wie du den Rücken gerade halten kannst – mindestens bis die Oberschenkel waagerecht sind.',
     'Vor dem Absenken tief einatmen und den Bauch fest machen.',
   ],
+  'goblet-squat': ['Gut zum Lernen der Kniebeuge: die Hantel vorne hält den Oberkörper aufrecht.', 'Fersen bleiben am Boden – sonst die Füße etwas weiter stellen.'],
   'smith-squat': ['Füße etwas vor die Stange stellen – so bleibt der Oberkörper aufrechter.', 'Sicherungshaken immer einhängen, wenn du pausierst.'],
   'leg-press': [
     'Füße höher auf der Platte = mehr Gesäß und Beinrückseite, tiefer = mehr vorderer Oberschenkel.',
@@ -115,6 +121,11 @@ const TIPS: Record<string, string[]> = {
     'Stange über der Fußmitte, Schienbeine berühren sie fast.',
     'Vor dem Hochziehen die Arme lang machen und den Rücken fest – „Spannung aufbauen“.',
     'Erst mit wenig Gewicht die Technik üben, gerne mit Video von der Seite.',
+  ],
+  'sumo-deadlift': [
+    'Füße so weit, dass die Schienbeine beim Start fast senkrecht stehen.',
+    'Knie zeigen in Richtung der Fußspitzen.',
+    'Trifft neben Gesäß und Beinen auch die Innenseite der Oberschenkel.',
   ],
   'hip-thrust': [
     'Oben Kinn zur Brust, Rippen unten – so bleibt der Rücken neutral.',

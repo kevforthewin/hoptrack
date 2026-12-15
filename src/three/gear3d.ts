@@ -250,7 +250,8 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // in Bauchlage liegt das Polster daher tiefer als in Rückenlage
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(b.joints.chest.getWorldQuaternion(new THREE.Quaternion()));
         // Schrägbank (Rumpf deutlich geneigt): Polster senkrecht hinter dem Rücken statt senkrecht darunter
-        const inclined = g.k === 'bench' && lying && Math.abs(s0.up.y) > 0.3;
+        // Negativbank (Kopf tiefer): Polster folgt ebenfalls dem Rumpf
+        const inclined = g.k === 'bench' && lying && (Math.abs(s0.up.y) > 0.3 || s0.up.y < -0.15);
         const n = g.k === 'bench' && lying && !inclined ? V(0, -1, 0) : s0.back;
         const prone = lying && fwd.y < -0.5;
         // Schrägbank: Oberkörper liegt angelehnt, Polster etwas weiter hinten
@@ -577,9 +578,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           });
           break;
         }
-        const floorLift = ['deadlift', 'rdl', 'hip-thrust'].includes(spec.id);
+        const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust'].includes(spec.id);
         // SZ-Curl: kurze Stange mit kleinen Scheiben
-        const bb = add(spec.id === 'ez-curl' ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
+        const bb = add(spec.id === 'ez-curl' || spec.id === 'preacher-curl' ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
         ups.push(() => {
           bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
         });
@@ -624,6 +625,16 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           add(tube(V(x, top.y - 0.04, zs[1]), V(x, top.y - 0.04, zs[1] - 0.08), mats, 0.04));
         }
         for (const z of zs) add(tube(V(-0.62, 2.3, z), V(0.62, 2.3, z), mats, 0.065));
+        break;
+      }
+      case 'goblet': {
+        // eine Kurzhantel senkrecht zwischen beiden Händen
+        const db = add(dumbbell(mats));
+        ups.push(() => {
+          // Hände halten die obere Hantelscheibe
+          db.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L'))).addScaledVector(UP, -0.09);
+          db.quaternion.setFromUnitVectors(V(0, 0, 1), UP);
+        });
         break;
       }
       case 'dumbbell':

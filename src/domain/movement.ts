@@ -207,6 +207,8 @@ export type Gear =
   | { k: 'barbell' }
   | { k: 'barBack' }
   | { k: 'dumbbell' }
+  /** eine Kurzhantel senkrecht vor der Brust, in beiden Händen */
+  | { k: 'goblet' }
   | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean; tower?: boolean; /** einarmig mit Einzelgriff */ single?: boolean }
   | { k: 'kneePad' }
   | { k: 'anklePad' }
