@@ -15,7 +15,7 @@ import { MuscleStrip } from '../../components/ExerciseBrowser';
 import { splitName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { canonMuscle } from '../../domain/planVolume';
+import { browseGroup } from '../../domain/exerciseGroups';
 import { technikFor } from '../../domain/technik';
 import type { Exercise } from '../../model/types';
 
@@ -110,7 +110,7 @@ export function TechnikPage() {
       const t = q.trim().toLowerCase();
       if (t && !base.includes(t) && !name.includes(t) && !mg.toLowerCase().includes(t) && !trName(mg).toLowerCase().includes(t)) continue;
       seen.add(base);
-      const g = canonMuscle(mg);
+      const g = browseGroup(mg);
       out.set(g, [...(out.get(g) ?? []), e]);
     }
     // Cardio-Geräte ans Ende

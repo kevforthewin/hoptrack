@@ -27,3 +27,10 @@ describe('Übungen gruppieren', () => {
     expect(splitOfDayName('Pull B')).toBe('pull');
   });
 });
+
+describe('Beine gröber gruppiert', () => {
+  it('Abduktoren beim Gesäß, Adduktoren bei den Oberschenkeln vorne – keine eigenen Kacheln', () => {
+    const s = muscleSections([e('ab', 'Abduktoren', 'Abduktoren', 'legs'), e('ad', 'Adduktoren', 'Adduktoren', 'legs'), e('le', 'Beinstrecker', 'Quadrizeps', 'legs'), e('ht', 'Hip Thrust', 'Gesäß', 'legs')]);
+    expect(s.map((x) => x.muscle)).toEqual(['Quadrizeps', 'Gesäß']);
+  });
+});
