@@ -3,7 +3,7 @@ import { tr, trName } from '../../i18n';
  * „Technik“: alle Übungen mit 3D-Ansicht. Start: Muskelgruppen als Kacheln, antippen zeigt deren Übungen.
  * Mit Suchbegriff: alle Treffer, nach Muskelgruppe gegliedert.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -11,6 +11,7 @@ import { PageHeader } from '../../components/ui';
 import { useTechnik } from '../../components/Technik';
 import { MuscleIcon } from '../../components/MuscleIcon';
 import { hasPortrait, MusclePortrait } from '../../components/MuscleMap';
+import { MuscleStrip } from '../../components/ExerciseBrowser';
 import { splitName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
 import { splitSide } from '../../domain/exerciseDefaults';
@@ -117,6 +118,10 @@ export function TechnikPage() {
     return [...out].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([g, list]) => [g, list.sort((a, b) => a.name.localeCompare(b.name))] as const);
   }, [exercises, q]);
   const open = groups.find(([g]) => g === muscle);
+  // neue Muskelgruppe: oben anfangen, damit Titel und Leiste sichtbar sind
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [muscle]);
   return (
     <>
       <PageHeader
@@ -137,7 +142,13 @@ export function TechnikPage() {
         </label>
       )}
       {open ? (
-        <div className="animate-fade-in">{grid(open[1])}</div>
+        <>
+          {/* andere Muskelgruppen direkt von hier wählen – ersetzt den Eintrag, „Zurück“ führt zu den Kacheln */}
+          <MuscleStrip items={groups.map(([g]) => ({ muscle: g }))} current={open[0]} onPick={(g) => setParams({ m: g }, { replace: true })} />
+          <div key={open[0]} className="animate-fade-in">
+            {grid(open[1])}
+          </div>
+        </>
       ) : q.trim() ? (
         <div className="space-y-5">
           {groups.map(([g, list]) => (

@@ -126,6 +126,12 @@ test('Tab Übungen: Muskelgruppen als Kacheln, antippen zeigt die Übungen, Such
   await page.getByRole('button', { name: /^Brust \d+ Übungen$/ }).click();
   await expect(page.getByRole('heading', { name: 'Brust', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Bankdrücken/ }).first()).toBeVisible();
+  // Leiste oben: Brust gewählt, andere Gruppe direkt wählbar, Seite beginnt oben
+  await expect(page.getByRole('tab', { name: 'Brust', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Rücken', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Rücken', exact: true })).toBeInViewport();
+  await expect(page.getByRole('tab', { name: 'Rücken', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   // zurück zu den Kacheln
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toBeVisible();

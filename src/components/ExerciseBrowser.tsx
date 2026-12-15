@@ -5,7 +5,7 @@ import { tr, trName } from '../i18n';
  *  Antippen = auswählen, „?“ = Technik ansehen. Varianten („Maschine · Kabel · KH“) als Chips unter dem Namen.
  * Mit Suchbegriff: alle Treffer als Karten.
  */
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, HelpCircle } from 'lucide-react';
 import type { Exercise, Split } from '../model/types';
 import { muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
@@ -106,42 +106,12 @@ export function ExerciseBrowser({
       ) : (
         <>
           {/* Muskelleiste: wischen, antippen filtert */}
-          <div className="-mx-5 mb-4 overflow-x-auto overscroll-x-contain px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={tr('Muskelgruppe')}>
-            <div className="flex w-max gap-2 pb-1 pt-1">
-              {sections.map((s) => {
-                const on = s.muscle === current?.muscle;
-                const n = multi ? picked(s.groups) : 0;
-                return (
-                  <button
-                    key={s.muscle}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setMuscle(s.muscle)}
-                    className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
-                  >
-                    <span
-                      className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
-                    >
-                      {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleIcon muscle={s.muscle} size={50} />}
-                      {n > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-black">{n}</span>}
-                    </span>
-                    <span className={`w-full truncate text-center text-[11px] font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>
-                  </button>
-                );
-              })}
-              {extraTile && (
-                <button
-                  type="button"
-                  onClick={extraTile.onClick}
-                  className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
-                >
-                  <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-slate-800 text-cardio-light">{extraTile.icon}</span>
-                  <span className="w-full truncate text-center text-[11px] font-semibold text-slate-400">{extraTile.label}</span>
-                </button>
-              )}
-            </div>
-          </div>
+          <MuscleStrip
+            items={sections.map((s) => ({ muscle: s.muscle, badge: multi ? picked(s.groups) : 0 }))}
+            current={current?.muscle}
+            onPick={setMuscle}
+            extraTile={extraTile}
+          />
           {current && (
             <div key={current.muscle} className="animate-fade-in">
               <h3 className="mb-2 text-sm font-semibold text-slate-300">
@@ -157,6 +127,68 @@ export function ExerciseBrowser({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Muskelleiste zum Wischen: Figur-Ausschnitt je Muskelgruppe, die gewählte weiß umrandet und beim Öffnen sichtbar */
+export function MuscleStrip({
+  items,
+  current,
+  onPick,
+  extraTile,
+}: {
+  items: { muscle: string; badge?: number }[];
+  current?: string;
+  onPick: (muscle: string) => void;
+  extraTile?: { label: string; icon: ReactNode; onClick: () => void };
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  // gewählte Gruppe beim Öffnen in den sichtbaren Bereich holen (z. B. „Waden“ weiter rechts)
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const box = ref.current;
+    if (el && box && (el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth || el.offsetLeft < box.scrollLeft))
+      box.scrollLeft = el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2;
+    // nur beim Öffnen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className="-mx-5 mb-4 overflow-x-auto overscroll-x-contain px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      role="tablist"
+      aria-label={tr('Muskelgruppe')}
+    >
+      <div className="flex w-max gap-2 pb-1 pt-1">
+        {items.map((s) => {
+          const on = s.muscle === current;
+          return (
+            <button
+              key={s.muscle}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => onPick(s.muscle)}
+              className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
+            >
+              <span
+                className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
+              >
+                {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleIcon muscle={s.muscle} size={50} />}
+                {!!s.badge && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-black">{s.badge}</span>}
+              </span>
+              <span className={`w-full truncate text-center text-[11px] font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>
+            </button>
+          );
+        })}
+        {extraTile && (
+          <button type="button" onClick={extraTile.onClick} className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95">
+            <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-slate-800 text-cardio-light">{extraTile.icon}</span>
+            <span className="w-full truncate text-center text-[11px] font-semibold text-slate-400">{extraTile.label}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
