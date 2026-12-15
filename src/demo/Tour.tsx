@@ -84,7 +84,7 @@ function TechnikVisual() {
       <div className="min-w-0 space-y-1.5">
         <p className="font-bold">{tr('Bankdrücken')}</p>
         <div className="flex flex-wrap gap-1">
-          <span className="chip bg-[#ff6a2c]/20 text-[#ff8a50]">{tr('Brust')}</span>
+          <span className="chip bg-[#d9594a]/20 text-[#f0a093]">{tr('Brust')}</span>
           <span className="chip bg-slate-800 text-slate-300">{tr('Trizeps')}</span>
           <span className="chip bg-slate-800 text-slate-300">{tr('Vordere Schulter')}</span>
         </div>
@@ -110,7 +110,7 @@ function PlanVisual() {
           <div key={d.name} className={`rounded-xl px-3 py-2 ${d.next ? 'bg-slate-800' : 'opacity-60'}`}>
             <span className="flex items-center justify-between text-sm font-semibold">
               {d.name}
-              {d.next && <span className="text-xs font-semibold text-[#ff8a50]">{tr('als Nächstes')}</span>}
+              {d.next && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('als Nächstes')}</span>}
             </span>
             <span className="block truncate text-xs text-slate-400">{d.ex}</span>
           </div>

@@ -92,12 +92,12 @@ export function MuscleLegend({ roles }: { roles: Roles }) {
   return (
     <div className="flex flex-wrap gap-1.5 text-xs">
       {roles.primary.map((m) => (
-        <span key={m} className="chip bg-[#e2261b]/15 text-[#ff7a6e]">
+        <span key={m} className="chip bg-[#d9594a]/15 text-[#f0a093]">
           {trName(m)}
         </span>
       ))}
       {roles.secondary.map((m) => (
-        <span key={m} className="chip bg-[#5674ff]/15 text-[#9aaeff]">
+        <span key={m} className="chip bg-[#6b86d8]/15 text-[#a9baf0]">
           {trName(m)}
         </span>
       ))}

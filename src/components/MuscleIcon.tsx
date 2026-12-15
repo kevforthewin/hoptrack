@@ -46,9 +46,9 @@ const MUSCLES: Record<string, { view: 'front' | 'back'; regions: Region[] }> = {
 
 const BASE = '#4a4a4f';
 const BODY = '#2a2a2d';
-const HIGHLIGHT = '#ff7a45';
+const HIGHLIGHT = '#d9594a';
 /** Nebenmuskeln: Hervorhebung, gedämpft */
-const SECONDARY = '#9c604a';
+const SECONDARY = '#7a5550';
 
 /** Spiegelt eine linke Form auf die rechte Seite (Mittelachse x = 20) */
 function Pair({ children }: { children: React.ReactNode }) {

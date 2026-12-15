@@ -7,7 +7,10 @@ import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
 
 /** Zielmuskel (orange wie überall in der App) und mitarbeitende Muskeln (blau) */
-export const MAP_COLORS = { primary: [226, 38, 27], secondary: [86, 116, 255] } as const;
+/** gedämpftes Korallrot und ruhiges Blau – deutlich, aber nicht grell (wie in Anatomie-Atlanten) */
+export const MAP_COLORS = { primary: [217, 89, 74], secondary: [107, 134, 216] } as const;
+/** Anteil der Figur-Schattierung, der durch die Farbe durchscheint (Muskelstruktur bleibt sichtbar) */
+const SHOW_THROUGH = 0.22;
 
 export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canonMuscle(muscle)) + 1;
 
@@ -54,8 +57,9 @@ export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: 
     if (!r) continue;
     const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 132; // Grauton der Figur ≈ 132
     const k = lum > 1.3 ? 1.3 : lum;
-    rgba[i] = (r === 1 ? pr : sr) * k;
-    rgba[i + 1] = (r === 1 ? pg : sg) * k;
-    rgba[i + 2] = (r === 1 ? pb : sb) * k;
+    const g = rgba[i + 1] * SHOW_THROUGH;
+    rgba[i] = (r === 1 ? pr : sr) * k * (1 - SHOW_THROUGH) + g;
+    rgba[i + 1] = (r === 1 ? pg : sg) * k * (1 - SHOW_THROUGH) + g;
+    rgba[i + 2] = (r === 1 ? pb : sb) * k * (1 - SHOW_THROUGH) + g;
   }
 }
