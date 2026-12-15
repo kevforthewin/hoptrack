@@ -66,7 +66,7 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
   const data = useProgressData();
   return (
     <>
-      <PageHeader title={tr('Fortschritt')} />
+      <PageHeader title={tr('Fortschritt')} profile />
       <div className="mb-4">
         <Segmented
           value={tab}

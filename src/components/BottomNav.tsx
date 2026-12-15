@@ -1,12 +1,12 @@
 import { tr } from '../i18n';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ClipboardList, Dumbbell, TrendingUp, UserRound } from 'lucide-react';
+import { ClipboardList, Dumbbell, PersonStanding, TrendingUp } from 'lucide-react';
 
 const items = [
   { to: '/', label: tr('Training'), icon: Dumbbell, match: (p: string) => p === '/' || p.startsWith('/session') },
   { to: '/progress', label: tr('Fortschritt'), icon: TrendingUp, match: (p: string) => p.startsWith('/progress') },
   { to: '/plan', label: tr('Plan'), icon: ClipboardList, match: (p: string) => p.startsWith('/plan') || p.startsWith('/gyms') || p.startsWith('/profile/plan') },
-  { to: '/profile', label: tr('Profil'), icon: UserRound, match: (p: string) => p.startsWith('/profile') && !p.startsWith('/profile/plan') },
+  { to: '/technik', label: tr('Übungen'), icon: PersonStanding, match: (p: string) => p.startsWith('/technik') },
 ];
 
 /** Schwebende Navigationsleiste in Pillenform */

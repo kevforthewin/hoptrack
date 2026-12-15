@@ -2,7 +2,8 @@ import { tr } from '../i18n';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { velocityTracker } from './motion';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronLeft, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Plus, UserRound, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
 const variants: Record<Variant, string> = {
@@ -46,7 +47,29 @@ export function Card({ children, className = '', id }: { children: ReactNode; cl
 }
 
 /** Großer Seitentitel im iOS-Stil; mit `back` kompakte Kopfzeile mit Zurück-Knopf. */
-export function PageHeader({ title, subtitle, right, back }: { title: string; subtitle?: ReactNode; right?: ReactNode; back?: () => void }) {
+/** Profil oben rechts auf den Hauptseiten (wie in anderen Apps) */
+export function ProfileButton() {
+  const { pathname } = useLocation();
+  return (
+    <Link
+      to="/profile"
+      state={{ from: pathname }}
+      aria-label={tr('Profil')}
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200 transition-transform duration-150 active:scale-90 active:bg-slate-700"
+    >
+      <UserRound size={20} strokeWidth={2} />
+    </Link>
+  );
+}
+
+export function PageHeader({ title, subtitle, right, back, profile }: { title: string; subtitle?: ReactNode; right?: ReactNode; back?: () => void; profile?: boolean }) {
+  if (profile && !back)
+    right = (
+      <>
+        {right}
+        <ProfileButton />
+      </>
+    );
   return (
     <header className="mb-5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       {/* mit Zurück: Aktionen in der Zeile darüber; ohne: neben dem Titel – keine leere Zeile oben */}

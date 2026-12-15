@@ -34,7 +34,8 @@ test('Neuer Plan: Vorliebe Maschinen / Freihantel ändert die empfohlenen Übung
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
+  // Vorliebe aus der Einrichtung (Maschinen) ist vorgewählt
+  await expect(dialog.getByRole('radio', { name: 'Maschinen' })).toHaveAttribute('aria-checked', 'true');
   await expect(dialog.getByText(/später tauschen/)).toBeVisible();
   await dialog.getByRole('button', { name: /Push \/ Pull \/ Legs/ }).click();
   await dialog.getByRole('radio', { name: 'Maschinen' }).click();

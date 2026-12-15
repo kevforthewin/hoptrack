@@ -104,7 +104,7 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader title={tr('Training')} subtitle={new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} />
+      <PageHeader title={tr('Training')} subtitle={new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} profile />
       <DemoBanner />
       <HealthNotice />
       {deload?.active && (

@@ -15,7 +15,7 @@ import { retryRejected } from '../../sync/engine';
 import { PRIVATE_TABLES, SHARED_TABLES } from '../../model/types';
 import { Feedback } from './Feedback';
 import { ExternalImport } from './ExternalImport';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PRIVACY_VERSION } from '../../legal/operator';
 import { supabase } from '../../sync/supabase';
 import { Duplicates } from '../gyms/Duplicates';
@@ -24,6 +24,10 @@ import { Tour } from '../../demo/Tour';
 import { hasDemo, loadDemo, removeDemo } from '../../demo/demoData';
 
 export function ProfilePage() {
+  const nav = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  // Profil liegt oben rechts auf den Hauptseiten: zurück dorthin, sonst zum Training
+  const back = () => nav(from ?? '/');
   const [msg, setMsg] = useState('');
   const [tour, setTour] = useState(false);
   const [feedback, setFeedback] = useState(false);
@@ -55,7 +59,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageHeader title={tr('Profil')} />
+      <PageHeader title={tr('Profil')} back={back} />
       <div className="space-y-4">
         <Account />
 
@@ -80,9 +84,6 @@ export function ProfilePage() {
           <Button variant="secondary" className="w-full" onClick={() => setTour(true)}>
             {tr('Rundgang ansehen')}
           </Button>
-          <Link to="/technik" className="flex min-h-11 w-full items-center justify-center rounded-full bg-slate-800 px-5 font-semibold active:scale-[0.98] active:bg-slate-700">
-            {tr('Alle Übungen in 3D')}
-          </Link>
           <Button variant="secondary" className="w-full" onClick={() => setFeedback(true)}>
             {tr('Feedback senden')}
           </Button>

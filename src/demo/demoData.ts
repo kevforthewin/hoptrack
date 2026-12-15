@@ -5,7 +5,10 @@
 import { db, getMeta, setMeta } from '../local/db';
 import type { CardioEntry, Gym, GymMachine, Plan, PlanDay, PlanDayExercise, Session, SetEntry, UserGym } from '../model/types';
 import { isoOf } from '../domain/dashboard';
-import { tr } from '../i18n';
+import { tr, trName } from '../i18n';
+import { repsFor, slotById, slotsForTime, TEMPLATES } from '../domain/slots';
+import { pickTemplateDay } from '../domain/dayPlan';
+import { CATALOG_EXERCISES, gearKindOf } from '../catalog/catalog';
 
 const DEMO_USER = 'demo';
 const KEY = 'demoIds';
@@ -30,37 +33,35 @@ export async function loadDemo(now = Date.now()) {
     updatedAt: t,
     createdBy: DEMO_USER,
   });
+  // Beispielplan = HopTrack-Empfehlung Push / Pull / Legs (60 min, Maschinen) – bleibt so automatisch aktuell
+  const ppl = TEMPLATES.find((x) => x.id === 'ppl')!;
+  const dayEx: { d: number; ex: string; slot: string }[] = ppl.days.flatMap((day, d) => {
+    const slots = slotsForTime(day, 60);
+    return pickTemplateDay(slots, undefined, { style: 'machines', kind: gearKindOf }).map((ex, k) => ({ d, ex, slot: slots[k] }));
+  });
+  const nameOf = (ex: string) => CATALOG_EXERCISES.find((e) => e.id === ex)?.name ?? ex;
+  const STEP: Record<string, number> = { 'leg-press': 5, 'hip-thrust': 5, 'calf-raise': 5 };
+  // bekannte Modelle: dieselbe Brustpresse, derselbe Latzug, dieselbe Beinpresse in beiden Gyms
+  const MODEL: Record<string, string> = {
+    'chest-press': 'hoist--rs-2301',
+    'lat-pulldown': 'hammer-strength--select-lat-pulldown',
+    'leg-press': 'hammer-strength--select-seated-leg-press',
+    'shoulder-press': 'hoist--rs-2501',
+  };
   const machines: GymMachine[] = [
-    m('demo-a-cp', 'demo-gym-a', 'chest-press', tr('Brustpresse'), 'hoist--rs-2301'),
-    m('demo-a-lat', 'demo-gym-a', 'lat-pulldown', tr('Latzug'), 'matrix--g7-s33'),
-    m('demo-a-row', 'demo-gym-a', 'seated-row', tr('Rudern'), 'matrix--g7-s34'),
-    m('demo-a-lp', 'demo-gym-a', 'leg-press', tr('Beinpresse'), 'gym80--pure-kraft--leg-press', 5),
-    m('demo-a-le', 'demo-gym-a', 'leg-extension', tr('Beinstrecker'), 'matrix--g7-s71'),
-    m('demo-a-sp', 'demo-gym-a', 'shoulder-press', tr('Schulterpresse'), 'hoist--rs-2501'),
-    m('demo-b-cp', 'demo-gym-b', 'chest-press', tr('Brustpresse (hinten)'), 'hoist--rs-2301'),
-    m('demo-b-lat', 'demo-gym-b', 'lat-pulldown', tr('Latzug'), 'hammer-strength--select-lat-pulldown'),
-    m('demo-b-lp', 'demo-gym-b', 'leg-press', tr('Beinpresse'), 'hammer-strength--select-seated-leg-press', 5),
+    ...dayEx.map(({ ex }) => m(`demo-a-${ex}`, 'demo-gym-a', ex, trName(nameOf(ex)), MODEL[ex], STEP[ex])),
+    // Gym B: andere Aufstellung – Brustpresse „hinten“, sonst dieselben Übungen
+    ...dayEx.map(({ ex }) => m(`demo-b-${ex}`, 'demo-gym-b', ex, ex === 'chest-press' ? tr('Brustpresse (hinten)') : trName(nameOf(ex)), MODEL[ex], STEP[ex])),
   ];
   const userGyms: UserGym[] = gyms.map((g) => ({ id: `demo-ug-${g.id}`, gymId: g.id, userId: DEMO_USER, updatedAt: t }));
   const plan: Plan = { id: 'demo-plan', name: tr('Beispiel: Push / Pull / Legs'), order: 99, userId: DEMO_USER, updatedAt: t };
-  const days: PlanDay[] = ['Push', 'Pull', 'Legs'].map((name, i) => ({ id: `demo-day-${i}`, planId: plan.id, name, order: i, userId: DEMO_USER, updatedAt: t }));
-  const dayEx: [number, string][] = [
-    [0, 'chest-press'],
-    [0, 'shoulder-press'],
-    [0, 'db-bench-press'],
-    [1, 'lat-pulldown'],
-    [1, 'seated-row'],
-    [2, 'leg-press'],
-    [2, 'leg-extension'],
-  ];
-  const pdes: PlanDayExercise[] = dayEx.map(([d, ex], i) => ({
+  const days: PlanDay[] = ppl.days.map((day, i) => ({ id: `demo-day-${i}`, planId: plan.id, name: day.name, order: i, userId: DEMO_USER, updatedAt: t }));
+  const pdes: PlanDayExercise[] = dayEx.map(({ d, ex, slot }, i) => ({
     id: `demo-pde-${i}`,
     planDayId: `demo-day-${d}`,
     exerciseId: ex,
     order: i,
-    sets: 3,
-    repMin: 8,
-    repMax: 12,
+    ...repsFor(slotById(slot)!),
     userId: DEMO_USER,
     updatedAt: t,
   }));
@@ -68,12 +69,26 @@ export async function loadDemo(now = Date.now()) {
   // 8 Wochen, 3× pro Woche, abwechselnd Gym A / B; Gewichte steigen langsam
   const base: Record<string, number> = {
     'chest-press': 45,
+    'incline-chest-press': 35,
     'shoulder-press': 30,
-    'db-bench-press': 20,
+    'lateral-raise-machine': 20,
+    'triceps-press': 30,
+    butterfly: 35,
+    'overhead-triceps': 15,
     'lat-pulldown': 50,
     'seated-row': 45,
+    'high-row': 40,
+    'reverse-fly': 25,
+    'biceps-curl-machine': 25,
+    'cable-curl': 15,
+    'shrug-machine': 60,
     'leg-press': 110,
+    'hip-thrust': 60,
     'leg-extension': 40,
+    'leg-curl-seated': 35,
+    'calf-raise': 50,
+    adductor: 40,
+    'ab-crunch': 30,
   };
   const sessions: Session[] = [];
   const sets: SetEntry[] = [];
@@ -84,26 +99,26 @@ export async function loadDemo(now = Date.now()) {
       const gymId = (w * 3 + k) % 4 === 3 ? 'demo-gym-b' : 'demo-gym-a';
       const startedAt = now - (56 - w * 7 - k * 2) * DAY + 18 * 3600000;
       const sid = `demo-s-${w}-${k}`;
-      sessions.push({ id: sid, gymId, planDayId: `demo-day-${dayIdx}`, startedAt, finishedAt: startedAt + 3600000, userId: DEMO_USER, updatedAt: t });
+      sessions.push({ id: sid, gymId, planDayId: `demo-day-${dayIdx}`, startedAt, finishedAt: startedAt + 3300000, userId: DEMO_USER, updatedAt: t });
       let n = 0;
-      for (const [d, ex] of dayEx) {
+      for (const { d, ex, slot } of dayEx) {
         if (d !== dayIdx) continue;
-        const machine = machines.find((x) => x.gymId === gymId && x.exerciseId === ex);
-        if (!machine && ex !== 'db-bench-press') continue;
-        const step = machine?.weightStepKg ?? 2;
-        const weight = base[ex] + Math.floor(w / 2) * step;
-        const reps = [8 + (w % 2) * 3, 8 + (w % 2) * 2, 8 + (w % 2)];
+        const machine = machines.find((x) => x.gymId === gymId && x.exerciseId === ex)!;
+        const weight = (base[ex] ?? 20) + Math.floor(w / 2) * machine.weightStepKg!;
+        // im Wdh.-Bereich der Übung: jede zweite Woche zwei mehr, dann steigt das Gewicht
+        const { repMin } = repsFor(slotById(slot)!);
+        const reps = [repMin + 1 + (w % 2) * 2, repMin + 1 + (w % 2) * 2, repMin + (w % 2) * 2];
         reps.forEach((r, i) =>
           sets.push({
             id: `${sid}-${ex}-${i}`,
             sessionId: sid,
-            machineId: machine?.id,
+            machineId: machine.id,
             exerciseId: ex,
             setIndex: ++n,
             weightKg: weight,
             reps: r,
             isWarmup: false,
-            createdAt: startedAt + n * 120000,
+            createdAt: startedAt + n * 150000,
             userId: DEMO_USER,
             updatedAt: t,
           }),

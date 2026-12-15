@@ -1,6 +1,6 @@
 import { tn, tr, trName } from '../../i18n';
 /**
- * Einrichtung wie ein Erstgespräch mit dem Coach: Erfahrung, Ziel, Tage, Zeit, Gym.
+ * Einrichtung wie ein Erstgespräch mit dem Coach: Erfahrung, Ziel, Tage, Zeit, Maschinen oder Freihantel, Gym.
  * Daraus ein Vorschlag mit Begründung – plus Pläne, die auch passen (nicht starr). Danach die Vorschau
  * mit Sätzen, Wiederholungen und warum jede Übung drin ist. Überall klar: alles lässt sich später ändern,
  * und der Plan läuft im Wechsel weiter – egal, wie oft du in einer Woche kommst.
@@ -10,7 +10,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { cloudEnabled } from '../../sync/supabase';
 import { runSync, useSyncStore } from '../../sync/useSync';
 import { AuthForm } from '../profile/AuthForm';
-import { slotOfExercise, TEMPLATES } from '../../domain/slots';
+import { slotOfExercise, TEMPLATES, type GearStyle } from '../../domain/slots';
 import { recommend, repStyleFor, type Experience, type Goal, type Profile } from '../../domain/recommend';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, ChevronDown, MapPin, Pencil, Plus, Repeat, Search } from 'lucide-react';
@@ -23,7 +23,7 @@ import { addMyGym, myGyms, searchGyms } from '../../local/queries';
 import { createPlanFromTemplate, setActivePlan } from '../../local/plans';
 import type { Exercise, Gym, PlanDayExercise } from '../../model/types';
 
-const STEPS = ['experience', 'goal', 'days', 'time', 'gym', 'pick', 'plan'] as const;
+const STEPS = ['experience', 'goal', 'days', 'time', 'gear', 'gym', 'pick', 'plan'] as const;
 type Step = (typeof STEPS)[number];
 
 export function SetupPage() {
@@ -49,6 +49,7 @@ export function SetupPage() {
   }, [auth, accountStep, nav]);
   const [gym, setGym] = useState<Gym | null>(null);
   const [profile, setProfile] = useState<Profile>({ experience: 'new', goal: 'build', days: 3, minutes: 60 });
+  const [gear, setGear] = useState<GearStyle>('machines');
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => (setProfile((p) => ({ ...p, [k]: v })), next());
   const recs = recommend(profile);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -63,7 +64,8 @@ export function SetupPage() {
     setBusy(true);
     try {
       if (result) await remove('plans', result.planId);
-      const plan = await createPlanFromTemplate(pick.templateId, pick.freq, repStyleFor(profile), gym?.id, profile.minutes);
+      const plan = await createPlanFromTemplate(pick.templateId, pick.freq, repStyleFor(profile), gym?.id, profile.minutes, gear);
+      await setMeta('gearStyle', gear);
       await setActivePlan(plan.id);
       await setMeta('weeklyGoal', pick.freq);
       await setMeta('trainingMinutes', profile.minutes);
@@ -125,12 +127,12 @@ export function SetupPage() {
               title={tr('Wie lange trainierst du schon?')}
               hint={tr('Damit der Plan zu dir passt – nicht zu leicht, nicht zu viel.')}
               options={[
-                { v: 'new', label: tr('Ich bin neu'), sub: tr('Wir starten mit Maschinen – die Technik zeigen wir dir in 3D') },
+                { v: 'new', label: tr('Ich bin neu'), sub: tr('Jede Übung zeigen wir dir in 3D') },
                 { v: 'some', label: tr('Weniger als ein Jahr'), sub: tr('Du kennst die wichtigsten Geräte') },
                 { v: 'long', label: tr('Länger als ein Jahr'), sub: tr('Du willst mehr Übungen pro Muskel') },
               ]}
               value={profile.experience}
-              onPick={(v) => set('experience', v)}
+              onPick={(v) => (setGear(v === 'new' ? 'machines' : 'mixed'), set('experience', v))}
             />
           )}
 
@@ -175,6 +177,20 @@ export function SetupPage() {
               ]}
               value={profile.minutes}
               onPick={(v) => set('minutes', v)}
+            />
+          )}
+
+          {step === 'gear' && (
+            <Choice<GearStyle>
+              title={tr('Lieber an Maschinen oder mit Freihanteln?')}
+              hint={tr('Nur der Start: Du kannst jede Übung später tauschen, und im Studio passt HopTrack den Plan an die vorhandenen Geräte an.')}
+              options={[
+                { v: 'machines', label: tr('Maschinen'), sub: tr('Geführte Bewegung – ideal zum Einstieg') },
+                { v: 'mixed', label: tr('Gemischt'), sub: tr('Grundübungen mit Lang- und Kurzhantel, der Rest an Maschine und Kabel') },
+                { v: 'free', label: tr('Freihantel'), sub: tr('Lang- und Kurzhanteln, dazu Klimmzüge') },
+              ]}
+              value={gear}
+              onPick={(v) => (setGear(v), next())}
             />
           )}
 

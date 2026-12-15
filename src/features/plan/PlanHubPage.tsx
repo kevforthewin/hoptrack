@@ -60,7 +60,7 @@ export function PlanHubPage() {
 
   return (
     <>
-      <PageHeader title={tr('Plan')} />
+      <PageHeader title={tr('Plan')} profile />
       <div className="space-y-4">
         <section>
           {plans.length > 0 && <SectionHeader title={tr('Aktiver Plan')} action={tr('Neuer Plan')} onAction={() => setPicker(true)} />}

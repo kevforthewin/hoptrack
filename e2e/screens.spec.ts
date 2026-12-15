@@ -118,10 +118,10 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
 
-test('Alle Übungen in 3D: Muskelgruppen als Kacheln, antippen zeigt die Übungen, Suche findet quer durch', async ({ page }) => {
+test('Tab Übungen: Muskelgruppen als Kacheln, antippen zeigt die Übungen, Suche findet quer durch; Profil oben rechts', async ({ page }) => {
   await setupNewUser(page);
-  await page.getByRole('link', { name: 'Profil' }).click();
-  await page.getByRole('link', { name: 'Alle Übungen in 3D' }).click();
+  await page.getByRole('link', { name: 'Übungen' }).click();
+  await expect(page.getByRole('heading', { name: 'Übungen', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toBeVisible();
   await page.getByRole('button', { name: /^Brust \d+ Übungen$/ }).click();
   await expect(page.getByRole('heading', { name: 'Brust', exact: true })).toBeVisible();
@@ -132,4 +132,15 @@ test('Alle Übungen in 3D: Muskelgruppen als Kacheln, antippen zeigt die Übunge
   await page.getByPlaceholder('Übung oder Muskel suchen').fill('curl');
   await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Hammercurl/ })).toBeVisible();
+});
+
+test('Profil oben rechts: von jeder Hauptseite erreichbar, zurück führt dorthin', async ({ page }) => {
+  await setupNewUser(page);
+  for (const tab of ['Fortschritt', 'Plan', 'Übungen', 'Training']) {
+    await page.getByRole('navigation').getByRole('link', { name: tab }).click();
+    await page.getByRole('link', { name: 'Profil' }).click();
+    await expect(page.getByRole('heading', { name: 'Profil', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(page.getByRole('link', { name: 'Profil' })).toBeVisible();
+  }
 });

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Neuer Nutzer: Rundgang überspringen, Erstgespräch (neu · Muskeln · 3× · 1 h), Gym anlegen, Vorschlag (Ganzkörper) – endet auf der Startseite */
+/** Neuer Nutzer: Rundgang überspringen, Erstgespräch (neu · Muskeln · 3× · 1 h · Maschinen), Gym anlegen, Vorschlag (Ganzkörper) – endet auf der Startseite */
 export async function setupNewUser(page: Page, gym = 'Iron Gym Test') {
   await page.goto('/');
   await page.getByRole('button', { name: 'Überspringen' }).click();
@@ -13,11 +13,12 @@ export async function setupNewUser(page: Page, gym = 'Iron Gym Test') {
 }
 
 /** Fragen der Einrichtung beantworten – endet beim Vorschlag */
-export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experience?: RegExp; goal?: RegExp; days?: RegExp; time?: RegExp } = {}) {
+export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experience?: RegExp; goal?: RegExp; days?: RegExp; time?: RegExp; gear?: RegExp } = {}) {
   await page.getByRole('button', { name: a.experience ?? /Ich bin neu/ }).click();
   await page.getByRole('button', { name: a.goal ?? /Muskeln aufbauen/ }).click();
   await page.getByRole('button', { name: a.days ?? /^3× pro Woche/ }).click();
   await page.getByRole('button', { name: a.time ?? /Etwa eine Stunde/ }).click();
+  await page.getByRole('button', { name: a.gear ?? /^Maschinen/ }).click();
   await page.getByPlaceholder(/Studio oder Stadtteil/).fill(gym);
   await page.getByText('als neues Gym anlegen').click();
   await expect(page.getByRole('heading', { name: 'Mein Vorschlag für dich' })).toBeVisible();

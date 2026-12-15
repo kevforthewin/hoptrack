@@ -120,9 +120,10 @@ export function TechnikPage() {
   return (
     <>
       <PageHeader
-        title={open ? trName(open[0]) : tr('Technik')}
+        title={open ? trName(open[0]) : tr('Übungen')}
         subtitle={open ? tr(open[1].length === 1 ? '{0} Übung' : '{0} Übungen', [open[1].length]) : tr('Jede Übung als drehbare 3D-Figur – mit Zielmuskeln und Tipps')}
-        back={() => nav(-1)}
+        back={open ? () => nav(-1) : undefined}
+        profile
       />
       {!open && (
         <label className="mb-4 flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5">

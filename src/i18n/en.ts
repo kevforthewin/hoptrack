@@ -524,6 +524,7 @@ export const en: Record<string, string> = {
   Ganzkörper: 'Full body',
   'Ganzkörper A': 'Full body A',
   'Ganzkörper B': 'Full body B',
+  'Geführte Bewegung – ideal zum Einstieg': 'Guided movement – ideal for getting started',
   'Gegengewicht wählen (mehr Gewicht = mehr Hilfe), mit den Knien aufs Polster, Griffe schulterbreit.':
     'Choose the counterweight (more weight = more help), knees on the pad, hands shoulder width.',
   Gehen: 'Walking',
@@ -609,6 +610,7 @@ export const en: Record<string, string> = {
   'Griffe zum Bauch ziehen, Ellenbogen nah am Körper nach hinten': 'Pull the handles to your stomach, elbows close to your body going back',
   'Großer Schritt: vorderes Knie bleibt etwa über dem Fuß.': 'Big step: your front knee stays roughly over your foot.',
   Grund: 'Reason',
+  'Grundübungen mit Lang- und Kurzhantel, der Rest an Maschine und Kabel': 'Compound lifts with barbell and dumbbells, the rest on machines and cables',
   Gruppe: 'group',
   Gruppen: 'groups',
   'Gut für die Haltung – leichtes Gewicht, viele saubere Wiederholungen.': 'Good for posture – light weight, many clean reps.',
@@ -715,6 +717,7 @@ export const en: Record<string, string> = {
   'Jede Übung als drehbare 3D-Figur – mit Zielmuskeln und Tipps': 'Every exercise as a rotatable 3D figure – with target muscles and tips',
   'Jede Übung in 3D erklärt.': 'Every exercise explained in 3D.',
   'Jede Übung mehrmals pro Woche – so sitzt die Technik schnell': 'Every exercise several times a week – your technique clicks fast',
+  'Jede Übung zeigen wir dir in 3D': 'We show you every exercise in 3D',
   'Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.': 'Each muscle is trained once a week, with several exercises.',
   'Jeder Muskel kommt in jedem Training dran': 'Every muscle gets trained every session',
   'Jeder Muskel kommt in jedem Training dran – fällt mal ein Tag aus, ist trotzdem alles trainiert.':
@@ -815,6 +818,7 @@ export const en: Record<string, string> = {
   'Körpergewicht heute': 'Bodyweight today',
   'Körpergewicht, insgesamt 1–2 Wdh. mehr (bis {0} je Satz).': 'Bodyweight, 1–2 more reps in total (up to {0} per set).',
   LH: 'BB',
+  'Lang- und Kurzhanteln, dazu Klimmzüge': 'Barbells and dumbbells, plus pull-ups',
   'Langhantel schulterbreit im Obergriff, Oberkörper etwa 45° vorgebeugt, Rücken gerade, Knie leicht gebeugt.':
     'Barbell at shoulder width in an overhand grip, torso bent forward about 45°, back straight, knees slightly bent.',
   Langhantelrudern: 'Barbell row',
