@@ -44,6 +44,10 @@ export interface P3 {
   fist: number;
   R: { arm: Arm3; leg: Leg3 };
   L: { arm: Arm3; leg: Leg3 };
+  /** Handgelenk darf seitlich abknicken, damit die Knöchellinie dem Griff folgt (Stange im Nacken) */
+  wristDev?: boolean;
+  /** Hängen (Klimmzug): Griffe bleiben, wo sie in `pose` sind (plus `lift` nach oben) – der ganze Körper wird verschoben */
+  anchor?: { pose: P3; lift: number };
 }
 
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -73,6 +77,8 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
     fist: mixN(a.fist, b.fist, k),
     R: side('R'),
     L: side('L'),
+    anchor: a.anchor,
+    wristDev: a.wristDev,
   };
 }
 
@@ -165,6 +171,315 @@ function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vect
   setWorldQuat(J[c.mid], straightFrame(f, axis, qB).multiply(b.rest[c.mid] ?? qA.identity()));
 }
 
+/**
+ * Finger beugen: `fist` (Grad) war bisher der Winkel im Fingergrundgelenk der ganzen Hand. Echte Finger verteilen das
+ * Umgreifen auf drei Gelenke (Grund-, Mittel-, Endgelenk ~ 0,8 : 1,15 : 0,75, an den anatomischen Grenzen gekappt);
+ * der Daumen legt sich halb so weit an. Ohne Fingerglieder (alte Testdaten) bleibt alles beim Alten.
+ */
+const CURL = [
+  [0.8, 90],
+  [1.15, 105],
+  [0.75, 75],
+] as const;
+const THUMB = [
+  [0.6, 55],
+  [0.35, 35],
+  [0.5, 45],
+] as const;
+const gripRest: Partial<Record<Side, THREE.Vector3>> = {};
+function curlFingers(b: Body3D, side: Side, fist: number) {
+  const ph = b.phalanges?.[side];
+  if (!ph?.length) return;
+  // Greifen (Faust ≥ ~60°): Finger umschließen eine Stange, die in der Handfläche liegt; darunter einfache Beugung
+  const s = THREE.MathUtils.smoothstep(fist, 45, 75);
+  const wrap = s > 0 ? wrapFor(b, side) : null;
+  for (const p of ph) {
+    const [f, max] = (p.finger === 1 ? THUMB : CURL)[p.k - 1];
+    const plain = R(Math.min(max, Math.max(0, fist) * f));
+    const ang = wrap && p.finger > 1 ? plain + (wrap.angles[p.finger][p.k - 1] - plain) * s : plain;
+    p.bone.quaternion.setFromAxisAngle(p.axis, ang);
+    // beim Greifen Finger zusammenführen (Ruhehaltung ist gespreizt)
+    if (wrap && p.k === 1 && p.finger > 1) p.bone.quaternion.premultiply(qA.identity().slerp(wrap.adduct[p.finger], s));
+  }
+  // Griffpunkt (Achse von Stange/Griff) = Mitte der umgriffenen Stange
+  const grip = b.grip[side];
+  const wrist = b.joints[`wrist${side}`];
+  gripRest[side] ??= grip.position.clone();
+  wrist.updateMatrixWorld(true);
+  if (wrap) {
+    const c = b.joints[`fingers${side}`].worldToLocal(wrist.localToWorld(wrap.center.clone()));
+    grip.position.copy(gripRest[side]!).lerp(c, s);
+  } else grip.position.copy(gripRest[side]!);
+  wrist.updateMatrixWorld(true);
+  poseThumb(b, side, fist);
+}
+
+/**
+ * Umgriff: Stange (Radius BAR_R) liegt quer in der Handfläche vor den Fingergrundgelenken; jeder Finger wird so gebeugt,
+ * dass seine Innenseite (am Modell gemessene Polsterdicke je Glied) auf der Stange aufliegt, ohne einzudringen.
+ * Die Knochen liegen nah am Handrücken – daher der große Abstand der Stangenachse zu den Knöcheln.
+ * Einmal je Hand gelöst (im Handgelenk-Raum, unabhängig von Haltung und Faustwinkel).
+ */
+const BAR_R = 0.015;
+const PAD = [0.019, 0.0165, 0.014];
+const PALM = 0.028;
+const ADDUCT = 1.25;
+const wrapCache = new Map<string, { angles: Record<number, number[]>; adduct: Record<number, THREE.Quaternion>; center: THREE.Vector3 }>();
+function wrapFor(b: Body3D, side: Side) {
+  let w = wrapCache.get(side);
+  if (!w) wrapCache.set(side, (w = solveWrap(b, side)));
+  return w;
+}
+function solveWrap(b: Body3D, side: Side) {
+  const ph = b.phalanges![side];
+  const bone = (f: number, k: number) => ph.find((p) => p.finger === f && p.k === k)!;
+  const fingers = [2, 3, 4, 5];
+  // Handfläche: Normale (Beugerichtung der Grundglieder), Mitte der Grundgelenke, Handrichtung
+  const n = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  for (const f of fingers) {
+    const p1 = bone(f, 1);
+    n.add(new THREE.Vector3().crossVectors(p1.axis, bone(f, 2).bone.position.clone().normalize()));
+    mid.add(p1.bone.position);
+  }
+  n.normalize();
+  mid.multiplyScalar(1 / fingers.length);
+  const u = mid.clone().normalize();
+  const kdir = b.knuckleAxis[side].clone();
+  kdir.sub(n.clone().multiplyScalar(kdir.dot(n))).normalize();
+  const center = mid
+    .clone()
+    .addScaledVector(n, PALM + BAR_R)
+    .addScaledVector(u, -0.004);
+  const radial = (p: THREE.Vector3) => {
+    const d = p.clone().sub(center);
+    return d.sub(kdir.clone().multiplyScalar(d.dot(kdir))).length();
+  };
+  const angles: Record<number, number[]> = {};
+  // Zusammenführen: Grundglied in der Handebene parallel zum Mittelfinger drehen
+  const adduct: Record<number, THREE.Quaternion> = {};
+  const inPalm = (v: THREE.Vector3) =>
+    v
+      .clone()
+      .sub(n.clone().multiplyScalar(v.dot(n)))
+      .normalize();
+  const mDir = inPalm(bone(3, 2).bone.position);
+  for (const f of fingers) {
+    const d = inPalm(bone(f, 2).bone.position);
+    adduct[f] = new THREE.Quaternion().setFromAxisAngle(n, Math.atan2(n.dot(new THREE.Vector3().crossVectors(d, mDir)), d.dot(mDir)) * ADDUCT);
+  }
+  const q1 = new THREE.Quaternion(),
+    q2 = new THREE.Quaternion(),
+    q3 = new THREE.Quaternion(),
+    qa = new THREE.Quaternion();
+  for (const f of fingers) {
+    const [b1, b2, b3] = [1, 2, 3].map((k) => bone(f, k));
+    const p1 = b1.bone.position.clone();
+    const d12 = b2.bone.position.clone();
+    const d23 = b3.bone.position.clone();
+    const dTip = d23.clone().multiplyScalar(0.85);
+    const p2 = new THREE.Vector3(),
+      p3 = new THREE.Vector3(),
+      tip = new THREE.Vector3(),
+      c = new THREE.Vector3();
+    const cost = (x: number[]) => {
+      if (x[0] < 0 || x[0] > R(95) || x[1] < 0 || x[1] > R(110) || x[2] < 0 || x[2] > R(85)) return 1e9;
+      q1.setFromAxisAngle(b1.axis, x[0]).premultiply(adduct[f]);
+      q2.copy(q1).multiply(qa.setFromAxisAngle(b2.axis, x[1]));
+      q3.copy(q2).multiply(qa.setFromAxisAngle(b3.axis, x[2]));
+      p2.copy(d12).applyQuaternion(q1).add(p1);
+      p3.copy(d23).applyQuaternion(q2).add(p2);
+      tip.copy(dTip).applyQuaternion(q3).add(p3);
+      let e = 0;
+      const segs: [THREE.Vector3, THREE.Vector3, number][] = [
+        [p1, p2, BAR_R + PAD[0]],
+        [p2, p3, BAR_R + PAD[1]],
+        [p3, tip, BAR_R + PAD[2]],
+      ];
+      segs.forEach(([a, z, r0], k) => {
+        for (const t of k === 0 ? [0.5, 0.75, 1] : [0.25, 0.5, 0.75, 1]) {
+          const r = radial(c.copy(a).lerp(z, t));
+          const d = r - r0;
+          // anliegen (leicht gewichtet), nie eindringen (stark)
+          e += d * d * (d < 0 ? 400 : 1);
+        }
+      });
+      return e;
+    };
+    let best = [R(60), R(80), R(50)];
+    let bestE = cost(best);
+    for (let a1 = 0; a1 <= 95; a1 += 5)
+      for (let a2 = 0; a2 <= 110; a2 += 5)
+        for (let a3 = 0; a3 <= 80; a3 += 10) {
+          const x = [R(a1), R(a2), R(a3)];
+          const e = cost(x);
+          if (e < bestE) {
+            bestE = e;
+            best = x;
+          }
+        }
+    for (let step = R(4); step > R(0.2); step *= 0.5)
+      for (let it = 0, moved = true; moved && it < 30; it++) {
+        moved = false;
+        for (let i = 0; i < 3; i++)
+          for (const d of [step, -step]) {
+            best[i] += d;
+            const e = cost(best);
+            if (e < bestE) {
+              bestE = e;
+              moved = true;
+            } else best[i] -= d;
+          }
+      }
+    angles[f] = best;
+  }
+  return { angles, adduct, center };
+}
+/**
+ * Daumen: legt sich beim Greifen um den Griff und mit der Kuppe auf das Mittelglied von Zeige-/Mittelfinger – ohne Stange
+ * oder Finger zu durchdringen. Gelöst wird einmal je Hand und Faustwinkel (im Handgelenk-Raum, also unabhängig von der
+ * Armhaltung) mit einer kleinen Suche über Sattelgelenk (3 Achsen), Grund- und Endgelenk.
+ */
+const thumbCache = new Map<string, THREE.Quaternion[]>();
+function poseThumb(b: Body3D, side: Side, fist: number) {
+  const ph = b.phalanges![side];
+  const th = [1, 2, 3].map((k) => ph.find((p) => p.finger === 1 && p.k === k)!);
+  const key = `${side}${Math.round(fist / 5) * 5}`;
+  let qs = thumbCache.get(key);
+  if (!qs) {
+    qs = solveThumb(b, side, Math.round(fist / 5) * 5, th);
+    thumbCache.set(key, qs);
+  }
+  th.forEach((p, i) => p.bone.quaternion.copy(qs[i]));
+}
+function solveThumb(b: Body3D, side: Side, fist: number, th: NonNullable<Body3D['phalanges']>[Side]) {
+  const wrist = b.joints[`wrist${side}`];
+  const ph = b.phalanges![side];
+  const L = (o: THREE.Object3D) => wrist.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+  const bone = (f: number, k: number) => ph.find((p) => p.finger === f && p.k === k)!.bone;
+  const relaxed = [new THREE.Quaternion(), new THREE.Quaternion().setFromAxisAngle(th[1].axis, R(15)), new THREE.Quaternion().setFromAxisAngle(th[2].axis, R(15))];
+  const s = THREE.MathUtils.smoothstep(fist, 40, 70);
+  if (s === 0) return relaxed;
+  // Fingerkette (bereits gebeugt) als Segmente im Handgelenk-Raum
+  const segs: [THREE.Vector3, THREE.Vector3][] = [];
+  for (const f of [2, 3, 4, 5]) {
+    const pts = [1, 2, 3].map((k) => L(bone(f, k)));
+    const m3 = bone(f, 3);
+    pts.push(wrist.worldToLocal(m3.localToWorld(m3.position.clone().multiplyScalar(0.85))));
+    for (let i = 0; i < 3; i++) segs.push([pts[i], pts[i + 1]]);
+  }
+  const gripC = L(b.grip[side]);
+  const barDir = b.knuckleAxis[side].clone().normalize();
+  // Ziel: außen auf den Mittelgliedern von Zeige- und Mittelfinger (wie beim echten Kraftgriff)
+  const target = L(bone(2, 2))
+    .lerp(L(bone(2, 3)), THUMB_T)
+    .lerp(L(bone(3, 2)).lerp(L(bone(3, 3)), THUMB_T), 0.35);
+  const out = target.clone().sub(gripC);
+  out.addScaledVector(barDir, -out.dot(barDir)).normalize();
+  target.addScaledVector(out, THUMB_ON_FINGER);
+  const p1 = th[0].bone.position.clone();
+  const d12 = th[1].bone.position.clone();
+  const d23 = th[2].bone.position.clone();
+  const dTip = d23.clone().multiplyScalar(0.85);
+  const q1 = new THREE.Quaternion(),
+    qa = new THREE.Quaternion(),
+    q2 = new THREE.Quaternion(),
+    q3 = new THREE.Quaternion();
+  const rv = new THREE.Vector3();
+  const x2 = new THREE.Vector3(),
+    x3 = new THREE.Vector3(),
+    tip = new THREE.Vector3(),
+    t = new THREE.Vector3(),
+    c = new THREE.Vector3();
+  const set = (x: number[]) => {
+    rv.set(x[0], x[1], x[2]);
+    const a = rv.length();
+    q1.setFromAxisAngle(a > 1e-9 ? rv.clone().divideScalar(a) : X, a);
+    q2.copy(q1).multiply(qa.setFromAxisAngle(th[1].axis, x[3]));
+    q3.copy(q2).multiply(qa.setFromAxisAngle(th[2].axis, x[4]));
+    x2.copy(d12).applyQuaternion(q1).add(p1);
+    x3.copy(d23).applyQuaternion(q2).add(x2);
+    tip.copy(dTip).applyQuaternion(q3).add(x3);
+  };
+  const distSeg = (p: THREE.Vector3, a: THREE.Vector3, e: THREE.Vector3) => {
+    t.subVectors(e, a);
+    const u = THREE.MathUtils.clamp(c.subVectors(p, a).dot(t) / t.lengthSq(), 0, 1);
+    return c.copy(a).addScaledVector(t, u).distanceTo(p);
+  };
+  const cost = (x: number[]) => {
+    if (Math.hypot(x[0], x[1], x[2]) > R(100) || x[3] < 0 || x[3] > R(60) || x[4] < R(-10) || x[4] > R(80)) return 1e9;
+    set(x);
+    let e = tip.distanceToSquared(target) * 1e4;
+    const chain: [THREE.Vector3, THREE.Vector3][] = [
+      [p1, x2],
+      [x2, x3],
+      [x3, tip],
+    ];
+    for (let ci = 0; ci < 3; ci++) {
+      const [a, z] = chain[ci];
+      for (let k = ci === 0 ? 0.5 : 0; k <= 1.001; k += 0.25) {
+        const p = a.clone().lerp(z, k);
+        // Abstand zur Griffachse: mindestens Stangenradius plus Daumenpolster
+        const r = c.subVectors(p, gripC).addScaledVector(barDir, -c.dot(barDir)).length();
+        const pen = THUMB_BAR - r;
+        if (pen > 0 && fist >= 45) e += pen * pen * 4e5;
+        // nicht in die Finger (Kuppe darf aufliegen)
+        const minF = ci === 2 && k > 0.7 ? THUMB_TIP_GAP : THUMB_GAP;
+        for (const [sa, sb] of segs) {
+          const dd = minF - distSeg(p, sa, sb);
+          if (dd > 0) e += dd * dd * 4e5;
+        }
+      }
+    }
+    // möglichst natürlich: kleine Gelenkwinkel bevorzugen
+    return e + 0.02 * (x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) + 0.01 * (x[3] * x[3] + x[4] * x[4]);
+  };
+  // grobe Zufallssuche (fester Startwert → immer dasselbe Ergebnis), dann Koordinatenabstieg ab den besten Kandidaten
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const cands: { x: number[]; e: number }[] = [];
+  for (let i = 0; i < 2500; i++) {
+    const x = [rnd() * 1.4, rnd() * 1.4, rnd() * 1.4, (rnd() * 0.5 + 0.5) * R(60), (rnd() * 0.5 + 0.5) * R(85) - R(5)];
+    const e = cost(x);
+    if (e < 1e9) cands.push({ x, e });
+  }
+  cands.sort((p, q) => p.e - q.e);
+  let best: number[] = [0, 0, 0, R(30), R(30)];
+  let bestE = cost(best);
+  for (const { x: x0 } of cands.slice(0, 6)) {
+    const x = [...x0];
+    let e = cost(x);
+    for (let step = 0.15; step > 0.003; step *= 0.6) {
+      for (let it = 0, moved = true; moved && it < 40; it++) {
+        moved = false;
+        for (let i = 0; i < 5; i++)
+          for (const d of [step, -step]) {
+            x[i] += d;
+            const n = cost(x);
+            if (n < e) {
+              e = n;
+              moved = true;
+            } else x[i] -= d;
+          }
+      }
+    }
+    if (e < bestE) {
+      bestE = e;
+      best = x;
+    }
+  }
+  set(best);
+  return [q1.clone(), new THREE.Quaternion().setFromAxisAngle(th[1].axis, best[3]), new THREE.Quaternion().setFromAxisAngle(th[2].axis, best[4])].map((q, i) =>
+    relaxed[i].clone().slerp(q, s),
+  );
+}
+// Daumen: Polsterdicken wie bei den Fingern (Knochen nah am Rücken), Abstand zur Stangenachse und zu den Fingern
+const THUMB_BAR = BAR_R + 0.016;
+const THUMB_GAP = 0.0152;
+const THUMB_TIP_GAP = 0.0128;
+const THUMB_ON_FINGER = 0.016;
+const THUMB_T = 0.3;
+
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 
@@ -178,9 +493,12 @@ function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3) {
   const kp = k.sub(a.clone().multiplyScalar(k.dot(a)));
   const gp = grip.clone().sub(a.clone().multiplyScalar(grip.dot(a)));
   if (kp.lengthSq() < 1e-6 || gp.lengthSq() < 1e-6) return;
+  // Griffachse fast parallel zum Unterarm: Drehung ist dann unbestimmt und sprang zwischen ±180° – weich ausblenden
+  const clear = THREE.MathUtils.smoothstep(Math.sqrt(gp.lengthSq() / Math.max(grip.lengthSq(), 1e-9)), 0.2, 0.45);
+  if (clear <= 0) return;
   kp.normalize();
   gp.normalize();
-  const ang = Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp));
+  const ang = Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp)) * clear;
   for (const [bone, share] of [
     [elbow, 0.65],
     [wrist, 0.35],
@@ -188,6 +506,29 @@ function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3) {
     bone.getWorldQuaternion(qA);
     setWorldQuat(bone, qB.setFromAxisAngle(a, ang * share).multiply(qA));
   }
+}
+
+/**
+ * Handgelenk seitlich abknicken (Speichen-/Ellenseite, je ±25°), bis die Knöchellinie dem Griff folgt – sonst läuft
+ * z. B. bei der Kniebeuge die Stange schräg durch die Faust, weil der Unterarm nicht genau senkrecht zur Stange steht.
+ */
+const DEVIATE = R(25);
+function deviateWrist(b: Body3D, side: Side, grip: THREE.Vector3) {
+  const wrist = b.joints[`wrist${side}`];
+  const a = wrist.getWorldPosition(tmp).sub(b.joints[`elbow${side}`].getWorldPosition(tmp2)).normalize();
+  wrist.getWorldQuaternion(qA);
+  const k = b.knuckleAxis[side].clone().applyQuaternion(qA);
+  const n = new THREE.Vector3().crossVectors(a, k);
+  if (n.lengthSq() < 1e-6) return;
+  n.normalize();
+  const g = grip.clone().normalize();
+  const gp = g.sub(n.clone().multiplyScalar(g.dot(n)));
+  if (gp.lengthSq() < 0.04) return;
+  gp.normalize();
+  const raw = Math.atan2(n.dot(new THREE.Vector3().crossVectors(k, gp)), k.dot(gp));
+  // Griff fast quer dazu: Richtung unbestimmt (würde zwischen ±25° springen) – weich ausblenden
+  const ang = THREE.MathUtils.clamp(raw, -DEVIATE, DEVIATE) * (1 - THREE.MathUtils.smoothstep(Math.abs(raw), R(50), R(80)));
+  setWorldQuat(wrist, qB.setFromAxisAngle(n, ang).multiply(qA));
 }
 
 /** Arme per IK auf die Ziele der Pose stellen (Schlüsselbeine müssen schon stehen) */
@@ -213,7 +554,10 @@ function solveArms(b: Body3D, p: P3) {
       J[`wrist${side}`].quaternion.identity();
       if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole);
       else solveChain(b, chain, wristTarget, pole);
-      if (arm.grip) twistForGrip(b, side, v(arm.grip));
+      if (arm.grip) {
+        twistForGrip(b, side, v(arm.grip));
+        if (p.wristDev) deviateWrist(b, side, v(arm.grip));
+      }
       const g = b.grip[side].getWorldPosition(new THREE.Vector3());
       const w = J[`wrist${side}`].getWorldPosition(new THREE.Vector3());
       if (g.distanceToSquared(target) < 1e-6) break;
@@ -229,7 +573,21 @@ function solveArms(b: Body3D, p: P3) {
 }
 
 /** Pose anwenden */
+const anchorGrip = new WeakMap<Body3D, WeakMap<P3, THREE.Vector3>>();
+const gripMid = (b: Body3D) => b.grip.R.getWorldPosition(new THREE.Vector3()).add(b.grip.L.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
 export function applyP3(b: Body3D, p: P3) {
+  if (p.anchor) {
+    const cache = anchorGrip.get(b) ?? anchorGrip.set(b, new WeakMap()).get(b)!;
+    let g0 = cache.get(p.anchor.pose);
+    if (!g0) {
+      applyP3(b, { ...p.anchor.pose, anchor: undefined });
+      cache.set(p.anchor.pose, (g0 = gripMid(b).add(new THREE.Vector3(0, p.anchor.lift, 0))));
+    }
+    applyP3(b, { ...p, anchor: undefined });
+    b.root.position.add(g0.clone().sub(gripMid(b)));
+    b.root.updateMatrixWorld(true);
+    return;
+  }
   const J = b.joints;
   b.root.position.set(0, 0, 0);
   J.pelvis.position.set(...p.pelvis);
@@ -263,6 +621,7 @@ export function applyP3(b: Body3D, p: P3) {
     setClav(side, guess[side]);
     J[`wrist${side}`].quaternion.identity();
     J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));
+    curlFingers(b, side, p.fist);
   }
   b.root.updateMatrixWorld(true);
   solveArms(b, p);

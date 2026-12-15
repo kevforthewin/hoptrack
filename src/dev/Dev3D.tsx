@@ -42,6 +42,8 @@ export default function Dev3D() {
           distance={p.get('d') ? Number(p.get('d')) : undefined}
           className="h-full w-full"
           fit={p.get('fit') ? Number(p.get('fit')) : undefined}
+          focus={p.get('focus') ?? undefined}
+          elevation={p.get('el') ? Number(p.get('el')) : undefined}
         />
       </Suspense>
     </div>

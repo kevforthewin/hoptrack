@@ -157,6 +157,12 @@ export interface Cfg {
   reach?: number;
   /** Dauer eines Zyklus bei Endlosbewegungen (ms) */
   period?: number;
+  /** Handgelenk seitlich abknicken lassen, damit die Knöchel entlang der Stange liegen (Standard: an; false schaltet ab) */
+  wristDev?: boolean;
+  /** Hängen: Hände bleiben an der Stange (Pose 0, um so viel m angehoben – Füße frei), der Körper bewegt sich */
+  hang?: number;
+  /** Seitenansicht: Hand (Griff) um so viel nach vorne versetzen (m) – z. B. damit der Griff am Bauch endet, nicht der Unterarm im Rumpf */
+  handFwd?: number;
 }
 
 const GRIP_R: Record<string, V3> = { over: [1, 0, 0], under: [-1, 0, 0], neutral: [0, 0, 1] };
@@ -233,7 +239,7 @@ const CFG: Record<string, Cfg> = {
   'overhead-triceps': { handX: 0.13, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
   // Rücken
   // feste Griffbreite (~2× Schulterbreite): die Stange ist starr
-  pulldown: { front: 'pulldown-back', grip: 'over', fixedHandX: 0.37, az: 145 },
+  pulldown: { front: 'pulldown-back', grip: 'over', fixedHandX: 0.37, az: 145, wristDev: false },
   // Neutralgriffe etwa schulterbreit, Zug zur unteren Brust, Ellenbogen ~30–45° vom Rumpf nach hinten
   'row-machine': {
     grip: [0, 1, 0],
@@ -241,8 +247,8 @@ const CFG: Record<string, Cfg> = {
     arms: { start: { hand: [0.0, -0.12, 0.6], elbow: [0.35, -1, 0.1] }, end: { hand: [0.0, -0.2, 0.2], elbow: [0.4, -0.55, -1] }, space: 'chest' },
   },
   // Ellenbogen laufen leicht seitlich am Körper vorbei nach hinten
-  'row-cable': { handX: 0.08, elbowOut: 0.4, grip: [0, 1, 0], foot: -70, az: 60 },
-  't-bar-row': { handX: 0.08, elbowOut: 0.15, grip: 'neutral', share: 0.85, az: 60 },
+  'row-cable': { handX: 0.08, elbowOut: 0.4, grip: [0, 1, 0], foot: -70, az: 60, handFwd: 0.035 },
+  't-bar-row': { handX: 0.08, elbowOut: 0.15, grip: 'neutral', share: 0.85, az: 60, handFwd: 0.035 },
   // Griffe vorne-oben, Ellenbogen nach hinten-unten zur Seite des Körpers ziehen
   'high-row': {
     grip: 'over',
@@ -258,8 +264,8 @@ const CFG: Record<string, Cfg> = {
     footX: 0.17,
     only: { side: 'R', rest: { hand: [0.22, -0.42, 0.18], pole: [0, 0, -1], grip: null } },
   },
-  pullup: { front: 'pullup-back', grip: 'over', fixedHandX: 0.36, raise: 0.28, az: 150 },
-  pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60 },
+  pullup: { front: 'pullup-back', grip: 'over', fixedHandX: 0.36, raise: 0.28, az: 150, hang: 0.12 },
+  pullover: { handX: 0.2, elbowOut: 0.2, grip: 'over', az: 60, wristDev: false },
   // Face Pull: Seil auf Stirnhöhe; Ellenbogen gehen auf Schulterhöhe weit nach außen-hinten,
   // am Ende drehen die Unterarme nach oben (Hände neben den Ohren, „Doppelbizeps“). Schulter-relativ, x nach außen
   'face-pull': {
@@ -284,12 +290,21 @@ const CFG: Record<string, Cfg> = {
     az: 70,
   },
   // Bizeps
-  curl: { handX: 0.21, elbowOut: 0, grip: 'under', az: 35 },
+  curl: { handX: 0.21, elbowOut: 0, grip: 'under', az: 35, wristDev: false },
   'cable-curl': { handX: 0.2, elbowOut: 0, grip: 'under', az: 40 },
   preacher: { handX: 0.18, elbowOut: 0, grip: 'under', az: 50 },
   'hammer-curl': { handX: 0.21, elbowOut: 0, grip: 'hammer', az: 35 },
   // Beine
-  squat: { front: 'squat-front', handsAt: { space: 'chest', at: [0.36, 0.32, -0.04], pole: [0.8, -1, -0.7] }, grip: 'over', share: 0.8, footX: 0.17, kneeOut: 0.25, az: 35 },
+  squat: {
+    front: 'squat-front',
+    handsAt: { space: 'chest', at: [0.38, 0.325, -0.068], pole: [0.8, -1, -0.7] },
+    grip: 'over',
+    wristDev: true,
+    share: 0.8,
+    footX: 0.17,
+    kneeOut: 0.25,
+    az: 35,
+  },
   'leg-press': { handX: 0.27, elbowOut: 0.2, grip: 'neutral', footX: 0.14, foot: -128, az: 70 },
   'hack-squat': { handX: 0.24, elbowOut: 0.2, grip: 'over', footX: 0.15, kneeOut: 0.15, az: 55 },
   'belt-squat': { handX: 0.2, elbowOut: 0, grip: 'over', footX: 0.18, kneeOut: 0.2, az: 40 },
@@ -403,7 +418,7 @@ function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0, pL?
           elbow: cfg.handsAt.elbow ? [sx * Math.abs(cfg.handsAt.elbow[0]), cfg.handsAt.elbow[1], cfg.handsAt.elbow[2]] : undefined,
         }
       : {
-          hand: [sx * handX, rel[0], rel[1]],
+          hand: [sx * handX, rel[0], rel[1] + (cfg.handFwd ?? 0)],
           pole,
           grip: g,
           // winkelbasiert: Ellenbogen fest an der 2D-Position (Oberarm bleibt z. B. beim Trizeps neben dem Kopf)
@@ -646,18 +661,18 @@ CFG['shoulder-press-machine'] = { ...CFG['shoulder-press-side'], az: 40 };
 CFG['smith-squat'] = { ...CFG.squat, az: 40 };
 CFG['shrug-machine'] = { ...CFG.shrug };
 // Cardio: Endlosbewegungen
-CFG.treadmill = { handX: 0.21, elbowOut: 0.05, grip: null, fist: 45, footX: 0.11, foot: 'world', raise: 0.2, az: 70, period: 1200 };
+CFG.treadmill = { handX: 0.21, elbowOut: 0.05, grip: null, fist: 65, footX: 0.11, foot: 'world', raise: 0.2, az: 70, period: 1200 };
 CFG.bike = { handX: 0.23, grip: 'over', footX: 0.13, foot: 'world', az: 65, period: 1000 };
 CFG['cross-trainer'] = { handX: 0.26, grip: [0, 1, 0.15], footX: 0.13, foot: 'world', az: 60, period: 1300 };
-CFG.rower = { handX: 0.24, grip: 'over', footX: 0.12, kneeOut: 0.05, foot: 'world', az: 70, period: 2600 };
+CFG.rower = { handX: 0.28, grip: 'over', footX: 0.12, kneeOut: 0.05, foot: 'world', az: 70, period: 2600 };
 CFG['stair-climber'] = { handX: 0.27, grip: 'neutral', footX: 0.12, foot: 'world', raise: 0.12, az: 60, period: 1300 };
-CFG['assisted-pullup'] = { grip: 'over', fixedHandX: 0.34, raise: 0.15, az: 125 };
+CFG['assisted-pullup'] = { grip: 'over', fixedHandX: 0.34, raise: 0.15, az: 125, hang: 0 };
 // Arbeitsbein rechts: Kamera von rechts
 CFG['glute-kickback'] = { handX: 0.2, grip: 'neutral', footX: 0.11, foot: 'world', az: -65 };
 CFG.lunge = { handX: 0.21, elbowOut: 0, grip: 'neutral', footX: 0.12, az: 70 };
 // Hände umfassen das Brustpolster (Rumpfsystem: drehen mit)
 CFG['rotary-torso'] = { handsAt: { space: 'chest', at: [0.13, 0.24, 0.3], pole: [0.7, -1, -0.3], elbow: [0.24, 0.1, 0.12] }, grip: [0, 1, 0], fist: 50, az: 20 };
-CFG.plank = { grip: null, fist: 15, handX: 0.13, elbowOut: 0, footX: 0.1, foot: 'world', az: 70 };
+CFG.plank = { grip: null, fist: 60, handX: 0.13, elbowOut: 0, footX: 0.1, foot: 'world', az: 70 };
 // Ellenbogen 90° gebeugt, Unterarme nach vorne; die Oberarme heben sich seitlich bis knapp unter die Waagerechte
 CFG['lateral-raise-machine'] = {
   grip: 'neutral',
@@ -675,7 +690,7 @@ CFG['cable-lateral-raise'] = {
 CFG['db-incline-bench'] = { ...CFG['incline-bench'] };
 CFG['ez-curl'] = { ...CFG.curl };
 CFG['barbell-curl'] = { ...CFG.curl };
-CFG['barbell-row'] = { ...CFG['t-bar-row'], handX: 0.25, grip: 'over' };
+CFG['barbell-row'] = { ...CFG['t-bar-row'], handX: 0.25, grip: 'over', handFwd: 0 };
 CFG['db-rdl'] = { ...CFG.rdl, grip: 'neutral', handX: 0.2 };
 CFG['chin-up'] = { ...CFG.pullup, grip: 'under', fixedHandX: 0.22 };
 // eng: Hände schulterbreit, Ellenbogen am Körper (~50° zum Rumpf), Stange unten an der unteren Brust
@@ -753,7 +768,9 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: ((fr: P3[]) => (cfg.ballPivot ? pivotOnBall(fr) : fr))(side2d.map((p, i) => sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]))),
+      frames: ((fr: P3[]) => (cfg.hang !== undefined ? fr.map((f) => ({ ...f, anchor: { pose: fr[0], lift: cfg.hang! } })) : cfg.ballPivot ? pivotOnBall(fr) : fr))(
+        side2d.map((p, i) => ({ ...sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]), wristDev: cfg.wristDev !== false })),
+      ),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,

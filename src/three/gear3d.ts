@@ -222,6 +222,15 @@ export function buildGear(ctx: Ctx): { update: Updater } {
     switch (g.k) {
       case 'seat': {
         addSeat();
+        if (spec.id === 'leg-press')
+          // Haltegriffe neben dem Sitz (Hände greifen etwas, statt eine Faust in der Luft zu machen)
+          for (const S of ['R', 'L'] as const) {
+            b.grip[S].add(handleGrip(mats));
+            // Stütze am vorderen Griffende senkrecht nach unten (nicht durch die Finger)
+            const ax = V(0, 0, 1).applyQuaternion(b.grip[S].getWorldQuaternion(new THREE.Quaternion()));
+            const end = s0.grips[S].clone().addScaledVector(ax, ax.z >= 0 ? 0.07 : -0.07);
+            add(tube(end, V(end.x, Math.min(end.y - 0.05, s0.hipC.y - 0.12), end.z), mats, 0.03));
+          }
         break;
       }
       case 'backrest':
@@ -247,7 +256,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Schrägbank: Oberkörper liegt angelehnt, Polster etwas weiter hinten
         const off = (prone ? 0.135 : 0.08) + 0.04 + (inclined || (g.k === 'bench' && !lying) ? 0.025 : 0);
         // Rückenlage: Bank endet am Gesäß (Beine gehen zum Boden), Bauchlage: Polster bis zu den Knien
-        const a = s0.hipC.clone().addScaledVector(n, off).addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
+        const a = s0.hipC
+          .clone()
+          .addScaledVector(n, off)
+          .addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
         const c = s0.neck.clone().addScaledVector(n, off).addScaledVector(s0.up, 0.12);
         const w = spec.id === 'seated-dip' ? 0.22 : g.k === 'bench' ? 0.28 : 0.34;
         add(cushion(a, c, w, 0.085, mats));
@@ -320,11 +332,21 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           for (const [i, S] of (['R', 'L'] as const).entries()) {
             const sh = W(b, `shoulder${S}`);
             // Polster liegt auf der Schulter, von hinten nach vorne
-            const top = sh.clone().setX(sh.x * 0.7).addScaledVector(s.up, 0.14);
+            const top = sh
+              .clone()
+              .setX(sh.x * 0.7)
+              .addScaledVector(s.up, 0.14);
             const rear = top.clone().addScaledVector(s.back, 0.1);
             const front = top.clone().addScaledVector(s.back, -0.1);
             alignY(shPads[i], rear, front);
-            setPipe(shArms[i], rear.clone().addScaledVector(s.back, 0.02), c.clone().setX(sh.x * 0.6).addScaledVector(s.back, 0.05));
+            setPipe(
+              shArms[i],
+              rear.clone().addScaledVector(s.back, 0.02),
+              c
+                .clone()
+                .setX(sh.x * 0.6)
+                .addScaledVector(s.back, 0.05),
+            );
           }
           // Horn auf der vom Betrachter abgewandten Seite
           const hornA = cm.clone().setX(-0.3);
@@ -349,9 +371,21 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const thigh = s0.kneeC.clone().sub(s0.hipC).normalize();
         const kp = new THREE.Vector3(...spec.frames[0].R.leg.pole).setX(0);
         const front = kp.sub(thigh.clone().multiplyScalar(kp.dot(thigh))).normalize();
-        const c = s0.hipC.clone().addScaledVector(thigh, 0.2).addScaledVector(front, 0.075 + 0.075);
+        const c = s0.hipC
+          .clone()
+          .addScaledVector(thigh, 0.2)
+          .addScaledVector(front, 0.075 + 0.075);
         // Polster etwas unterhalb der Hüftbeuge, damit der Rumpf frei nach vorne kippen kann
-        for (const x of [-0.12, 0.12]) add(cushion(c.clone().setX(x).addScaledVector(thigh, -0.03).addScaledVector(front, 0.03), c.clone().setX(x).addScaledVector(thigh, 0.17).addScaledVector(front, 0.03), 0.2, 0.09, mats));
+        for (const x of [-0.12, 0.12])
+          add(
+            cushion(
+              c.clone().setX(x).addScaledVector(thigh, -0.03).addScaledVector(front, 0.03),
+              c.clone().setX(x).addScaledVector(thigh, 0.17).addScaledVector(front, 0.03),
+              0.2,
+              0.09,
+              mats,
+            ),
+          );
         const ak = s0.ankleC.clone().add(V(0, 0.08, -0.08));
         add(roller(ak, 0.4, 0.045, mats));
         const foot = s0.ankleC.clone().add(V(0, -0.085, 0.04));
@@ -360,7 +394,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Hauptrahmen: von der Fußplatte schräg hoch zum Polster, Stütze zum Boden
         add(tube(foot.clone().add(V(0, -0.03, 0)), padBase, mats, 0.07));
         add(tube(ak.clone().add(V(0, -0.02, -0.03)), ak.clone().add(V(0, -0.1, 0.06)), mats, 0.045));
-        const legFoot = padBase.clone().setY(0.04).add(V(0, 0, 0.15));
+        const legFoot = padBase
+          .clone()
+          .setY(0.04)
+          .add(V(0, 0, 0.15));
         add(tube(padBase, legFoot, mats, 0.065));
         add(footRail(V(0, 0, Math.min(foot.z, legFoot.z) - 0.1), V(0, 0, Math.max(foot.z, legFoot.z) + 0.1), mats));
         add(footRail(V(-0.3, 0, legFoot.z), V(0.3, 0, legFoot.z), mats));
@@ -418,7 +455,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const gm = mid(s0.grips.R, s0.grips.L);
         if (pull && spec.src.view === 'back') {
           // Rückansicht: Stange mit Rahmen
-          const y = gm.y + 0.02;
+          const y = gm.y;
           const bar = add(pipe(0.016, mats.chrome));
           setPipe(bar, V(-0.7, y, gm.z), V(0.7, y, gm.z));
           for (const x of [-0.7, 0.7]) add(tube(V(x, y + 0.2, gm.z - 0.1), V(x, 0.04, gm.z - 0.1), mats, 0.07));
@@ -426,7 +463,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           break;
         }
         // Kraftstation: zwei Säulen hinten, Klimmzugstange oben, Dipgriffe nach vorne, Rückenpolster
-        const barY = pull ? gm.y + 0.02 : 2.25;
+        const barY = pull ? gm.y : 2.25;
         const barZ = pull ? gm.z : s0.hipC.z - 0.1;
         const postZ = pull ? barZ - 0.38 : s0.hipC.z - 0.5;
         const H = Math.max(barY + 0.12, 2.2);
@@ -446,10 +483,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           for (const S of ['R', 'L'] as const) {
             const g0 = s0.grips[S];
             const sx = Math.sign(g0.x) || (S === 'R' ? -1 : 1);
-            const rear = g0.clone().add(V(0, -0.03, -0.12));
-            const tip = add(pipe(0.022, mats.pad));
-            setPipe(tip, rear, g0.clone().add(V(0, -0.03, 0.2)));
-            add(tube(V(sx * 0.42, g0.y - 0.03, postZ), rear, mats, 0.05));
+            // Griff liegt in der Faust (Griffpunkt = Mitte der gebeugten Finger)
+            const rear = g0.clone().add(V(0, 0, -0.12));
+            const tip = add(pipe(0.02, mats.pad));
+            setPipe(tip, rear, g0.clone().add(V(0, 0, 0.2)));
+            add(tube(V(sx * 0.42, g0.y, postZ), rear, mats, 0.05));
           }
           add(cushion(V(0, s0.hipC.y + 0.05, postZ + 0.07), V(0, s0.hipC.y + 0.5, postZ + 0.07), 0.28, 0.07, mats));
         }
@@ -645,7 +683,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         if (g.bar && !vgrip) {
           const wide = spec.id === 'pulldown';
           bar = add(new THREE.Group());
-          const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.42, 14), mats.chrome);
+          const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.54, 14), mats.chrome);
           straight.rotation.z = Math.PI / 2;
           bar.add(straight);
           if (wide) {
@@ -665,7 +703,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const gL = gripPos(b, 'L');
           const gm = gripMid();
           let end = gm;
-          if (bar) bar.position.copy(gm).add(V(0, 0.015, 0));
+          if (bar) bar.position.copy(gm);
           if (vRods.length) {
             end = gm.clone().addScaledVector(pulley.clone().sub(gm).normalize(), 0.11);
             setPipe(vRods[0], end, gR);
@@ -694,9 +732,16 @@ export function buildGear(ctx: Ctx): { update: Updater } {
             add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16), mats.frame))).position.copy(axis);
             ups.push(() => {
               const k = W(b, `knee${S}`);
-              const t = k.clone().sub(W(b, `hip${S}`)).setY(0).normalize();
+              const t = k
+                .clone()
+                .sub(W(b, `hip${S}`))
+                .setY(0)
+                .normalize();
               const out = V(sx, 0, 0);
-              const n = out.sub(t.clone().multiplyScalar(out.dot(t))).normalize().multiplyScalar(outside ? 1 : -1);
+              const n = out
+                .sub(t.clone().multiplyScalar(out.dot(t)))
+                .normalize()
+                .multiplyScalar(outside ? 1 : -1);
               p.position.copy(k).addScaledVector(t, -0.07).addScaledVector(n, 0.115);
               p.quaternion.setFromUnitVectors(V(0, 0, 1), t);
               const foot = p.position.clone().addScaledVector(n, 0.045);
@@ -733,7 +778,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const t = s.kneeC.clone().sub(s.hipC).normalize();
           let n = new THREE.Vector3(0, t.z, -t.y).normalize();
           if (n.y < 0) n = n.negate();
-          const c = s.kneeC.clone().addScaledVector(t, -0.05).addScaledVector(n, 0.075 + 0.06);
+          const c = s.kneeC
+            .clone()
+            .addScaledVector(t, -0.05)
+            .addScaledVector(n, 0.075 + 0.06);
           roll.position.copy(c);
           if (calf && plate) {
             for (const [i, sx] of [-1, 1].entries()) setPipe(lever[i], c.clone().setX(sx * 0.3), pivot.clone().setX(sx * 0.3));
@@ -755,10 +803,19 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const k = mid(W(b, 'kneeR'), W(b, 'kneeL'));
           const shin = k.clone().sub(a).normalize();
           // Schienbein-Vorderseite: senkrecht zum Unterschenkel, zur Fußspitze hin
-          const toe = b.joints.ankleR.localToWorld(V(0, 0, 0.1)).sub(W(b, 'ankleR')).normalize();
-          let front = toe.clone().sub(shin.clone().multiplyScalar(toe.dot(shin))).normalize();
+          const toe = b.joints.ankleR
+            .localToWorld(V(0, 0, 0.1))
+            .sub(W(b, 'ankleR'))
+            .normalize();
+          let front = toe
+            .clone()
+            .sub(shin.clone().multiplyScalar(toe.dot(shin)))
+            .normalize();
           if (g.k === 'shinPadBack') front = front.negate();
-          return a.clone().addScaledVector(shin, 0.06).addScaledVector(front, g.k === 'shinPadBack' ? 0.13 : 0.1);
+          return a
+            .clone()
+            .addScaledVector(shin, 0.06)
+            .addScaledVector(front, g.k === 'shinPadBack' ? 0.13 : 0.1);
         };
         ups.push(() => {
           const c = roll();
@@ -773,8 +830,15 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'thighPad': {
         const kR = W(b, 'kneeR');
         const hR = W(b, 'hipR');
-        const a = hR.clone().lerp(kR, 0.55).add(V(0, 0.12, 0)).setX(0);
-        const c = kR.clone().add(V(0, 0.1, 0)).setX(0);
+        const a = hR
+          .clone()
+          .lerp(kR, 0.55)
+          .add(V(0, 0.12, 0))
+          .setX(0);
+        const c = kR
+          .clone()
+          .add(V(0, 0.1, 0))
+          .setX(0);
         add(cushion(a, c, 0.42, 0.07, mats));
         add(tube(c.clone().add(V(-0.22, 0, 0)), c.clone().add(V(-0.3, 0, 0)), mats, 0.05));
         break;
@@ -843,7 +907,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const w = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 40), mats.plate)));
         ups.push(() => {
           const p = s0.hipC.clone().add(V(0, 0, 0.12));
-          const now = snap(b).hipC.clone().add(V(0, -0.05, 0.12));
+          const now = snap(b)
+            .hipC.clone()
+            .add(V(0, -0.05, 0.12));
           w.position.set(0, Math.max(0.09, now.y - 0.55), p.z);
           setPipe(chain, now, w.position.clone().add(V(0, 0.03, 0)));
         });
@@ -872,7 +938,19 @@ export function buildGear(ctx: Ctx): { update: Updater } {
             setPipe(arm, top, axis.clone().setY(top.y));
           });
         }
-        if (reverse) add(padBox(0.22, 0.3, 0.075, s0.hipC.clone().lerp(s0.neck, 0.74).add(V(0, 0, 0.17)), mats));
+        if (reverse)
+          add(
+            padBox(
+              0.22,
+              0.3,
+              0.075,
+              s0.hipC
+                .clone()
+                .lerp(s0.neck, 0.74)
+                .add(V(0, 0, 0.17)),
+              mats,
+            ),
+          );
         driver = displacement(() => mid(gripPos(b, 'R'), gripPos(b, 'L')));
         break;
       }
@@ -935,7 +1013,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         }
         add(tube(V(-0.5, H, zF), V(0.5, H, zF), mats, 0.07));
         const bar = add(pipe(0.016, mats.chrome));
-        setPipe(bar, V(-0.56, gm.y + 0.02, gm.z), V(0.56, gm.y + 0.02, gm.z));
+        setPipe(bar, V(-0.56, gm.y, gm.z), V(0.56, gm.y, gm.z));
         // Trittstufen seitlich
         for (const x of [-0.36, 0.36]) add(padBox(0.16, 0.04, 0.26, V(x, 0.42, zF - 0.32), mats)).material = mats.base;
         const padAt = () => {
@@ -952,7 +1030,15 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         ups.push(() => {
           const c = padAt();
           kneePad.position.copy(c);
-          for (const [i, sx] of [-1, 1].entries()) setPipe(levers[i], c.clone().setX(sx * 0.22).add(V(0, -0.03, 0)), pivot.clone().setX(sx * 0.22));
+          for (const [i, sx] of [-1, 1].entries())
+            setPipe(
+              levers[i],
+              c
+                .clone()
+                .setX(sx * 0.22)
+                .add(V(0, -0.03, 0)),
+              pivot.clone().setX(sx * 0.22),
+            );
         });
         placeStack(V(0, 0, zF + 0.32), V(0, 0, -1), 2.2, displacement(padAt));
         break;
@@ -1070,12 +1156,17 @@ export function buildGear(ctx: Ctx): { update: Updater } {
             const el = W(b, `elbow${S}`);
             const ua = el.clone().sub(sw).normalize();
             // Polster außen am Oberarm kurz vor dem Ellenbogen (senkrecht zum Oberarm, nach außen/oben)
-            let out = V(sx, 0, 0).sub(ua.clone().multiplyScalar(ua.x * sx)).normalize();
+            let out = V(sx, 0, 0)
+              .sub(ua.clone().multiplyScalar(ua.x * sx))
+              .normalize();
             if (out.lengthSq() < 1e-6) out = V(sx, 0, 0);
             const pc = sw.clone().lerp(el, 0.8).addScaledVector(out, 0.075);
             pad.position.copy(pc);
             // dünne Seite des Polsters zeigt zum Arm (x = außen, y = Oberarm)
-            const ox = out.clone().sub(ua.clone().multiplyScalar(out.dot(ua))).normalize();
+            const ox = out
+              .clone()
+              .sub(ua.clone().multiplyScalar(out.dot(ua)))
+              .normalize();
             pad.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ox, ua, ox.clone().cross(ua)));
             const behindPad = pc.clone().add(V(0, 0, hubAt.z - pc.z));
             setPipe(strut, pc, behindPad);
@@ -1134,11 +1225,12 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'treadmill': {
         // Laufband: Deck mit laufendem Band, Seitentrittflächen, Konsole mit Handläufen
         // Bandoberfläche unter dem tiefsten Punkt von Ferse oder Zehen
-        const lowFoot = () =>
-          Math.min(
-            ...(['R', 'L'] as const).flatMap((S) => [V(0, -0.073, -0.06), V(0, -0.09, 0.27)].map((p) => b.joints[`ankle${S}`].localToWorld(p).y)),
-          );
-        const soles = sampleK(ctx, lowFoot, Array.from({ length: 16 }, (_, i) => i / 16));
+        const lowFoot = () => Math.min(...(['R', 'L'] as const).flatMap((S) => [V(0, -0.073, -0.06), V(0, -0.09, 0.27)].map((p) => b.joints[`ankle${S}`].localToWorld(p).y)));
+        const soles = sampleK(
+          ctx,
+          lowFoot,
+          Array.from({ length: 16 }, (_, i) => i / 16),
+        );
         const belt = Math.min(...soles) - 0.004;
         const zc = s0.hipC.z - 0.05;
         const len = 1.7;
@@ -1168,7 +1260,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // Ergometer: Sattel, Lenker, Schwungrad vorne, Kurbeln an den Pedalen
         const pedalAt = (S: 'R' | 'L') => b.joints[`ankle${S}`].localToWorld(V(0, -0.06, 0.07));
         const centers = sampleK(ctx, () => mid(pedalAt('R'), pedalAt('L')));
-        const c = centers.reduce((a, v) => a.add(v), V(0, 0, 0)).multiplyScalar(1 / centers.length).setX(0);
+        const c = centers
+          .reduce((a, v) => a.add(v), V(0, 0, 0))
+          .multiplyScalar(1 / centers.length)
+          .setX(0);
         add(hub(c, mats, 0.07, 0.12));
         const cranks = (['R', 'L'] as const).map(() => add(pipe(0.014, mats.chrome)));
         const pedals = (['R', 'L'] as const).map(() => add(padBox(0.1, 0.025, 0.07, V(0, 0, 0), mats)));

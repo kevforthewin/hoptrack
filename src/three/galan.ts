@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import type { Highlight } from '../domain/movement';
 
 interface Meta {
+  /** Hände sind Teil der Figur (sonst kommen sie von der Hautfigur) */
+  hands?: boolean;
   vertices: number;
   indices: number;
   lo: [number, number, number];
@@ -81,7 +83,8 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   };
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  // keine Eigenschatten: überlappende Muskelschichten warfen fleckige Streifen aufeinander
+  mesh.receiveShadow = false;
   mesh.frustumCulled = false;
   parent.add(mesh);
   mesh.bind(skeleton);
@@ -95,5 +98,5 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
     }
     g.attributes.role.needsUpdate = true;
   };
-  return { mesh, setRoles };
+  return { mesh, setRoles, hands: !!meta.hands };
 }

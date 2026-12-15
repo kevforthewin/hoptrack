@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cycle } from '../domain/movement';
 import { loadHuman } from '../three/human3d';
@@ -20,6 +21,8 @@ export default function Exercise3D({
   distance,
   className = 'h-80 w-full',
   fit = 1.05,
+  focus,
+  elevation = 10,
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -30,6 +33,10 @@ export default function Exercise3D({
   className?: string;
   /** Abstand relativ zur Bildfüllung (kleiner = näher dran) */
   fit?: number;
+  /** nur Entwicklung/Prüfbogen: Kamera auf dieses Gelenk richten (z. B. wristR) */
+  focus?: string;
+  /** Kamerahöhe in Grad */
+  elevation?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const idsKey = ids.join(',');
@@ -52,12 +59,17 @@ export default function Exercise3D({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, w / h, 0.05, 40);
 
-    // Licht: weiches Himmelslicht, Hauptlicht von vorne-oben (mit Schatten), kühles Kantenlicht von hinten
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1a1e, 1.1));
+    // Licht: Umgebungslicht eines Studios (RoomEnvironment, gefiltert) für weiche, räumliche Muskeln,
+    // Hauptlicht von vorne-oben (Schatten nur auf Boden und Geräte), kühles Kantenlicht von hinten
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.3;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1a1e, 0.7));
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(2.2, 4, 3);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.set(2048, 2048);
     key.shadow.camera.left = -2.2;
     key.shadow.camera.right = 2.2;
     key.shadow.camera.top = 3;
@@ -86,7 +98,7 @@ export default function Exercise3D({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableDamping = true;
-    controls.minDistance = 1.2;
+    controls.minDistance = Math.min(1.2, distance ?? 1.2);
     controls.maxDistance = 7;
     controls.minPolarAngle = 0.25;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
@@ -117,12 +129,13 @@ export default function Exercise3D({
         }
         box.max.y += 0.14;
         box.min.y = Math.max(0, box.min.y - 0.1);
-        const center = box.getCenter(new THREE.Vector3());
+        pose(progress ?? 0);
+        const center = focus && focus in body.joints ? body.joints[focus as keyof typeof body.joints].getWorldPosition(new THREE.Vector3()) : box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
         const radius = 0.5 * Math.max(size.y, Math.hypot(size.x, size.z)) + 0.15;
         const dist = distance ?? Math.max(1.6, (radius / Math.tan(THREE.MathUtils.degToRad(32 / 2))) * fit);
         const az = THREE.MathUtils.degToRad(azimuth ?? spec.cfg.az ?? 35);
-        const elev = THREE.MathUtils.degToRad(10);
+        const elev = THREE.MathUtils.degToRad(elevation);
         controls.target.copy(center);
         camera.position.set(center.x + Math.sin(az) * Math.cos(elev) * dist, center.y + Math.sin(elev) * dist, center.z + Math.cos(az) * Math.cos(elev) * dist);
         controls.update();
@@ -163,10 +176,12 @@ export default function Exercise3D({
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
         else mat?.dispose();
       });
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
     };
-  }, [idsKey, progress, azimuth, distance, fit]);
+  }, [idsKey, progress, azimuth, distance, fit, focus, elevation]);
 
   return <div ref={host} className={`${className} touch-none`} aria-label="3D-Animation – zum Drehen wischen" role="img" />;
 }

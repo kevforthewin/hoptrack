@@ -40,7 +40,8 @@ export default function DevMap({ view, hl, w, h, az, cy, span }: { view: 'front'
       body.setRoles(hlKey ? (hlKey.split(',') as Highlight[]) : [], []);
       // entspannter Stand: Arme leicht vom Körper weg (Anfang des Seitheben), damit Rumpf und Arme frei sichtbar sind
       const stand = spec3DFor(['lateral-raise']);
-      if (stand) applyP3(body, sampleP3(stand.frames, 0));
+      // ohne Hanteln: entspannte, offene Hand statt Faust
+      if (stand) applyP3(body, { ...sampleP3(stand.frames, 0), fist: 12 });
       body.root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(body.root);
       const c = box.getCenter(new THREE.Vector3());

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import type { Highlight } from '../domain/movement';
 import meta from '../assets/human.json';
+import handsMeta from '../assets/hands.json';
 import binUrl from '../assets/human.bin?url';
 import muscleMeta from '../assets/muscles.json';
 import muscleBinUrl from '../assets/muscles.bin?url';
@@ -48,6 +49,8 @@ export interface Body3D {
   bind: { ankleY: number; hipY: number };
   /** Hilfsgelenke Deltamuskel (halbe Schulterdrehung), werden in applyP3 nachgeführt */
   delt?: Record<Side, THREE.Bone>;
+  /** Fingerglieder (Daumen = 1, Zeige- bis kleiner Finger = 2–5; Glied 1–3) mit Beugeachse – werden in applyP3 aus `fist` gebeugt */
+  phalanges?: Record<Side, { bone: THREE.Bone; axis: THREE.Vector3; finger: number; k: number }[]>;
   setRoles: (primary: Highlight[], secondary: Highlight[]) => void;
 }
 
@@ -386,6 +389,12 @@ function openSkin(x: number, y: number, z: number) {
   const clav = ax < 0.175 && z > 0.07 * (1 - ct) - 0.015 ? 0.9 * (1 - ramp(0.012, 0.02, cd)) : 0;
   return Math.max(neck, sternum, wrist, clav);
 }
+/**
+ * Handgröße: die MakeHuman-Hand hat Durchschnittsmaße (~20 cm bei 1,77 m). An Galans Kraftsportler-Unterarmen wirkt sie
+ * damit schmächtig – Handgelenk so breit wie die Hand. Etwas größer passt sie zur Statur.
+ */
+const HAND_SCALE = 1.12;
+const bindPos0 = (n: JointName) => v3(M.joints.find((j) => j.name === n)!.pos);
 const WRISTS = (['wristR', 'wristL'] as const).map((n) => M.joints.find((j) => j.name === n)!.pos);
 /**
  * Sehnen, Faszien und Bänder, die beim Menschen weiß durchscheinen (Vorlage: Anatomie-Tafel) – pro Bildpunkt im Shader
@@ -699,6 +708,62 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     delt[S] = h;
     bones.push(h);
   }
+  // Fingerglieder (MakeHuman-Skelett): jedes Glied beugt für sich – die Hand umgreift Stange und Griffe
+  const H = handsMeta as { bones: { name: string; parent: string; pos: number[]; axis: number[]; finger: number; k: number }[]; verts: number[][] };
+  const phalanges: NonNullable<Body3D['phalanges']> = { R: [], L: [] };
+  const byName: Record<string, THREE.Bone> = {};
+  for (const fb of H.bones) {
+    const h = new THREE.Bone();
+    h.name = fb.name;
+    const parent = byName[fb.parent] ?? joints[fb.parent as JointName];
+    const ppos = byName[fb.parent] ? v3(H.bones.find((x) => x.name === fb.parent)!.pos) : bindPos0(fb.parent as JointName);
+    h.position.copy(v3(fb.pos).sub(ppos).multiplyScalar(HAND_SCALE));
+    parent.add(h);
+    byName[fb.name] = h;
+    bones.push(h);
+    phalanges[fb.name.endsWith('R') ? 'R' : 'L'].push({ bone: h, axis: v3(fb.axis), finger: fb.finger, k: fb.k });
+  }
+  {
+    // Hand vergrößern (um das Handgelenk, zum Unterarm hin weich auf 1 auslaufend – kein Absatz)
+    const src = g.attributes.position.array as Float32Array;
+    const pos = Float32Array.from(src);
+    const d = new THREE.Vector3();
+    for (const S of ['R', 'L'] as const) {
+      const w = bindPos0(`wrist${S}`);
+      const a = v3(H.bones.find((x) => x.name === `f31${S}`)!.pos)
+        .sub(w)
+        .normalize();
+      for (const row of H.verts) {
+        const i = row[0] * 3;
+        if (pos[i] < 0 !== (S === 'R')) continue;
+        d.set(pos[i] - w.x, pos[i + 1] - w.y, pos[i + 2] - w.z);
+        d.multiplyScalar(1 + (HAND_SCALE - 1) * THREE.MathUtils.smoothstep(d.dot(a), 0, 0.04));
+        pos[i] = w.x + d.x;
+        pos[i + 1] = w.y + d.y;
+        pos[i + 2] = w.z + d.z;
+      }
+      joints[`fingers${S}`].position.multiplyScalar(HAND_SCALE);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  }
+  {
+    const si = g.attributes.skinIndex.array as Uint16Array;
+    const sw = g.attributes.skinWeight.array as Float32Array;
+    for (const row of H.verts) {
+      const v = row[0];
+      for (let c = 0; c < 4; c++) {
+        si[v * 4 + c] = row[1 + c * 2];
+        sw[v * 4 + c] = row[2 + c * 2] / 255;
+      }
+    }
+    smoothThumbWeights(
+      si,
+      sw,
+      s.index,
+      H.verts.map((r) => r[0]),
+      new Set(H.bones.filter((x) => x.finger === 1).map((x) => bones.indexOf(byName[x.name]))),
+    );
+  }
 
   // Füße: Haut in voller Größe (die Sehnen darüber werden unten am Knöchel abgeschnitten), zum Unterschenkel weich überblenden
   const footFade = (y: number) => Math.min(1, Math.max(0, (y - FOOT_TOP) / 0.05));
@@ -812,11 +877,11 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   const grip = {} as Record<Side, THREE.Object3D>;
   for (const S of ['R', 'L'] as const) {
     const o = new THREE.Object3D();
-    // Mitte der Faust: ein Stück vom Fingergrundgelenk Richtung Fingerspitze; dreht mit den Fingern ein
+    // Griffpunkt: Ruhelage vor den Fingern; beim Greifen setzt applyP3 ihn in die Mitte der gebeugten Finger (rig.curlFingers)
     o.position.copy(
       v3(S === 'R' ? M.tipR : M.tipL)
         .sub(v3(M.joints.find((j) => j.name === `fingers${S}`)!.pos))
-        .multiplyScalar(0.42),
+        .multiplyScalar(0.42 * HAND_SCALE),
     );
     o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), knuckleAxis[S]);
     joints[`fingers${S}`].add(o);
@@ -914,9 +979,8 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh && o !== mesh) o.visible = false;
     });
-    showOnlyHands();
     // Hände, Füße und Kopf in einem ruhigen Hautton (wie die Vorlage: dort sind sie nicht präpariert)
-    const skinTone = new THREE.Color(0xb9b2ad);
+    const skinTone = new THREE.Color(0x9f9692);
     mesh.material = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.62 });
     const gal = await loadGalan(skeleton, root, M.regions, {
       idle: look.muscles?.idle ?? new THREE.Color(0x968885),
@@ -925,10 +989,59 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       primary: look.primary,
       secondary: look.secondary,
     });
+    if (gal.hands) mesh.visible = false;
+    else showOnlyHands();
     roleFn = (pr, se) => {
       setRoles([], []); // Hände der Hautfigur bleiben neutral
       gal.setRoles(pr, se);
     };
   }
-  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt };
+  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt, phalanges };
 }
+
+/**
+ * Daumenballen/Schwimmhaut: Gewichte zwischen Handgelenk und Daumen glätten. Beim Umgreifen dreht das Sattelgelenk weit,
+ * mit harten Gewichtsübergängen klappten dort einzelne Dreiecke um (heller Splitter auf dem Handrücken).
+ */
+function smoothThumbWeights(si: Uint16Array, sw: Float32Array, index: ArrayLike<number>, handVerts: number[], thumb: Set<number>) {
+  const hand = new Set(handVerts);
+  const nb = new Map<number, Set<number>>();
+  for (let i = 0; i < index.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = index[i + k],
+        c = index[i + ((k + 1) % 3)];
+      if (!hand.has(a) || !hand.has(c)) continue;
+      if (!nb.has(a)) nb.set(a, new Set());
+      if (!nb.has(c)) nb.set(c, new Set());
+      nb.get(a)!.add(c);
+      nb.get(c)!.add(a);
+    }
+  const get = (v: number) => {
+    const m = new Map<number, number>();
+    for (let c = 0; c < 4; c++) if (sw[v * 4 + c] > 0) m.set(si[v * 4 + c], (m.get(si[v * 4 + c]) ?? 0) + sw[v * 4 + c]);
+    return m;
+  };
+  const thumbW = (v: number) => [...get(v)].reduce((a, [bn, w]) => a + (thumb.has(bn) ? w : 0), 0);
+  // nur der Übergang (teils Daumen, teils Rest), Daumen selbst und übrige Hand bleiben unverändert
+  const zone = handVerts.filter((v) => {
+    const t = thumbW(v);
+    return t > 0.03 && t < 0.97;
+  });
+  for (let it = 0; it < SMOOTH_IT; it++) {
+    const next = zone.map((v) => {
+      const acc = get(v);
+      const ns = [...(nb.get(v) ?? [])];
+      for (const n of ns) for (const [bn, w] of get(n)) acc.set(bn, (acc.get(bn) ?? 0) + w);
+      return [...acc].map(([bn, w]) => [bn, w / (ns.length + 1)] as [number, number]);
+    });
+    zone.forEach((v, i) => {
+      const top = next[i].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const sum = top.reduce((a, x) => a + x[1], 0);
+      for (let c = 0; c < 4; c++) {
+        si[v * 4 + c] = top[c]?.[0] ?? 0;
+        sw[v * 4 + c] = top[c] ? top[c][1] / sum : 0;
+      }
+    });
+  }
+}
+const SMOOTH_IT = 4;

@@ -29,5 +29,5 @@ put('sw', MeshoptEncoder.encodeVertexBufferLevel(w4, N, 4, 2, 0));
 put('attr', MeshoptEncoder.encodeVertexBufferLevel(a4, N, 4, 2, 0));
 put('index', MeshoptEncoder.encodeIndexBuffer(new Uint8Array(index.buffer), index.length, 4));
 fs.writeFileSync(dir + '/galan.mesh', Buffer.concat(out));
-fs.writeFileSync(dir + '/galan.json', JSON.stringify({ vertices: N, indices: index.length, lo, hi, sections: Object.fromEntries(parts.map(([k, o, l]) => [k, [o, l]])), credit: meta.credit }));
+fs.writeFileSync(dir + '/galan.json', JSON.stringify({ vertices: N, indices: index.length, lo, hi, sections: Object.fromEntries(parts.map(([k, o, l]) => [k, [o, l]])), hands: !!meta.hands, credit: meta.credit }));
 console.log('mesh bytes', out.reduce((a, b) => a + b.length, 0));
