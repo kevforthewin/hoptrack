@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { ALL_MOVEMENTS } from '../domain/exerciseLibrary';
+import { tipsFor, TIP_IDS } from '../domain/exerciseTips';
 import { secondaryOf } from '../domain/muscles';
 import { splitName } from '../components/ExerciseName';
 import { en } from './en';
@@ -51,6 +52,7 @@ export function collectKeys(): Set<string> {
     m.steps?.forEach((s) => keys.add(s));
     if (m.mistake) keys.add(m.mistake);
   }
+  TIP_IDS.forEach((id) => tipsFor(id).forEach((t) => keys.add(t)));
   ['Sonstiges', 'links + rechts', 'Unterer Rücken', 'Adduktoren', 'Abduktoren', 'Nacken'].forEach((k) => keys.add(k));
   keys.delete('');
   return keys;

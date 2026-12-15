@@ -7,6 +7,7 @@ import { ExerciseDemo } from './ExerciseDemo';
 import { type AnyMovement } from '../domain/movement';
 import { type Roles } from '../domain/muscleMap';
 import { MuscleLegend, MuscleMap } from './MuscleMap';
+import { tipsFor } from '../domain/exerciseTips';
 
 // three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
 const Exercise3D = lazy(() => import('./Exercise3D'));
@@ -69,6 +70,19 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
           </li>
         ))}
       </ol>
+      {tipsFor(movement.id).length > 0 && (
+        <section className="mt-4">
+          <h3 className="text-sm font-semibold">{tr('Tipps')}</h3>
+          <ul className="mt-1.5 space-y-1.5 text-sm text-slate-300">
+            {tipsFor(movement.id).map((t) => (
+              <li key={t} className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" />
+                <span>{tr(t)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {roles && roles.primary.length > 0 && (
         <p className="mt-3 rounded-xl bg-slate-900 px-3 py-2 text-sm text-slate-300">
           {tr('Atmung: beim Drücken oder Ziehen ausatmen, beim Zurückführen einatmen. Tempo: kontrolliert, das Absenken etwa 2–3 Sekunden.')}

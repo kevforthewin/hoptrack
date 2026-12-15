@@ -313,6 +313,9 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   await expect(card).toBeVisible();
   await sheet.getByRole('button', { name: 'Technik: Hammercurl' }).click();
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
+  // eigene Tipps zur Übung
+  await expect(page.getByRole('heading', { name: 'Tipps' })).toBeVisible();
+  await expect(page.getByText('Daumen zeigen die ganze Zeit nach oben.')).toBeVisible();
   // Muskelkarte: Bizeps ist Ziel
   const map = page.getByTestId('muscle-map');
   await expect(map).toHaveAttribute('data-primary', 'Bizeps');
