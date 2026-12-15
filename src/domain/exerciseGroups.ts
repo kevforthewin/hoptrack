@@ -47,9 +47,16 @@ export function variantGroups<T extends GroupEx>(list: T[]): VariantGroup<T>[] {
 /** Muskelgruppen (mit Bereich Push/Pull/Beine nach Mehrheit der Übungen) in Trainingsreihenfolge */
 /**
  * Gruppe zum Durchblättern (Übungsbibliothek, Übungsauswahl) – etwas gröber als die Muskelgruppe:
- * Abduktoren-Maschine trifft vor allem den mittleren Gesäßmuskel, Adduktoren stehen bei den Oberschenkeln vorne.
+ * Abduktoren-Maschine trifft vor allem den mittleren Gesäßmuskel, Adduktoren stehen bei den Oberschenkeln vorne;
+ * hintere Schulter und Rotatorenmanschette bei den Schultern, unterer Rücken beim Rücken.
  */
-const BROWSE: Record<string, string> = { Abduktoren: 'Gesäß', Adduktoren: 'Quadrizeps' };
+const BROWSE: Record<string, string> = {
+  Abduktoren: 'Gesäß',
+  Adduktoren: 'Quadrizeps',
+  'Hintere Schulter': 'Schultern',
+  Rotatorenmanschette: 'Schultern',
+  'Unterer Rücken': 'Rücken',
+};
 export const browseGroup = (muscle: string) => {
   const m = canonMuscle(muscle);
   return BROWSE[m] ?? m;

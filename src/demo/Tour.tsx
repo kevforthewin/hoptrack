@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 import { askConfirm } from '../components/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Check, Link2, Repeat } from 'lucide-react';
+import { ArrowDown, Check, Link2, Palmtree, Pencil, Repeat } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
@@ -76,19 +76,39 @@ function ModelVisual() {
 
 function TechnikVisual() {
   return (
-    <div className="flex w-full items-center gap-4 rounded-3xl bg-slate-900 p-4 text-left">
+    <div className="flex w-full items-center gap-4 rounded-3xl bg-slate-900 p-3 text-left">
       <div className="relative shrink-0">
-        <img src={`${import.meta.env.BASE_URL}technik/bench.webp`} alt="" className="h-28 w-28 rounded-2xl bg-black object-cover" />
-        <span className="absolute -right-1.5 -top-1.5 rounded-full bg-white px-1.5 text-[10px] font-black leading-5 text-black">3D</span>
+        <img src={`${import.meta.env.BASE_URL}tour/press-loop.webp`} alt={tr('Brustpresse in 3D')} className="h-36 w-36 rounded-2xl bg-black object-cover" />
+        <span className="absolute left-2 top-2 rounded-full bg-white px-1.5 text-[10px] font-black leading-5 text-black">3D</span>
       </div>
       <div className="min-w-0 space-y-1.5">
-        <p className="font-bold">{tr('Bankdrücken')}</p>
+        <p className="font-bold">{tr('Brustpresse')}</p>
         <div className="flex flex-wrap gap-1">
           <span className="chip bg-[#d9594a]/20 text-[#f0a093]">{tr('Brust')}</span>
-          <span className="chip bg-slate-800 text-slate-300">{tr('Trizeps')}</span>
-          <span className="chip bg-slate-800 text-slate-300">{tr('Vordere Schulter')}</span>
+          <span className="chip bg-[#6b86d8]/15 text-[#a9baf0]">{tr('Vordere Schulter')}</span>
+          <span className="chip bg-[#6b86d8]/15 text-[#a9baf0]">{tr('Trizeps')}</span>
         </div>
-        <p className="text-xs leading-snug text-slate-400">{tr('Tipp: Füße fest in den Boden drücken.')}</p>
+        <p className="text-xs leading-snug text-slate-400">{tr('Häufiger Fehler: Schultern nach vorne ziehen oder den Rücken vom Polster lösen.')}</p>
+      </div>
+    </div>
+  );
+}
+
+function FlexVisual() {
+  return (
+    <div className="w-full space-y-1.5 rounded-3xl bg-slate-900 p-4 text-left">
+      <div className="flex items-center justify-between rounded-xl px-3 py-2 opacity-60">
+        <span className="text-sm font-semibold">{tr('Push')}</span>
+        <span className="flex items-center gap-1 text-xs text-slate-400">
+          <Check size={13} /> {tr('vor 12 Tagen')}
+        </span>
+      </div>
+      <div className="mx-3 flex items-center gap-2 border-l-2 border-dashed border-slate-700 py-1.5 pl-3 text-xs text-slate-500">
+        <Palmtree size={13} /> {tr('Urlaub – keine Termine verpasst')}
+      </div>
+      <div className="flex items-center justify-between rounded-xl bg-slate-800 px-3 py-2">
+        <span className="text-sm font-semibold">{tr('Pull')}</span>
+        <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>
       </div>
     </div>
   );
@@ -119,6 +139,9 @@ function PlanVisual() {
       <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
         <Repeat size={13} /> {tr('5–8 Übungen à 3 Sätze, je nach Zeit')}
       </p>
+      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
+        <Pencil size={13} /> {tr('Übungen tauschen, Tage ergänzen, eigene Pläne bauen')}
+      </p>
     </div>
   );
 }
@@ -126,8 +149,8 @@ function PlanVisual() {
 function StartVisual() {
   const steps = [
     { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, wie oft, wie lange – und dein Gym.') },
-    { t: tr('Plan vorgeschlagen'), d: tr('Mit Begründung – und jederzeit änderbar.') },
-    { t: tr('Einfach trainieren'), d: tr('Immer der nächste Tag, egal wie oft du kommst.') },
+    { t: tr('Plan empfohlen'), d: tr('Mit Begründung – du passt ihn an, wie du willst.') },
+    { t: tr('Trainieren'), d: tr('Starten, Sätze abhaken, fertig.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
@@ -146,22 +169,28 @@ function StartVisual() {
 
 const SLIDES = [
   {
-    visual: SetVisual,
-    kicker: tr('Dein Gym-Tracker'),
-    title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('Neben jedem Satz steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert Bestwerte und sagt dir, wann du steigern kannst.'),
-  },
-  {
     visual: PlanVisual,
     kicker: tr('Dein Plan'),
-    title: tr('Ein bewährter Plan – fertig in einer Minute.'),
-    text: tr('HopTrack schlägt dir einen Plan passend zu Erfahrung, Ziel und Zeit vor. Kein fester Wochenplan: Du machst immer den nächsten Tag. Und alles bleibt änderbar.'),
+    title: tr('Wir empfehlen, du entscheidest.'),
+    text: tr('HopTrack empfiehlt dir einen Trainingsplan passend zu Erfahrung, Ziel und Zeit. Du passt ihn an dich und dein Gym an – oder baust dir ganz eigene Pläne.'),
+  },
+  {
+    visual: FlexVisual,
+    kicker: tr('Ohne Druck'),
+    title: tr('Mal raus gewesen? Weiter geht’s.'),
+    text: tr('Krank, Urlaub, viel los: Wenn der Alltag dazwischenkommt, machst du einfach da weiter, wo du aufgehört hast. Ohne festen Wochenplan, ohne schlechtes Gewissen.'),
   },
   {
     visual: TechnikVisual,
     kicker: tr('Technik'),
-    title: tr('Jede Übung in 3D erklärt.'),
-    text: tr('Die Bewegung aus jedem Winkel, die trainierten Muskeln markiert – dazu Tipps und die häufigsten Fehler.'),
+    title: tr('Unsicher bei einer Übung?'),
+    text: tr('Schau dir die Bewegung vorher in 3D an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.'),
+  },
+  {
+    visual: SetVisual,
+    kicker: tr('Dein Gym-Tracker'),
+    title: tr('Letztes Mal 10, heute 11.'),
+    text: tr('Neben jedem Satz steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert Bestwerte und sagt dir, wann du steigern kannst.'),
   },
   {
     visual: ModelVisual,

@@ -99,7 +99,13 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: 'Rundgang ansehen' }).click();
   // Folien: Satz, Plan, Technik in 3D, mehrere Studios, Start
-  for (const h of ['Letztes Mal 10, heute 11.', 'Ein bewährter Plan – fertig in einer Minute.', 'Jede Übung in 3D erklärt.', '50 kg sind nicht überall 50 kg.']) {
+  for (const h of [
+    'Wir empfehlen, du entscheidest.',
+    'Mal raus gewesen? Weiter geht’s.',
+    'Unsicher bei einer Übung?',
+    'Letztes Mal 10, heute 11.',
+    '50 kg sind nicht überall 50 kg.',
+  ]) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
     await page.getByRole('button', { name: 'Weiter' }).click();
   }
