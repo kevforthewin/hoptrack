@@ -117,3 +117,19 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   await expect(page.getByRole('heading', { name: 'In drei Schritten startklar.' })).toHaveCount(0);
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
+
+test('Alle Übungen in 3D: Muskelgruppen als Kacheln, antippen zeigt die Übungen, Suche findet quer durch', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByRole('link', { name: 'Alle Übungen in 3D' }).click();
+  await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toBeVisible();
+  await page.getByRole('button', { name: /^Brust \d+ Übungen$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Brust', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Bankdrücken/ }).first()).toBeVisible();
+  // zurück zu den Kacheln
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toBeVisible();
+  await page.getByPlaceholder('Übung oder Muskel suchen').fill('curl');
+  await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Hammercurl/ })).toBeVisible();
+});

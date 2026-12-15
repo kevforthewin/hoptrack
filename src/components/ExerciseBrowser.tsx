@@ -12,6 +12,7 @@ import { muscleSections, variantGroups, type VariantGroup } from '../domain/exer
 import { technikFor } from '../domain/technik';
 import { SearchField } from './MuscleAccordion';
 import { MuscleIcon } from './MuscleIcon';
+import { hasPortrait, MusclePortrait } from './MuscleMap';
 import { useTechnik } from './Technik';
 import { NewExerciseButton, QuickCreate } from './QuickCreate';
 
@@ -122,7 +123,7 @@ export function ExerciseBrowser({
                     <span
                       className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
                     >
-                      <MuscleIcon muscle={s.muscle} size={50} />
+                      {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleIcon muscle={s.muscle} size={50} />}
                       {n > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-black">{n}</span>}
                     </span>
                     <span className={`w-full truncate text-center text-[11px] font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>

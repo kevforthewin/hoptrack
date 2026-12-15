@@ -104,3 +104,68 @@ export function MuscleLegend({ roles }: { roles: Roles }) {
     </div>
   );
 }
+
+/** Ausschnitt der Figur je Muskelgruppe: Ansicht und Quadrat [x, y, Seite] im 480×1200-Bild */
+const UPPER = [0, 20, 480] as const;
+const THIGHS = [25, 470, 430] as const;
+const PORTRAIT: Record<string, { view: View; box: readonly [number, number, number] }> = {
+  Brust: { view: 'front', box: UPPER },
+  Schultern: { view: 'front', box: UPPER },
+  Bizeps: { view: 'front', box: UPPER },
+  Bauch: { view: 'front', box: UPPER },
+  Rücken: { view: 'back', box: UPPER },
+  'Hintere Schulter': { view: 'back', box: UPPER },
+  Nacken: { view: 'back', box: UPPER },
+  Trizeps: { view: 'back', box: UPPER },
+  'Unterer Rücken': { view: 'back', box: UPPER },
+  Quadrizeps: { view: 'front', box: THIGHS },
+  Adduktoren: { view: 'front', box: THIGHS },
+  Abduktoren: { view: 'front', box: THIGHS },
+  Beinbeuger: { view: 'back', box: THIGHS },
+  Gesäß: { view: 'back', box: THIGHS },
+  Waden: { view: 'back', box: [25, 740, 430] },
+};
+export const hasPortrait = (muscle: string) => !!PORTRAIT[muscle];
+const portraits = new Map<string, ImageData>();
+
+/** Muskelgruppe als Ausschnitt der Figur, Gruppe orange – für Kacheln (Übungen nach Muskel) */
+export function MusclePortrait({ muscle, className = '' }: { muscle: string; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const p = PORTRAIT[muscle];
+  useEffect(() => {
+    if (!p) return;
+    let live = true;
+    load()
+      .then((layers) => {
+        const c = ref.current;
+        const ctx = c?.getContext('2d');
+        if (!live || !c || !ctx) return;
+        let out = portraits.get(muscle);
+        if (!out) {
+          const L = layers[p.view];
+          const [x0, y0, s] = p.box;
+          const rgba = new Uint8ClampedArray(s * s * 4);
+          const labels = new Uint8ClampedArray(s * s * 4);
+          for (let y = 0; y < s; y++) {
+            const from = ((y0 + y) * L.w + x0) * 4;
+            rgba.set(L.base.data.subarray(from, from + s * 4), y * s * 4);
+            labels.set(L.labels.subarray(from, from + s * 4), y * s * 4);
+          }
+          tint(rgba, labels, { primary: [muscle], secondary: [] });
+          // schwarzer Hintergrund durchsichtig: passt auf jede Kachelfarbe
+          for (let i = 0; i < rgba.length; i += 4) if (rgba[i] < 14 && rgba[i + 1] < 14 && rgba[i + 2] < 14) rgba[i + 3] = 0;
+          out = new ImageData(rgba, s, s);
+          portraits.set(muscle, out);
+        }
+        c.width = out.width;
+        c.height = out.height;
+        ctx.putImageData(out, 0, 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [muscle, p]);
+  if (!p) return null;
+  return <canvas ref={ref} aria-hidden className={`aspect-square ${className}`} />;
+}

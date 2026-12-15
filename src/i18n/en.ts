@@ -945,6 +945,7 @@ export const en: Record<string, string> = {
   Muskel: 'Muscle',
   'Muskel ändern': 'Change muscle',
   Muskelgruppe: 'Muscle group',
+  Muskelgruppen: 'Muscle groups',
   'Muskelmodelle: BodyParts3D, © The Database Center for Life Science (DBCLS) – CC BY-SA 2.1 JP. Die daraus abgeleiteten Muskeldaten in HopTrack stehen unter derselben Lizenz.':
     'Muscle models: BodyParts3D, © The Database Center for Life Science (DBCLS) – CC BY-SA 2.1 JP. The muscle data derived from them in HopTrack is licensed under the same licence.',
   Muskeln: 'Muscles',
