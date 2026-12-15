@@ -1,20 +1,26 @@
 import { tr, trName } from '../../i18n';
-import { CATALOG_EXERCISES } from '../../catalog/catalog';
+import { CATALOG_EXERCISES, gearKindOf } from '../../catalog/catalog';
 import { splitName } from '../../components/ExerciseName';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
-import { repsFor, slotById, slotsForTime, TEMPLATES } from '../../domain/slots';
+import { repsFor, slotById, slotsForTime, TEMPLATES, type GearStyle } from '../../domain/slots';
+import { pickTemplateDay } from '../../domain/dayPlan';
 import { all, getMeta, save, setMeta } from '../../local/db';
 import { createPlanFromTemplate } from '../../local/plans';
 import { TemplateFacts } from './PlanGuide';
 
-/** Beispielübung statt Fachbegriff („Brustpresse“ statt „Horizontal drücken“) – im Gym kann es eine Alternative werden */
-const exampleName = (slotId: string) => {
-  const slot = slotById(slotId);
-  const e = CATALOG_EXERCISES.find((x) => x.id === slot?.alternatives[0]);
-  return e ? splitName(trName(e.name)).title : (slot?.label ?? '');
-};
+/** Beispielübungen eines Tags passend zur Vorliebe („Brustpresse“ statt „Horizontal drücken“) – im Gym kann es eine Alternative werden */
+const exampleNames = (slots: string[], gear: GearStyle) =>
+  pickTemplateDay(slots, undefined, { style: gear, kind: gearKindOf }).map((id, i) => {
+    const e = CATALOG_EXERCISES.find((x) => x.id === id);
+    return e ? splitName(trName(e.name)).title : (slotById(slots[i])?.label ?? '');
+  });
+const GEAR: [GearStyle, string][] = [
+  ['machines', tr('Maschinen')],
+  ['mixed', tr('Gemischt')],
+  ['free', tr('Freihantel')],
+];
 const MINUTES: [number, string][] = [
   [45, tr('45 min')],
   [60, tr('60 min')],
@@ -29,17 +35,21 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
   const [openId, setOpenId] = useState<string | null>(null);
   const [freq, setFreq] = useState<Record<string, number>>({});
   const [minutes, setMinutes] = useState(60);
-  // Zeit pro Training aus der Einrichtung übernehmen
+  const [gear, setGear] = useState<GearStyle>('mixed');
+  // Zeit pro Training aus der Einrichtung übernehmen, Vorliebe vom letzten Mal
   useEffect(() => {
-    if (open) void getMeta<number>('trainingMinutes').then((m) => m && setMinutes(m));
+    if (!open) return;
+    void getMeta<number>('trainingMinutes').then((m) => m && setMinutes(m));
+    void getMeta<GearStyle>('gearStyle').then((g) => g && setGear(g));
   }, [open]);
 
   const take = async (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id)!;
     // Übungen passend zum zuletzt genutzten Gym wählen
     const gymId = (await getMeta<{ gymId?: string }>('lastStart'))?.gymId || undefined;
-    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0], false, gymId, minutes);
+    const plan = await createPlanFromTemplate(id, freq[id] ?? t.frequencies[0], false, gymId, minutes, gear);
     await setMeta('trainingMinutes', minutes);
+    await setMeta('gearStyle', gear);
     onClose();
     nav(`/plan/${plan.id}`);
   };
@@ -56,23 +66,12 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
         {tr('Eigenen Plan erstellen')}
       </Button>
       <h3 className="font-bold">{tr('Empfehlungen von HopTrack')}</h3>
-      <p className="mb-3 mt-0.5 text-sm text-slate-400">
-        {tr('Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag – Übungen kannst du danach jederzeit tauschen.')}
+      <p className="mb-3 mt-0.5 text-sm text-slate-400">{tr('Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag.')}</p>
+      <Choice label={tr('Zeit pro Training')} options={MINUTES} value={minutes} onChange={setMinutes} />
+      <Choice label={tr('Lieber an Maschinen oder mit Freihanteln?')} options={GEAR} value={gear} onChange={setGear} />
+      <p className="mb-3 text-xs text-slate-500">
+        {tr('Nur der Start: Du kannst jede Übung später tauschen, und im Studio passt HopTrack den Plan an die vorhandenen Geräte an.')}
       </p>
-      <div className="mb-3 flex items-center gap-2" role="radiogroup" aria-label={tr('Zeit pro Training')}>
-        {MINUTES.map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={minutes === m}
-            onClick={() => setMinutes(m)}
-            className={`flex-1 rounded-full py-2 text-sm font-semibold ${minutes === m ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       <div className="space-y-2">
         {ORDERED.map((t) => {
           const f = freq[t.id] ?? t.frequencies[0];
@@ -105,7 +104,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                           <p className="text-sm font-semibold">
                             {d.name} <span className="font-normal text-slate-500">{tr('· {0} Übungen à {1} Sätze', [slots.length, repsFor(slotById(slots[0])!).sets])}</span>
                           </p>
-                          <p className="text-xs text-slate-400">{slots.map(exampleName).join(' · ')}</p>
+                          <p className="text-xs text-slate-400">{exampleNames(slots, gear).join(' · ')}</p>
                         </div>
                       );
                     })}
@@ -141,6 +140,29 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
         <PastePlan onDone={onClose} />
       </div>
     </Modal>
+  );
+}
+
+/** Auswahlzeile (Zeit, Vorliebe) – Überschrift fürs Vorlesen und als kleine Zeile darüber */
+function Choice<T extends string | number>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="mb-3">
+      <p className="mb-1 text-xs text-slate-400">{label}</p>
+      <div className="flex items-center gap-2" role="radiogroup" aria-label={label}>
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={`flex-1 rounded-full py-2 text-sm font-semibold ${value === v ? 'bg-white text-black' : 'bg-slate-700 text-slate-300'}`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

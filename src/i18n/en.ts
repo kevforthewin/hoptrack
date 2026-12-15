@@ -204,6 +204,8 @@ export const en: Record<string, string> = {
   Besuche: 'Visits',
   'Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag – Übungen kannst du danach jederzeit tauschen.':
     'Proven plans: compound lifts first, 3 sets per exercise. You always do the next day – swap exercises any time afterwards.',
+  'Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag.':
+    'Proven plans: compound lifts first, 3 sets per exercise. You always do the next day.',
   'Bis Versagen': 'To failure',
   'Bis die Hände vor dem Bauch sind': 'Until your hands are in front of your stomach',
   'Bis die Oberschenkel etwa waagerecht sind, dann hochdrücken': 'Until your thighs are about horizontal, then press up',
@@ -519,6 +521,7 @@ export const en: Record<string, string> = {
   'Gegengewicht wählen (mehr Gewicht = mehr Hilfe), mit den Knien aufs Polster, Griffe schulterbreit.':
     'Choose the counterweight (more weight = more help), knees on the pad, hands shoulder width.',
   Gehen: 'Walking',
+  Gemischt: 'Mixed',
   'Gerade nach oben drücken, bis die Arme gestreckt sind': 'Press straight up until your arms are extended',
   Gerät: 'machine',
   'Gerät benennen': 'Name machine',
@@ -855,6 +858,7 @@ export const en: Record<string, string> = {
   'Letzte {0} Tage': 'Last {0} days',
   'Letzter Besuch': 'Last visit',
   'Letztes Mal 10, heute 11.': '10 last time, 11 today.',
+  'Lieber an Maschinen oder mit Freihanteln?': 'Machines or free weights?',
   'Lieber etwas leichter und den Oberkörper ruhig halten.': 'Better a bit lighter and keep your torso still.',
   'Lieber kürzer und sauber als lange mit durchhängender Hüfte.': 'Better shorter and clean than long with sagging hips.',
   'Lieber leichter: schon kleine Gewichte dehnen die Brust stark.': 'Go lighter: even small weights stretch the chest a lot.',
@@ -878,6 +882,7 @@ export const en: Record<string, string> = {
   Löschen: 'Delete',
   'Löschen fehlgeschlagen: {0}': 'Deletion failed: {0}',
   Maschine: 'Machine',
+  Maschinen: 'Machines',
   'Max. Wiederholungen': 'Max. reps',
   'Mehr Gegengewicht macht es leichter – reduziere es Schritt für Schritt.': 'More counterweight makes it easier – reduce it step by step.',
   'Mehr Gewicht: {0}': 'More weight: {0}',
@@ -988,6 +993,8 @@ export const en: Record<string, string> = {
   'Notiz vorhanden': 'Has a note',
   'Nur bis Schulterhöhe heben – höher übernimmt der Nacken.': 'Only raise to shoulder height – higher and your neck takes over.',
   'Nur bis zur geraden Linie aufrichten, nicht ins Hohlkreuz überstrecken.': "Only come up to a straight line, don't hyperextend your lower back.",
+  'Nur der Start: Du kannst jede Übung später tauschen, und im Studio passt HopTrack den Plan an die vorhandenen Geräte an.':
+    'Just a starting point: you can swap any exercise later, and at the gym HopTrack adapts the plan to the equipment there.',
   'Nur der Unterarm bewegt sich, Ellenbogen bleibt am Körper': 'Only your forearm moves, elbow stays at your side',
   'Nur die Unterarme bewegen sich': 'Only your forearms move',
   'Nur ein Richtwert – kein fester Wochenplan. Kommst du mal öfter oder seltener, machst du einfach mit dem nächsten Tag weiter.':

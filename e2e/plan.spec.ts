@@ -29,6 +29,28 @@ test('Plan bearbeiten: Übung antippen, Sätze ändern, verschieben, tauschen oh
   await expect(page.getByRole('dialog').getByText('Latzug', { exact: true })).toHaveCount(0);
 });
 
+test('Neuer Plan: Vorliebe Maschinen / Freihantel ändert die empfohlenen Übungen und bleibt gespeichert', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: 'Gemischt' })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByText(/später tauschen/)).toBeVisible();
+  await dialog.getByRole('button', { name: /Push \/ Pull \/ Legs/ }).click();
+  await dialog.getByRole('radio', { name: 'Maschinen' }).click();
+  await expect(dialog.getByText(/^Brustpresse · /)).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Freihantel' }).click();
+  await expect(dialog.getByText(/^Bankdrücken · /)).toBeVisible();
+  await expect(dialog.getByText(/^Klimmzüge · /)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+  await expect(page.getByText('Bankdrücken', { exact: false }).first()).toBeVisible();
+  // beim nächsten Plan ist die Vorliebe vorgewählt
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Freihantel' })).toHaveAttribute('aria-checked', 'true');
+});
+
 test('Neuer Plan: HopTrack-Empfehlung je Zeit (45 → 5, 60 → 7 Übungen), eigener Plan bleibt ein Tipp', async ({ page }) => {
   await setupNewUser(page);
   await page.getByRole('link', { name: 'Plan', exact: true }).click();

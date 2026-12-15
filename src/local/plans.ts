@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 /** Pläne aus Vorlagen anlegen und Plätze im Gym auflösen. */
-import { repsFor, slotById, slotsForTime, TEMPLATES, type RepStyle } from '../domain/slots';
+import { repsFor, slotById, slotsForTime, TEMPLATES, type GearStyle, type RepStyle } from '../domain/slots';
+import { gearKindOf } from '../catalog/catalog';
 import { pickTemplateDay } from '../domain/dayPlan';
 import { fixSlots } from '../domain/slotMigration';
 import { dayContext } from './dayPlan';
@@ -15,8 +16,9 @@ import type { SharedPlan } from '../domain/planShare';
  * Plan aus einer Vorlage: je Platz wird einmal die passende Übung fürs Gym gewählt und fest gespeichert.
  * @param style Wdh.-Bereich (true = easy: Einsteiger/„fit bleiben“, Grundübungen mit 8–12 Wdh.)
  * @param minutes Zeit pro Training: ca. 45 → höchstens 5 Übungen, über 60 → eine Übung mehr
+ * @param gear Vorliebe Maschinen / gemischt / Freihantel (ohne: Standard-Reihenfolge der Plätze)
  */
-export async function createPlanFromTemplate(templateId: string, frequency?: number, style: RepStyle | boolean = false, gymId?: string, minutes?: number) {
+export async function createPlanFromTemplate(templateId: string, frequency?: number, style: RepStyle | boolean = false, gymId?: string, minutes?: number, gear?: GearStyle) {
   const t = TEMPLATES.find((x) => x.id === templateId);
   if (!t) throw new Error(tr('Vorlage nicht gefunden'));
   const freq = frequency ?? t.frequencies[0];
@@ -28,7 +30,7 @@ export async function createPlanFromTemplate(templateId: string, frequency?: num
   for (const [i, d] of t.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
     const slots = slotsForTime(d, minutes);
-    const picked = pickTemplateDay(slots, ctx);
+    const picked = pickTemplateDay(slots, ctx, gear && { style: gear, kind: gearKindOf });
     for (const [k, slotId] of slots.entries()) {
       await save('planDayExercises', { planDayId: day.id, exerciseId: picked[k], order: k, ...repsFor(slotById(slotId)!, style) });
     }

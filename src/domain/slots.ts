@@ -40,7 +40,7 @@ export const SLOTS: Slot[] = [
     why: tr('Rückenmitte – gut für die Haltung'),
     label: tr('Horizontal ziehen'),
     compound: true,
-    alternatives: ['seated-row', 'cable-row', 't-bar-row', 'high-row', 'db-row'],
+    alternatives: ['seated-row', 'cable-row', 't-bar-row', 'high-row', 'db-row', 'barbell-row'],
   },
   {
     id: 'pull-2',
@@ -71,7 +71,7 @@ export const SLOTS: Slot[] = [
     compound: true,
     alternatives: ['bulgarian-split-squat', 'lunges', 'step-up'],
   },
-  { id: 'chest-iso', why: tr('Ergänzung für die Brust'), label: tr('Brust isoliert'), compound: false, alternatives: ['butterfly', 'cable-fly'] },
+  { id: 'chest-iso', why: tr('Ergänzung für die Brust'), label: tr('Brust isoliert'), compound: false, alternatives: ['butterfly', 'cable-fly', 'db-fly'] },
   {
     id: 'lateral-raise',
     why: tr('Seitliche Schulter – für breitere Schultern'),
@@ -79,11 +79,23 @@ export const SLOTS: Slot[] = [
     compound: false,
     alternatives: ['lateral-raise-machine', 'cable-lateral-raise', 'db-lateral-raise'],
   },
-  { id: 'rear-delt', why: tr('Hintere Schulter – gut für die Haltung'), label: tr('Hintere Schulter'), compound: false, alternatives: ['reverse-fly', 'face-pull'] },
+  {
+    id: 'rear-delt',
+    why: tr('Hintere Schulter – gut für die Haltung'),
+    label: tr('Hintere Schulter'),
+    compound: false,
+    alternatives: ['reverse-fly', 'face-pull', 'rear-delt-fly-db'],
+  },
   { id: 'biceps', why: tr('Bizeps gezielt'), label: tr('Bizeps'), compound: false, alternatives: ['biceps-curl-machine', 'cable-curl', 'db-curl', 'ez-curl'] },
   { id: 'biceps-2', why: tr('Bizeps und Unterarm'), label: tr('Bizeps (Variante)'), compound: false, alternatives: ['hammer-curl', 'cable-curl', 'db-curl'] },
-  { id: 'triceps', why: tr('Trizeps gezielt'), label: tr('Trizeps'), compound: false, alternatives: ['triceps-press', 'triceps-pushdown', 'dip-machine'] },
-  { id: 'triceps-2', why: tr('Trizeps, langer Kopf'), label: tr('Trizeps (Variante)'), compound: false, alternatives: ['overhead-triceps', 'triceps-pushdown', 'dips'] },
+  { id: 'triceps', why: tr('Trizeps gezielt'), label: tr('Trizeps'), compound: false, alternatives: ['triceps-press', 'triceps-pushdown', 'dip-machine', 'skullcrusher'] },
+  {
+    id: 'triceps-2',
+    why: tr('Trizeps, langer Kopf'),
+    label: tr('Trizeps (Variante)'),
+    compound: false,
+    alternatives: ['overhead-triceps', 'triceps-pushdown', 'dips', 'db-overhead-triceps'],
+  },
   { id: 'leg-extension', why: tr('Vorderer Oberschenkel gezielt'), label: tr('Beinstrecker'), compound: false, alternatives: ['leg-extension'] },
   { id: 'leg-curl', why: tr('Beinrückseite gezielt'), label: tr('Beinbeuger'), compound: false, alternatives: ['leg-curl-seated', 'leg-curl-lying'] },
   { id: 'calves', why: tr('Waden'), label: tr('Waden'), compound: false, alternatives: ['calf-raise', 'seated-calf-raise'] },
@@ -94,6 +106,24 @@ export const SLOTS: Slot[] = [
 ];
 
 export const slotById = (id?: string) => SLOTS.find((s) => s.id === id);
+
+/** Vorliebe beim Anlegen einer Empfehlung */
+export type GearStyle = 'machines' | 'mixed' | 'free';
+/** Geräteart einer Übung: Freihantel, Körpergewicht oder Maschine/Kabel */
+export type GearKind = 'free' | 'body' | 'machine';
+const GEAR_RANK: Record<GearStyle, Record<'compound' | 'iso', Record<GearKind, number>>> = {
+  machines: { compound: { machine: 0, free: 1, body: 2 }, iso: { machine: 0, free: 1, body: 2 } },
+  // Klimmzüge/Dips nur, wenn es keine Freihantel-Variante gibt – für viele zu schwer als Start
+  free: { compound: { free: 0, body: 1, machine: 2 }, iso: { free: 0, body: 1, machine: 2 } },
+  // Grundübungen mit freien Gewichten, Ergänzungen an Maschine und Kabelzug
+  mixed: { compound: { free: 0, machine: 1, body: 2 }, iso: { machine: 0, free: 1, body: 2 } },
+};
+/** Alternativen eines Platzes nach Vorliebe sortieren (stabil – innerhalb einer Art bleibt die Reihenfolge) */
+export const preferredAlternatives = (slot: Slot, style: GearStyle | undefined, kind: (id: string) => GearKind) => {
+  if (!style) return slot.alternatives;
+  const r = GEAR_RANK[style][slot.compound ? 'compound' : 'iso'];
+  return [...slot.alternatives].sort((a, b) => r[kind(a)] - r[kind(b)]);
+};
 
 /**
  * Übungen eines Vorlagen-Tags je nach Zeit (immer 3 Sätze pro Übung):

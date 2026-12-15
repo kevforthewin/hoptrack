@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { pickTemplateDay, preferMachinesFor, resolveDay, SPARSE_GYM_MACHINES, type DayContext } from './dayPlan';
+import { gearKindOf } from '../catalog/catalog';
+import type { GearStyle } from './slots';
+
+const pref = (style: GearStyle) => ({ style, kind: gearKindOf });
 
 const ctx = (over: Partial<DayContext> = {}): DayContext => ({
   machines: [],
@@ -79,5 +83,23 @@ describe('Trainingstag im Gym: Geräte', () => {
 
   it('meldet fehlende Geräte', () => {
     expect(resolveDay([{ id: 'a', exerciseId: 'leg-extension' }], ctx())[0]).toMatchObject({ reason: 'missing', machineId: undefined });
+  });
+});
+
+describe('Vorliebe Maschinen / gemischt / Freihantel', () => {
+  const day = ['horizontal-push', 'vertical-pull', 'horizontal-pull', 'lateral-raise', 'leg-extension'];
+  it('Maschinen: Geräte und Kabel zuerst', () => {
+    expect(pickTemplateDay(day, undefined, pref('machines'))).toEqual(['chest-press', 'lat-pulldown', 'seated-row', 'lateral-raise-machine', 'leg-extension']);
+  });
+  it('gemischt: Grundübungen mit Freihantel, Ergänzungen an der Maschine, keine Klimmzüge als Start', () => {
+    expect(pickTemplateDay(day, undefined, pref('mixed'))).toEqual(['bench-press', 'lat-pulldown', 'db-row', 'lateral-raise-machine', 'leg-extension']);
+  });
+  it('Freihantel: freie Gewichte, sonst Körpergewicht, Maschine nur ohne Alternative', () => {
+    expect(pickTemplateDay(day, undefined, pref('free'))).toEqual(['bench-press', 'pullup', 'db-row', 'db-lateral-raise', 'leg-extension']);
+  });
+  it('Freihantel-Wunsch gilt auch, wenn das Gym die Maschine hat', () => {
+    const c = ctx({ machines: [{ id: 'm1', exerciseId: 'chest-press' }] });
+    expect(pickTemplateDay(['horizontal-push'], c, pref('free'))).toEqual(['bench-press']);
+    expect(pickTemplateDay(['horizontal-push'], c, pref('machines'))).toEqual(['chest-press']);
   });
 });

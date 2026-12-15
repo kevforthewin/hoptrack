@@ -140,6 +140,12 @@ export const CATALOG_EXERCISES: Exercise[] = EXERCISES.map(([id, name, type, mus
   updatedAt: T0,
 }));
 
+/** Geräteart für die Vorliebe Maschine/Freihantel (Kabelzug zählt zu Maschinen) */
+export const gearKindOf = (id: string): 'free' | 'body' | 'machine' => {
+  const e = CATALOG_EXERCISES.find((x) => x.id === id);
+  return e?.type === 'bodyweight' ? 'body' : e?.freeWeight ? 'free' : 'machine';
+};
+
 type Mf = [id: string, name: string];
 const MANUFACTURERS: Mf[] = [
   ['technogym', 'Technogym'],
