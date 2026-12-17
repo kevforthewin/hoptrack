@@ -178,7 +178,7 @@ test('Einsteiger-Guide: Kachel im Tab Übungen öffnet das 1×1, höchstens zwei
   await page.getByRole('link', { name: 'Übungen' }).click();
   await page.getByRole('link', { name: /Neu im Krafttraining/ }).click();
   await expect(page.getByRole('heading', { name: 'Das 1×1 im Krafttraining' })).toBeVisible();
-  await expect(page.getByTestId('guide').getByRole('heading', { name: 'Progressive Überlastung' })).toBeVisible();
+  await expect(page.getByTestId('guide').getByRole('heading', { name: 'Progressive Overload' })).toBeVisible();
   const h = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
   expect(h).toBeLessThanOrEqual(2);
   await page.getByRole('button', { name: 'Zurück' }).click();
