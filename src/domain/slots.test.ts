@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
-import { alternativesFor, repsFor, slotById, SLOTS, slotsForTime, TEMPLATES } from './slots';
+import { alternativesFor, defaultReps, repsFor, slotById, SLOTS, slotsForTime, TEMPLATES } from './slots';
 
 describe('Bewegungsplätze und Vorlagen', () => {
   it('alle Alternativen und Plätze existieren', () => {
@@ -34,5 +34,14 @@ describe('Bewegungsplätze und Vorlagen', () => {
     expect(alternativesFor('cable-curl')).toEqual(expect.arrayContaining(['biceps-curl-machine', 'hammer-curl', 'db-curl']));
     expect(alternativesFor('cable-curl')).not.toContain('cable-curl');
     expect(alternativesFor('unbekannt')).toEqual([]);
+  });
+});
+
+describe('defaultReps (nachträglich hinzugefügte Übungen)', () => {
+  it('stuft ab wie die Vorlagen: Grundübung 6–10, Isolation 10–15, sonst 8–12, Cardio 1 Einheit', () => {
+    expect(defaultReps('bench-press')).toEqual({ sets: 3, repMin: 6, repMax: 10 });
+    expect(defaultReps('db-lateral-raise')).toEqual({ sets: 3, repMin: 10, repMax: 15 });
+    expect(defaultReps('gibt-es-nicht')).toEqual({ sets: 3, repMin: 8, repMax: 12 });
+    expect(defaultReps('treadmill', 'time_distance').sets).toBe(1);
   });
 });

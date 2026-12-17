@@ -18,6 +18,8 @@ export const en: Record<string, string> = {
   '12 Wochen': '12 weeks',
   '15 Sekunden mehr': '15 seconds more',
   '15 Sekunden weniger': '15 seconds less',
+  '1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen – unter einer Minute leidet der nächste Satz.':
+    '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises – under a minute, the next set suffers.',
   '1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen.':
     '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises.',
   '3D wird geladen …': 'Loading 3D …',
@@ -336,6 +338,7 @@ export const en: Record<string, string> = {
   'Der Link ist beschädigt.': 'The link is broken.',
   'Der Plan enthält keine Tage.': 'The plan has no days.',
   'Der Standard': 'The standard',
+  'Der größte Effekt kommt vom regelmäßigen Training selbst – nicht vom perfekten Plan.': 'The biggest effect comes from training regularly – not from the perfect plan.',
   'Der größte Effekt kommt vom regelmäßigen Training – nicht vom perfekten Plan.': 'The biggest effect comes from training regularly – not from the perfect plan.',
   'Der untere Rücken bleibt am Polster – nicht zu tief absenken.': "Your lower back stays on the pad – don't go too deep.",
   'Details (optional)': 'Details (optional)',
@@ -344,6 +347,7 @@ export const en: Record<string, string> = {
   'Die Bewegung aus jedem Winkel, die trainierten Muskeln markiert – dazu Tipps und die häufigsten Fehler.':
     'The movement from every angle with the worked muscles highlighted – plus tips and the most common mistakes.',
   'Die Grundlagen hinter deinem Plan': 'The fundamentals behind your plan',
+  'Die Grundlagen hinter deinem Plan – nach aktuellem Forschungsstand': 'The fundamentals behind your plan – based on current research',
   'Die Hantel vom Körper weg kippen lassen und den Rücken runden.': 'Letting the dumbbell tip away from your body and rounding your back.',
   'Die Schultern nach vorne ziehen, damit es leichter wird.': 'Pulling the shoulders forward to make it easier.',
   'Die Stange zu weit oben am Hals absenken.': 'Lowering the bar too high, toward your neck.',
@@ -805,6 +809,7 @@ export const en: Record<string, string> = {
   'Kompakt – höchstens 5 Übungen': 'Compact – 5 exercises at most',
   'Kompakt, mit Luft für anderen Sport': 'Compact, with room for other sports',
   Konsistenz: 'Consistency',
+  'Konstanz schlägt Perfektion': 'Consistency beats perfection',
   'Konstanz schlägt Perfektion.': 'Consistency beats perfection.',
   'Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.':
     'Accounts and sync aren’t set up yet. Your data is only on this device – export it regularly.',
@@ -988,6 +993,8 @@ export const en: Record<string, string> = {
   Muskeln: 'Muscles',
   'Muskeln aufbauen': 'Build muscle',
   'Muskeln erhalten – zusammen mit Cardio und Ernährung': 'Keep your muscle – together with cardio and nutrition',
+  'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.':
+    'Muscles only grow if the load increases over time. A proven method is double progression: add reps first, then at the top of the range (e.g. 3 × 12) increase the weight and start again at the bottom.',
   'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) mehr Gewicht und wieder unten beginnen.':
     'Muscles only grow if the load increases over time. A proven method is double progression: add reps first, then at the top of the range (e.g. 3 × 12) add weight and start again at the bottom.',
   'Nach Muskel': 'By muscle',
@@ -1502,6 +1509,8 @@ export const en: Record<string, string> = {
   'Viel Abwechslung – jeder Muskelbereich hat seinen eigenen Tag': 'Lots of variety – every muscle area gets its own day',
   'Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.': 'High volume – if recovery suffers, cut sets here first.',
   'Volle Bewegung: unten dehnen, oben anspannen.': 'Full range: stretch at the bottom, squeeze at the top.',
+  'Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: das untere Ende des Bereichs sauber mit 2–3 RIR.':
+    'Full range of motion, controlled eccentric (about 2 s lowering), no swinging. Starting weight: the bottom of the range with clean form and 2–3 RIR.',
   'Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: unteres Ende des Bereichs mit 2–3 RIR.':
     'Full range of motion, controlled eccentric (about 2 s lowering), no swinging. Starting weight: bottom of the range with 2–3 RIR.',
   Volumen: 'Volume',
@@ -1524,6 +1533,8 @@ export const en: Record<string, string> = {
   'Vorheriger Monat': 'Previous month',
   'Vorlage nicht gefunden': 'Template not found',
   Vorne: 'Front',
+  'Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine Woche mit weniger Volumen.':
+    'Growth happens during rest: 7–9 h of sleep, about 1.6 g of protein per kg of body weight daily. When you plateau, a week with less volume helps.',
   'Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine leichtere Woche.':
     'Growth happens during rest: 7–9 h of sleep, about 1.6 g of protein per kg of body weight daily. When you plateau, a lighter week helps.',
   Waden: 'Calves',
@@ -1561,6 +1572,8 @@ export const en: Record<string, string> = {
   'Wie letztes Mal': 'Same as last time',
   'Wie oft willst du ungefähr trainieren?': 'Roughly how often do you want to train?',
   'Wie viel Zeit hast du pro Training?': 'How much time do you have per session?',
+  'Wie viele saubere Wiederholungen noch gegangen wären. Beende Arbeitssätze mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.':
+    'How many clean reps you could still have done. End working sets with 1–3 RIR: according to research, training to failure adds little growth but costs much more recovery.',
   'Wie viele saubere Wiederholungen noch gingen. Beende Arbeitssätze mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.':
     'How many clean reps you had left. End working sets with 1–3 RIR – training to failure adds little growth but costs more recovery.',
   Wiederholungen: 'Reps',

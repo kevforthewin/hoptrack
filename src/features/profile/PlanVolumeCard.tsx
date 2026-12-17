@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { defaultReps } from '../../domain/slots';
 import { BRAND_SOFT, GOOD, WHITE } from '../../domain/palette';
 /**
  * Wochenvolumen des Plans als Körperkarte: jede Muskelgruppe ist nach Abdeckung eingefärbt
@@ -156,7 +157,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
 
   const add = async (exerciseId: string, dayId: string) => {
     const count = pdes.filter((p) => p.planDayId === dayId).length;
-    await save('planDayExercises', { planDayId: dayId, exerciseId, order: count, sets: 3, repMin: 8, repMax: 12 });
+    await save('planDayExercises', { planDayId: dayId, exerciseId, order: count, ...defaultReps(exerciseId) });
     setAdded((a) => [...a, exerciseId]);
     setPick(undefined);
   };

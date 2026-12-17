@@ -23,7 +23,7 @@ import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
-import { alternativesFor } from '../../domain/slots';
+import { alternativesFor, defaultReps } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
@@ -329,9 +329,7 @@ export function ActiveSessionPage() {
       planDayId: day.id,
       exerciseId: u.exercise.id,
       order: data.pdes.length,
-      sets: u.exercise.type === 'time_distance' ? 1 : 3,
-      repMin: 8,
-      repMax: 12,
+      ...defaultReps(u.exercise.id, u.exercise.type),
     });
     const nextMf = { ...mf, [row.id]: mf[u.key] ?? '' };
     delete nextMf[u.key];

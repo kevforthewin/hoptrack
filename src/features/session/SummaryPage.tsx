@@ -1,4 +1,5 @@
 import { tn, tr, trName } from '../../i18n';
+import { defaultReps } from '../../domain/slots';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
@@ -328,7 +329,10 @@ function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; d
             {tr('“ aufnehmen?')}
           </p>
           <div className="mt-2 flex gap-2">
-            <Button className="flex-1" onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, sets: e.sets, repMin: 8, repMax: 12 })}>
+            <Button
+              className="flex-1"
+              onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, ...defaultReps(e.exerciseId), sets: e.sets })}
+            >
               Ja
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => setNo([...no, e.exerciseId])}>

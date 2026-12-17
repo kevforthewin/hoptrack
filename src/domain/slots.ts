@@ -146,6 +146,15 @@ export const repsFor = (slot: Slot, style: RepStyle | boolean = 'normal') => {
 };
 /** Platz zu einer Übung (erste Vorlage, in der sie als Alternative steht) */
 export const slotOfExercise = (exerciseId: string) => SLOTS.find((x) => x.alternatives.includes(exerciseId));
+/**
+ * Sätze/Wdh. für eine nachträglich hinzugefügte Übung – abgestuft wie in den Vorlagen (Grundübung 6–10, Isolation 10–15);
+ * Übungen ohne Vorlagen-Platz: 8–12, Cardio: 1 Einheit.
+ */
+export const defaultReps = (exerciseId: string, type?: string) => {
+  if (type === 'time_distance') return { sets: 1, repMin: 8, repMax: 12 };
+  const slot = slotOfExercise(exerciseId);
+  return slot ? repsFor(slot, 'normal') : { sets: 3, repMin: 8, repMax: 12 };
+};
 
 export interface Template {
   id: string;

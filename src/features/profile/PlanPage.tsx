@@ -16,7 +16,7 @@ import { Button, Card, IconButton, Modal, PageHeader } from '../../components/ui
 import { encodePlan } from '../../domain/planShare';
 import { activePlan, exportPlan, planTitle, setActivePlan } from '../../local/plans';
 import { alive, all, db, patch, remove, save } from '../../local/db';
-import { SLOTS } from '../../domain/slots';
+import { defaultReps } from '../../domain/slots';
 import { PlanVolumeCard } from './PlanVolumeCard';
 import { DeloadCard } from './DeloadCard';
 import { isCardioExercise, type PlanDay, type PlanDayExercise } from '../../model/types';
@@ -453,13 +453,12 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
   const exercises = useLiveQuery(() => all('exercises'), []);
   const inDay = useLiveQuery(async () => new Set((await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).map((p) => p.exerciseId)), [day.id]);
   const base = (exercises ?? []).filter((e) => !isCardioExercise(e));
-  const compound = new Set(SLOTS.filter((sl) => sl.compound).flatMap((sl) => sl.alternatives));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const addAll = async () => {
     for (const [i, id] of picked.entries()) {
       const e = exercises?.find((x) => x.id === id);
-      const reps = e?.type === 'time_distance' ? { sets: 1, repMin: 8, repMax: 12 } : compound.has(id) ? { sets: 3, repMin: 6, repMax: 10 } : { sets: 3, repMin: 10, repMax: 15 };
+      const reps = defaultReps(id, e?.type);
       await save('planDayExercises', {
         planDayId: day.id,
         exerciseId: id,
