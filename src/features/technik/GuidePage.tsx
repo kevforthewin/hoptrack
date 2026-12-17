@@ -4,7 +4,10 @@ import { tr } from '../../i18n';
  * Inhalte nach ACSM Position Stand 2026 und Meta-Analysen zu Volumen, Nähe zum Muskelversagen und Satzpausen.
  * Jede „HopTrack“-Zeile beschreibt eine Funktion, die es in der App wirklich gibt.
  */
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ChevronRight, GraduationCap } from 'lucide-react';
+import { getMeta, setMeta } from '../../local/db';
 import { Link, useNavigate } from 'react-router-dom';
 import { BarChart3, Battery, Dumbbell, Gauge, Repeat, Timer, TrendingUp } from 'lucide-react';
 import { PageHeader } from '../../components/ui';
@@ -27,8 +30,30 @@ function Point({ icon, title, hop, children }: { icon: ReactNode; title: string;
   );
 }
 
+/** Ob der Guide schon einmal geöffnet wurde (undefined = lädt noch) */
+export const useGuideSeen = () => useLiveQuery(async () => (await getMeta<boolean>('guideSeen')) ?? false, []);
+
+/** Kachel im Plan-Tab: vor dem ersten Öffnen als Einladung oben, danach als Nachschlage-Eintrag unten */
+export function GuideTile({ seen }: { seen: boolean }) {
+  return (
+    <Link to="/plan/einstieg" className="flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 transition-transform duration-150 active:scale-[0.98]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-400">
+        <GraduationCap size={19} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{seen ? tr('Unser 1×1-Guide für dich') : tr('Neu im Krafttraining?')}</span>
+        <span className="block text-sm text-slate-400">{seen ? tr('Progressive Overload, RIR, Pausen – zum Nachlesen') : tr('Das 1×1 in zwei Minuten')}</span>
+      </span>
+      <ChevronRight size={18} className="text-slate-500" />
+    </Link>
+  );
+}
+
 export function GuidePage() {
   const nav = useNavigate();
+  useEffect(() => {
+    setMeta('guideSeen', true);
+  }, []);
   return (
     <>
       <PageHeader title={tr('Das 1×1 im Krafttraining')} subtitle={tr('Die Grundlagen hinter deinem Plan – nach aktuellem Forschungsstand')} back={() => nav(-1)} />

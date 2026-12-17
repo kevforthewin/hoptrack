@@ -15,6 +15,7 @@ import { myGyms } from '../../local/queries';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TemplatePicker } from '../profile/TemplatePicker';
 import { AddGymModal } from '../gyms/AddGymModal';
+import { GuideTile, useGuideSeen } from '../technik/GuidePage';
 
 export function PlanHubPage() {
   const data = useLiveQuery(async () => {
@@ -54,6 +55,7 @@ export function PlanHubPage() {
     };
   }, []);
   const [picker, setPicker] = useState(false);
+  const guideSeen = useGuideSeen();
   if (!data) return null;
   const { plans, active, activeDays, next, goal } = data;
   const others = plans.filter((p) => p.id !== active?.id);
@@ -62,6 +64,7 @@ export function PlanHubPage() {
     <>
       <PageHeader title={tr('Plan')} profile />
       <div className="space-y-4">
+        {guideSeen === false && <GuideTile seen={false} />}
         <section>
           {plans.length > 0 && <SectionHeader title={tr('Aktiver Plan')} action={tr('Neuer Plan')} onAction={() => setPicker(true)} />}
           {!active ? (
@@ -163,6 +166,7 @@ export function PlanHubPage() {
         )}
 
         <GymsSection />
+        {guideSeen && <GuideTile seen />}
       </div>
       <TemplatePicker open={picker} onClose={() => setPicker(false)} />
     </>

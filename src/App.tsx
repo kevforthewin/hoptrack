@@ -35,7 +35,7 @@ export default function App() {
             <Route path="/gyms" element={<Navigate to="/plan" replace />} />
             <Route path="/plan" element={<PlanHubPage />} />
             <Route path="/technik" element={<TechnikPage />} />
-            <Route path="/technik/einstieg" element={<GuidePage />} />
+            <Route path="/plan/einstieg" element={<GuidePage />} />
             <Route path="/plan/:id" element={<PlanPage />} />
             <Route path="/gyms/:id" element={<GymPage />} />
             <Route path="/session/:id" element={<ActiveSessionPage />} />

@@ -172,15 +172,29 @@ test('Profilbild: Foto wählen, erscheint oben rechts, entfernen', async ({ page
   await expect(page.getByRole('img', { name: 'Profilbild' })).toHaveCount(0);
 });
 
-test('Einsteiger-Guide: Kachel im Tab Übungen öffnet das 1×1, höchstens zwei Bildschirmlängen', async ({ page }) => {
+test('Einsteiger-Guide: im Plan-Tab erst oben, nach dem ersten Öffnen unten als „Unser 1×1-Guide“', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); // typisches Handy
   await setupNewUser(page);
-  await page.getByRole('link', { name: 'Übungen' }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  const tiles = page.locator('main a[href*="einstieg"]');
+  await expect(tiles).toHaveCount(1);
+  // vor dem ersten Öffnen: ganz oben, vor dem aktiven Plan
+  const top = await tiles.first().boundingBox();
+  const plan = await page.getByText('Aktiver Plan').boundingBox();
+  expect(top!.y).toBeLessThan(plan!.y);
   await page.getByRole('link', { name: /Neu im Krafttraining/ }).click();
   await expect(page.getByRole('heading', { name: 'Das 1×1 im Krafttraining' })).toBeVisible();
   await expect(page.getByTestId('guide').getByRole('heading', { name: 'Progressive Overload' })).toBeVisible();
   const h = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
   expect(h).toBeLessThanOrEqual(2.3); // etwa zwei Bildschirmlängen (Schriftbreite schwankt je System)
   await page.getByRole('button', { name: 'Zurück' }).click();
-  await expect(page.getByRole('heading', { name: 'Übungen' })).toBeVisible();
+  // danach: umbenannt und unter den Gyms
+  await expect(page.getByRole('link', { name: /Neu im Krafttraining/ })).toHaveCount(0);
+  const seen = page.getByRole('link', { name: /Unser 1×1-Guide für dich/ });
+  await expect(seen).toBeVisible();
+  const gyms = await page.getByText('Deine Gyms').boundingBox();
+  expect((await seen.boundingBox())!.y).toBeGreaterThan(gyms!.y);
+  // im Tab Übungen keine Kachel mehr
+  await page.getByRole('link', { name: 'Übungen' }).click();
+  await expect(page.locator('main a[href*="einstieg"]')).toHaveCount(0);
 });
