@@ -13,6 +13,7 @@ import { PlanPage } from './features/profile/PlanPage';
 import { PlanImportPage } from './features/profile/PlanImportPage';
 import { PlanHubPage } from './features/plan/PlanHubPage';
 import { TechnikPage } from './features/technik/TechnikPage';
+import { GuidePage } from './features/technik/GuidePage';
 import { ExerciseCleanupPage } from './features/exercises/ExerciseCleanupPage';
 import { useSyncBootstrap } from './sync/useSync';
 import { PasswordRecovery } from './features/profile/PasswordRecovery';
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/gyms" element={<Navigate to="/plan" replace />} />
             <Route path="/plan" element={<PlanHubPage />} />
             <Route path="/technik" element={<TechnikPage />} />
+            <Route path="/technik/einstieg" element={<GuidePage />} />
             <Route path="/plan/:id" element={<PlanPage />} />
             <Route path="/gyms/:id" element={<GymPage />} />
             <Route path="/session/:id" element={<ActiveSessionPage />} />

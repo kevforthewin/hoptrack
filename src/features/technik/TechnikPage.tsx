@@ -5,8 +5,8 @@ import { tr, trName } from '../../i18n';
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, GraduationCap, Search } from 'lucide-react';
 import { PageHeader } from '../../components/ui';
 import { useTechnik } from '../../components/Technik';
 import { MuscleIcon } from '../../components/MuscleIcon';
@@ -161,6 +161,16 @@ export function TechnikPage() {
         </div>
       ) : (
         <section>
+          <Link to="/technik/einstieg" className="mb-5 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 transition-transform duration-150 active:scale-[0.98]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-400">
+              <GraduationCap size={19} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{tr('Neu im Krafttraining?')}</span>
+              <span className="block text-sm text-slate-400">{tr('Das 1×1 in zwei Minuten')}</span>
+            </span>
+            <ChevronRight size={18} className="text-slate-500" />
+          </Link>
           <h3 className="label">{tr('Muskelgruppen')}</h3>
           <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-4">
             {groups.map(([g, list]) => (
