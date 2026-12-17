@@ -141,7 +141,7 @@ export function SetupPage() {
               title={tr('Was willst du erreichen?')}
               options={[
                 { v: 'build', label: tr('Muskeln aufbauen'), sub: tr('Mehr Muskeln, sichtbare Fortschritte') },
-                { v: 'strength', label: tr('Stärker werden'), sub: tr('Schwerere Gewichte, weniger Wiederholungen') },
+                { v: 'strength', label: tr('Stärker werden'), sub: tr('Schwerere Gewichte, weniger Reps') },
                 { v: 'fit', label: tr('Fit und gesund bleiben'), sub: tr('Kompakt, mit Luft für anderen Sport') },
                 { v: 'lose', label: tr('Abnehmen'), sub: tr('Muskeln erhalten – zusammen mit Cardio und Ernährung') },
               ]}
@@ -171,9 +171,9 @@ export function SetupPage() {
               title={tr('Wie viel Zeit hast du pro Training?')}
               hint={tr('Mit Pausen, ohne Umziehen.')}
               options={[
-                { v: 45, label: tr('Etwa 45 Minuten'), sub: tr('5 Übungen à 3 Sätze') },
-                { v: 60, label: tr('Etwa eine Stunde'), sub: tr('7 Übungen à 3 Sätze – der Standard') },
-                { v: 75, label: tr('Mehr als eine Stunde'), sub: tr('8 Übungen à 3 Sätze') },
+                { v: 45, label: tr('Etwa 45 Minuten'), sub: tr('5 Übungen à 3 Sets') },
+                { v: 60, label: tr('Etwa eine Stunde'), sub: tr('7 Übungen à 3 Sets – der Standard') },
+                { v: 75, label: tr('Mehr als eine Stunde'), sub: tr('8 Übungen à 3 Sets') },
               ]}
               value={profile.minutes}
               onPick={(v) => set('minutes', v)}
@@ -182,12 +182,12 @@ export function SetupPage() {
 
           {step === 'gear' && (
             <Choice<GearStyle>
-              title={tr('Lieber an Maschinen oder mit Freihanteln?')}
+              title={tr('Lieber an Maschinen oder mit Free Weights?')}
               hint={tr('Nur der Start: Du kannst jede Übung später tauschen, und im Studio passt HopTrack den Plan an die vorhandenen Geräte an.')}
               options={[
                 { v: 'machines', label: tr('Maschinen'), sub: tr('Geführte Bewegung – ideal zum Einstieg') },
-                { v: 'mixed', label: tr('Gemischt'), sub: tr('Grundübungen mit Lang- und Kurzhantel, der Rest an Maschine und Kabel') },
-                { v: 'free', label: tr('Freihantel'), sub: tr('Lang- und Kurzhanteln, dazu Klimmzüge') },
+                { v: 'mixed', label: tr('Gemischt'), sub: tr('Compound-Übungen mit Lang- und Kurzhantel, der Rest an Maschine und Kabel') },
+                { v: 'free', label: tr('Free Weights'), sub: tr('Lang- und Kurzhanteln, dazu Klimmzüge') },
               ]}
               value={gear}
               onPick={(v) => (setGear(v), next())}
@@ -305,7 +305,7 @@ function Flexible({ className = '' }: { className?: string }) {
         title={tr('Kein fester Wochenplan')}
         text={tr('Du machst immer den nächsten Tag. Kommst du mal 2× statt 3×, geht es einfach dort weiter.')}
       />
-      <Row icon={<Pencil size={16} />} title={tr('Alles anpassbar')} text={tr('Übungen tauschen, Sätze ändern oder den Plan wechseln – jederzeit, auch im Training.')} />
+      <Row icon={<Pencil size={16} />} title={tr('Alles anpassbar')} text={tr('Übungen tauschen, Sets ändern oder den Plan wechseln – jederzeit, auch im Training.')} />
     </div>
   );
 }
@@ -313,8 +313,8 @@ function Flexible({ className = '' }: { className?: string }) {
 /** Drei Spielregeln für den Start – einmal klar erklärt */
 function Rules() {
   const rules = [
-    { t: tr('Erste zwei Wochen: Gewicht finden'), d: tr('Hör 2–3 Wiederholungen vor dem Limit auf. Saubere Technik zählt mehr als das Gewicht.') },
-    { t: tr('Steigern, wenn es passt'), d: tr('Schaffst du in allen Sätzen das obere Ende (z. B. 12), nimm das nächste Gewicht. HopTrack schlägt es dir vor.') },
+    { t: tr('Erste zwei Wochen: Gewicht finden'), d: tr('Hör 2–3 Reps vor dem Limit auf. Saubere Technik zählt mehr als das Gewicht.') },
+    { t: tr('Steigern, wenn es passt'), d: tr('Schaffst du in allen Sets das obere Ende (z. B. 12), nimm das nächste Gewicht. HopTrack schlägt es dir vor.') },
     { t: tr('Immer der nächste Tag'), d: tr('Ob 2× oder 4× in einer Woche: Der Plan läuft im Wechsel weiter. Dein Wochenziel ist nur ein Richtwert.') },
   ];
   return (

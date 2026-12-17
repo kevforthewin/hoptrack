@@ -35,7 +35,7 @@ function More({ data }: { data: ProgressData }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {tr('Mehr: Körpergewicht, Sätze je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Körpergewicht, Sets je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="space-y-4">
@@ -238,15 +238,15 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
                   {main.firstTop === main.lastTop
                     ? h.unit === 'kg'
                       ? tr('{0} kg gehalten', [fmtNumber(main.lastTop)])
-                      : tr('{0} Wdh. gehalten', [main.lastTop])
-                    : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${h.unit === 'kg' ? 'kg' : tr('Wdh.')}`}
+                      : tr('{0} Reps gehalten', [main.lastTop])
+                    : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${h.unit === 'kg' ? 'kg' : tr('Reps')}`}
                 </p>
               </button>
             );
           })}
         </div>
       )}
-      <p className="mt-2 text-xs text-slate-500">{tr('Deine meisttrainierten Übungen · schwerster Satz vor 12 Wochen → heute.')}</p>
+      <p className="mt-2 text-xs text-slate-500">{tr('Deine meisttrainierten Übungen · Top-Set vor 12 Wochen → heute.')}</p>
     </Card>
   );
 }

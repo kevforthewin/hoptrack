@@ -118,7 +118,7 @@ export function ExerciseCleanupPage() {
                   {s.from.map((e) => (
                     <li key={e.id} className="flex items-baseline justify-between gap-3">
                       <ExerciseName name={e.name} className="text-sm font-medium" />
-                      <span className="shrink-0 text-xs text-slate-500">{tn(data.count.get(e.id) ?? 0, '{0} Satz', '{0} Sätze')}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{tn(data.count.get(e.id) ?? 0, '{0} Set', '{0} Sets')}</span>
                     </li>
                   ))}
                 </ul>

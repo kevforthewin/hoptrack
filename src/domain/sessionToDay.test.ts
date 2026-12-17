@@ -20,7 +20,7 @@ describe('Freies Training als Trainingstag', () => {
     expect(d.name).toBe('Pull');
   });
   it('gemischtes Training heißt Ganzkörper, vergebene Namen bekommen B', () => {
-    expect(dayFromSession([set('lat-pulldown', 1, 10), set('chest-press', 2, 10)], exercises).name).toBe('Ganzkörper');
+    expect(dayFromSession([set('lat-pulldown', 1, 10), set('chest-press', 2, 10)], exercises).name).toBe('Full Body');
     expect(dayFromSession([set('lat-pulldown', 1, 10), set('hammer-curl', 2, 10)], exercises, ['Pull']).name).toBe('Pull B');
   });
 });

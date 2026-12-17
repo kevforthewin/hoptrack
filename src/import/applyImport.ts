@@ -70,7 +70,7 @@ export async function importBackupFile(json: unknown): Promise<string> {
   }
   if (isLegacyBackup(json)) {
     const r = await importLegacy(json);
-    return tr('✓ {0} Trainings mit {1} Sätzen übernommen ({2} Übungen dem Katalog zugeordnet, {3} eigene).', [r.sessions, r.sets, r.mapped, r.custom]);
+    return tr('✓ {0} Trainings mit {1} Sets übernommen ({2} Übungen dem Katalog zugeordnet, {3} eigene).', [r.sessions, r.sets, r.mapped, r.custom]);
   }
   throw new Error(tr('Diese Datei kenne ich nicht. Möglich sind eine HopTrack-Sicherung (hoptrack-….json oder hopset-….json) oder das Backup der bisherigen App.'));
 }

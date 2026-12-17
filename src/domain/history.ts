@@ -39,9 +39,9 @@ export interface LeveledHistory {
 
 export const LEVEL_LABEL: Record<HistoryLevel, string> = {
   machine: tr('dieses Gerät'),
-  model: tr('wie in anderem Gym'),
+  model: tr('Matched · anderes Gym'),
   exercise: tr('Übung allgemein'),
-  free: tr('Freihantel · alle Gyms'),
+  free: tr('Free Weights · alle Gyms'),
 };
 
 /** Ob Werte der Ebene als Ziel/Vorbefüllung taugen (Gewichte vergleichbar). */

@@ -200,7 +200,7 @@ export function balanceWarnings(stats: SplitStat[]): string[] {
     const share = s.sets / total;
     if (share < 0.2)
       out.push(
-        tr('{0}: nur {1} % der Sätze', [SPLIT_LABEL[s.split], Math.round(share * 100)]) +
+        tr('{0}: nur {1} % der Sets', [SPLIT_LABEL[s.split], Math.round(share * 100)]) +
           (s.daysSince !== undefined ? tr(', zuletzt vor {0} Tagen', [s.daysSince]) : tr(', noch nie trainiert')),
       );
     else if (s.daysSince !== undefined && s.daysSince >= 10) out.push(tr('{0}: zuletzt vor {1} Tagen', [SPLIT_LABEL[s.split], s.daysSince]));
@@ -251,7 +251,7 @@ export interface ProgressItem {
   before: number;
   now: number;
   pct: number;
-  unit: 'kg' | 'Wdh.';
+  unit: 'kg' | 'Reps';
 }
 export interface ProgressRate {
   up: ProgressItem[];
@@ -261,7 +261,7 @@ export interface ProgressRate {
 
 const sessionScore = (type: ExerciseType, sets: WorkSet[]) => {
   const top = Math.max(0, ...sets.map((s) => s.weightKg ?? 0));
-  if (type === 'bodyweight' && top === 0) return { v: Math.max(0, ...sets.map((s) => s.reps ?? 0)), unit: 'Wdh.' as const };
+  if (type === 'bodyweight' && top === 0) return { v: Math.max(0, ...sets.map((s) => s.reps ?? 0)), unit: 'Reps' as const };
   return { v: Math.max(0, ...sets.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0))), unit: 'kg' as const };
 };
 
@@ -310,7 +310,7 @@ export function progressRate(
 
 export interface HighlightSeries {
   gymId: string;
-  unit: 'kg' | 'Wdh.';
+  unit: 'kg' | 'Reps';
   stationId: string;
   points: { ts: number; v: number }[];
   first: number;
@@ -323,7 +323,7 @@ export interface HighlightSeries {
 export interface Highlight {
   exerciseId: string;
   name: string;
-  unit: 'kg' | 'Wdh.';
+  unit: 'kg' | 'Reps';
   sessions: number;
   series: HighlightSeries[];
 }

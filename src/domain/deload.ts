@@ -40,7 +40,7 @@ export function applyDeload(target: Target, increment: number | ((w: number) => 
   const n = Math.max(1, Math.round((target.sets.length * 2) / 3));
   return {
     reason: 'deload',
-    message: tr('Deload-Woche: weniger Sätze und etwa 10 % leichter – Erholung, kein Rekordversuch.'),
+    message: tr('Deload-Woche: weniger Sets und etwa 10 % leichter – Erholung, kein PR-Versuch.'),
     sets: target.sets.slice(0, n).map((s) => ({
       ...s,
       // auf den nächsten möglichen Gewichtsschritt (bei festen Stufen: die nächstniedrigere)

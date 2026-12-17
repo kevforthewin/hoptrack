@@ -111,7 +111,7 @@ export function SummaryPage() {
   // aus dem Verlauf geöffnet → zurück in den Verlauf; direkt nach dem Training → Startseite
   const back = () => (fromHistory && canGoBack() ? nav(-1) : nav('/', { replace: true }));
   const del = async () => {
-    if (!(await askConfirm(tr('Das Training und alle Sätze werden gelöscht.'), { ok: tr('Löschen') }))) return;
+    if (!(await askConfirm(tr('Das Training und alle Sets werden gelöscht.'), { ok: tr('Löschen') }))) return;
     await deleteSession(data.session.id);
     back();
   };
@@ -123,7 +123,7 @@ export function SummaryPage() {
       {/* direkt nach „Fertig“ mit offenen Sätzen: Rückweg ins laufende Training statt Rückfrage vorher */}
       {!!navState?.open && !fromHistory && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm" data-testid="open-sets">
-          <span className="flex-1 text-slate-400">{tn(navState.open, 'Noch {0} Satz offen.', 'Noch {0} Sätze offen.')}</span>
+          <span className="flex-1 text-slate-400">{tn(navState.open, 'Noch {0} Set offen.', 'Noch {0} Sets offen.')}</span>
           <button
             type="button"
             className="shrink-0 font-semibold text-white"
@@ -140,8 +140,8 @@ export function SummaryPage() {
       <div className="space-y-4">
         <dl className="grid grid-cols-3 gap-2 text-center">
           <Tile label={tr('Dauer')} value={duration ? fmtMinutes(duration) : '–'} />
-          <Tile label={tr('Sätze')} value={String(s.workSets)} />
-          <Tile label={tr('Rekorde')} value={String(s.prs.length)} highlight={s.prs.length > 0} />
+          <Tile label={tr('Sets')} value={String(s.workSets)} />
+          <Tile label={tr('PRs')} value={String(s.prs.length)} highlight={s.prs.length > 0} />
         </dl>
         {data.roles.primary.length > 0 && (
           <section className="flex items-center gap-4 rounded-2xl bg-slate-900 p-3" aria-label={tr('Trainierte Muskeln')}>
@@ -161,7 +161,7 @@ export function SummaryPage() {
             ))}
           </section>
         )}
-        <Group icon={<Trophy size={16} className="text-best" />} title={tr('Neue Bestwerte')} items={s.prs} accent="text-amber-300" />
+        <Group icon={<Trophy size={16} className="text-best" />} title={tr('Neue PRs')} items={s.prs} accent="text-amber-300" />
         <Group icon={<TrendingUp size={16} className="text-emerald-400" />} title={tr('Gesteigert')} items={s.up} accent="text-emerald-400" />
         <Group icon={<Equal size={16} className="text-slate-500" />} title={tr('Wie letztes Mal')} items={s.same} accent="text-slate-500" />
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-red-400" />
@@ -283,7 +283,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
         <div>
           <h2 className="text-lg font-bold">{tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
-            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sätzen und Wiederholungen – nächstes Mal schlagen wir dir die Gewichte vor.', [
+            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sets und Reps – nächstes Mal schlagen wir dir die Gewichte vor.', [
               draft.items.length,
               draft.items.length === 1 ? tr('Übung') : tr('Übungen'),
             ])}

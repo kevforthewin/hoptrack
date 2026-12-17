@@ -125,7 +125,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
       reason: 'first',
       message:
         w === undefined
-          ? tr('Erstes Training: Gewicht so wählen, dass {0}–{1} Wdh. sauber gehen.', [p.repMin, p.repMax])
+          ? tr('Erstes Training: Gewicht so wählen, dass {0}–{1} Reps sauber gehen.', [p.repMin, p.repMax])
           : tr('Erstes Training: {0}×{1} mit {2}.', [p.sets, p.repMin, fmtKg(w)]),
       sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
     };
@@ -183,8 +183,8 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     reason: 'repeat',
     message:
       top === 0 && type === 'bodyweight'
-        ? tr('Körpergewicht, insgesamt 1–2 Wdh. mehr (bis {0} je Satz).', [p.repMax])
-        : tr('Gleiches Gewicht ({0}), insgesamt 1–2 Wdh. mehr (bis {1} je Satz).', [fmtKg(top), p.repMax]),
+        ? tr('Körpergewicht, insgesamt 1–2 Reps mehr (bis {0} je Set).', [p.repMax])
+        : tr('Gleiches Gewicht ({0}), insgesamt 1–2 Reps mehr (bis {1} je Set).', [fmtKg(top), p.repMax]),
     sets,
   };
 }

@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { isNative } from './platform';
 import { seedCatalog } from './local/db';
-import { dedupePlanEntries, fixSlotEntries } from './local/plans';
+import { dedupePlanEntries, fixSlotEntries, renameFullBody } from './local/plans';
 import { repairMultiPec } from './local/repairs';
 import { repairExerciseDuplicates, mergeSidedPairs, repairSidedMerges } from './local/dedupe';
 import './styles/index.css';
@@ -33,6 +33,7 @@ initI18n()
   .then(() => repairSidedMerges())
   .then(() => fixSlotEntries())
   .then(() => dedupePlanEntries())
+  .then(() => renameFullBody())
   .catch(() => undefined)
   .finally(() =>
     createRoot(document.getElementById('root')!).render(

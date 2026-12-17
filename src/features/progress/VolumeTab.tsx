@@ -111,7 +111,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               {!rolling && weekOffset === 0 && <span className="font-normal text-slate-500"> {tr('· aktuell')}</span>}
             </h2>
             <p className="text-xs text-slate-500">
-              {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? tr('Ø {0} Sätze pro Woche', [fmtNumber(total / span, 1)]) : tr('{0} Sätze', [fmtNumber(total, 1)])}
+              {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? tr('Ø {0} Sets pro Woche', [fmtNumber(total / span, 1)]) : tr('{0} Sets', [fmtNumber(total, 1)])}
             </p>
             {rolling && (
               <p className={`text-xs ${sessionsIn ? 'text-slate-500' : 'text-amber-300/80'}`}>
@@ -148,7 +148,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               <h3 className="font-bold">{selected}</h3>
               <span className="text-sm">
                 <span className="font-semibold tabular-nums" style={{ color: COLOR[toneOf(selected, val(selected))] }}>
-                  {tr('{0} Sätze{1}', [fmtNumber(val(selected), 1), rolling && tr(' Ø/Woche')])}
+                  {tr('{0} Sets{1}', [fmtNumber(val(selected), 1), rolling && tr(' Ø/Woche')])}
                 </span>
                 <span className="text-slate-400"> {tr('· empfohlen {0}–{1}', [rangeOf(selected).min, rangeOf(selected).max])}</span>
               </span>
@@ -190,7 +190,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
           })}
         </ul>
         <p className="mt-3 text-xs text-slate-500">
-          {tr('{0}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.', [
+          {tr('{0}Working Sets ohne Warm-up. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.', [
             rolling ? tr('Rollierend: Ø pro 7 Tage über {0} Tage bis heute – Tage ohne Training zählen mit. ', [days]) : '',
           ])}
         </p>

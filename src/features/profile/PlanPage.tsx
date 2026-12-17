@@ -184,7 +184,7 @@ export function PlanPage() {
         onClick={() => setMore(!more)}
         aria-expanded={more}
       >
-        {tr('Mehr: Wochenvolumen')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
+        {tr('Mehr: Weekly Volume')} <ChevronDown size={16} className={`transition-transform ${more ? 'rotate-180' : ''}`} />
       </button>
       {more && (
         <div className="space-y-4">
@@ -296,7 +296,7 @@ function PdeRow({
     <li className={`py-2 ${inSuperset ? 'border-l-2 border-amber-400 pl-2' : ''}`}>
       {pde.supersetWithPrev && (
         <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
-          <Link2 size={12} /> {tr('Supersatz mit der Übung darüber')}
+          <Link2 size={12} /> {tr('Superset mit der Übung darüber')}
         </p>
       )}
       <div className="flex items-center gap-2">
@@ -319,13 +319,13 @@ function PdeRow({
         <Modal open onClose={() => setOpen(false)} title={trName(name)}>
           <div className="rounded-2xl bg-slate-800/60 px-3 py-1">
             {step(
-              tr('Sätze'),
+              tr('Sets'),
               String(pde.sets),
               () => set({ sets: Math.max(1, pde.sets - 1) }),
               () => set({ sets: Math.min(10, pde.sets + 1) }),
             )}
             {step(
-              tr('Wdh.'),
+              tr('Reps'),
               `${pde.repMin}–${pde.repMax}`,
               () => set({ repMin: Math.max(1, pde.repMin - 1), repMax: Math.max(2, pde.repMax - 1) }),
               () => set({ repMin: pde.repMin + 1, repMax: pde.repMax + 1 }),
@@ -352,7 +352,7 @@ function PdeRow({
                 onClick={() => set({ supersetWithPrev: !pde.supersetWithPrev || undefined })}
               >
                 <Link2 size={16} />
-                <span className="flex-1">{tr('Im Supersatz mit „{0}“ (abwechselnd)', [trName(prevName)])}</span>
+                <span className="flex-1">{tr('Im Superset mit „{0}“ (abwechselnd)', [trName(prevName)])}</span>
                 {pde.supersetWithPrev && <Check size={16} />}
               </button>
             )}
@@ -488,7 +488,7 @@ function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onC
   );
 }
 
-const DAY_NAMES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', tr('Ganzkörper')];
+const DAY_NAMES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', tr('Full Body')];
 
 /** Trainingstag anlegen oder bearbeiten (Name, Reihenfolge, löschen) */
 function DayDialog({

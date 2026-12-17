@@ -131,7 +131,7 @@ export function GymPage() {
       {machines?.length === 0 ? (
         <div className="mt-4">
           <EmptyState title={tr('Hier hast du noch nicht trainiert.')}>
-            <p className="mb-3 text-sm">{tr('Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier deinen ersten Satz speicherst.')}</p>
+            <p className="mb-3 text-sm">{tr('Geräte musst du nicht erfassen – sie entstehen automatisch, sobald du hier dein erstes Set speicherst.')}</p>
             <Button variant="secondary" onClick={() => setAdding({})}>
               {tr('Gerät vorab anlegen')}
             </Button>
@@ -228,20 +228,20 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
           </Field>
         )}
         {!machine.exercise?.freeWeight && !!link?.others.length && (
-          <Field label={tr('Dieselbe Maschine wie in … (nur für dich)')}>
+          <Field label={tr('Machine Matching: dieselbe Maschine wie in …')}>
             <select
               className="input"
               value={link.linked[0]?.id ?? ''}
               onChange={async (e) => (e.target.value ? linkMachines(machine.id, e.target.value) : unlinkMachine(machine.id))}
             >
-              <option value="">{tr('Eigenes Gerät – nicht vergleichen')}</option>
+              <option value="">{tr('Kein Match – eigenes Gerät')}</option>
               {link.others.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.title}
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-slate-500">{tr('Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.')}</span>
+            <span className="mt-1 block text-xs text-slate-500">{tr('Matched: Deine Gewichte gelten in beiden Gyms, der Verlauf ist vergleichbar. Nur für dich sichtbar.')}</span>
           </Field>
         )}
         <Field label={tr('Meine Einstellungen (privat)')}>
@@ -261,7 +261,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             <Button
               variant="danger"
               onClick={async () => {
-                if (!(await askConfirm(tr('Gerät entfernen? Deine bisherigen Sätze bleiben erhalten.'), { ok: tr('Entfernen') }))) return;
+                if (!(await askConfirm(tr('Gerät entfernen? Deine bisherigen Sets bleiben erhalten.'), { ok: tr('Entfernen') }))) return;
                 await remove('gymMachines', machine.id);
                 onClose();
               }}

@@ -23,6 +23,8 @@ npx tsc -b && npx vitest run && npm run build
 - Neue lokale Felder brauchen DB-Spalten (Sync mappt camelCase ↔ snake_case).
 - Übungen ohne 3D: `NO_ANIMATION_YET` in `src/domain/exerciseLibrary.ts`.
 - 3D-Figur ist auf 90 % Muskelmasse verschlankt (`SLIM = 0.9` in `src/three/galan.ts`, Muskeln rücken zur Knochenachse; Kopf/Hände/Füße nicht). Mögliche Fehlerquelle bei Darstellungsproblemen: Lücken zu Polstern/Bank, Griffe, Übergänge Hand/Fuß. Vergleich mit Originalmasse: Dev3D `?slim=1`.
+- Gym-übergreifende Geräte-Zuordnung heißt **„Machine Matching“** (Badge „Matched · <Gym>“, Sheet beim Training-Start in neuem Gym, Herkunfts-Badge auf jeder Übungskarte).
+- UI bleibt Deutsch, aber Fachbegriffe wie in der Community (Englisch): Sets, Reps, Rep-Range, PR, Warm-up, Rest Timer, Superset, Drop-Set, Weekly Volume, Full Body, Upper/Lower, Push/Pull/Legs, Compound/Isolation, Free Weights, Working Sets.
 
 ## Native Apps
 - Capacitor 8.3.5, `npm run build:native`, App-ID vorläufig `de.hoptrack.app` (vor Apple-Registrierung mit Nutzer bestätigen).

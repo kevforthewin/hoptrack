@@ -182,3 +182,12 @@ export const setActivePlan = (planId: string) => setMeta('activePlanId', planId)
 
 /** Planname ohne alte Häufigkeitsangabe („Ganzkörper (3×/Woche)“ → „Ganzkörper“) */
 export const planTitle = (name: string) => name.replace(/\s*\(\d+×\/(Woche|week)\)\s*$/i, '') || name;
+
+/** Einmalig: Vorlagen-Namen „Ganzkörper (A/B)“ auf den in der Community üblichen Begriff „Full Body“ umstellen */
+export async function renameFullBody() {
+  if (await getMeta<boolean>('renamedFullBody')) return;
+  const map: Record<string, string> = { Ganzkörper: 'Full Body', 'Ganzkörper A': 'Full Body A', 'Ganzkörper B': 'Full Body B' };
+  for (const p of await all('plans')) if (map[p.name]) await patch('plans', p.id, { name: map[p.name] });
+  for (const d of await all('planDays')) if (map[d.name]) await patch('planDays', d.id, { name: map[d.name] });
+  await setMeta('renamedFullBody', true);
+}

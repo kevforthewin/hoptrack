@@ -64,21 +64,21 @@ export function GuidePage() {
           hop={tr('zeigt dir je Übung dein letztes Ergebnis, ein Ziel für heute und wann du steigern kannst.')}
         >
           {tr(
-            'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.',
+            'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Reps steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.',
           )}
         </Point>
-        <Point icon={<Repeat size={17} strokeWidth={2.2} />} title={tr('Sätze & Wiederholungsbereich')} hop={tr('gibt Sätze und Bereich je Übung vor – jederzeit anpassbar.')}>
+        <Point icon={<Repeat size={17} strokeWidth={2.2} />} title={tr('Sets & Rep-Range')} hop={tr('gibt Sets und Bereich je Übung vor – jederzeit anpassbar.')}>
           {tr(
-            'Bei den meisten Übungen ist ein Start mit 2–3 Arbeitssätzen sinnvoll – Mehrgelenksübungen wie Kniebeuge oder Rudern eher mit 6–10, Isolationsübungen wie Seitheben oder Curls eher mit 10–15 Wiederholungen.',
+            'Bei den meisten Übungen ist ein Start mit 2–3 Working Sets sinnvoll – Compound-Übungen wie Kniebeuge oder Rudern eher mit 6–10, Isolation-Übungen wie Seitheben oder Curls eher mit 10–15 Reps.',
           )}
         </Point>
         <Point icon={<Gauge size={17} strokeWidth={2.2} />} title={tr('Reps in Reserve (RIR)')}>
           {tr(
-            'Wie viele saubere Wiederholungen noch gegangen wären. Beende Arbeitssätze mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.',
+            'Wie viele saubere Reps noch gegangen wären. Beende Working Sets mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.',
           )}
         </Point>
-        <Point icon={<BarChart3 size={17} strokeWidth={2.2} />} title={tr('Volumen & Frequenz')} hop={tr('zeigt im Plan das „Wochenvolumen“ je Muskel.')}>
-          {tr('Harte Sätze pro Muskelgruppe und Woche: rund 10 sind ein solides Ziel, anfangs reicht weniger. Jede Muskelgruppe mindestens 2× pro Woche.')}
+        <Point icon={<BarChart3 size={17} strokeWidth={2.2} />} title={tr('Volumen & Frequenz')} hop={tr('zeigt im Plan das „Weekly Volume“ je Muskel.')}>
+          {tr('Harte Sets pro Muskelgruppe und Woche: rund 10 sind ein solides Ziel, anfangs reicht weniger. Jede Muskelgruppe mindestens 2× pro Woche.')}
         </Point>
         <Point
           icon={<Dumbbell size={17} strokeWidth={2.2} />}
@@ -87,8 +87,8 @@ export function GuidePage() {
         >
           {tr('Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: das untere Ende des Bereichs sauber mit 2–3 RIR.')}
         </Point>
-        <Point icon={<Timer size={17} strokeWidth={2.2} />} title={tr('Aufwärmen & Satzpausen')} hop={tr('startet den Pausentimer nach jedem Satz automatisch.')}>
-          {tr('1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen – unter einer Minute leidet der nächste Satz.')}
+        <Point icon={<Timer size={17} strokeWidth={2.2} />} title={tr('Warm-up & Rest')} hop={tr('startet den Rest Timer nach jedem Set automatisch.')}>
+          {tr('1–2 leichte Warm-up-Sets vor der ersten Übung. Pausen: 2–3 min bei Compound-, 1–2 min bei Isolation-Übungen – unter einer Minute leidet das nächste Set.')}
         </Point>
         <Point icon={<Battery size={17} strokeWidth={2.2} />} title={tr('Regeneration & Deload')} hop={tr('erkennt Stagnation und plant auf Wunsch Deload-Wochen ein.')}>
           {tr('Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine Woche mit weniger Volumen.')}

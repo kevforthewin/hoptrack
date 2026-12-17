@@ -81,7 +81,7 @@ describe('splitBalance', () => {
     expect(by.legs).toMatchObject({ sets: 6, daysSince: 23 });
     expect(by.push.share + by.pull.share + by.legs.share).toBeCloseTo(1);
     expect(balanceWarnings(st)).toEqual(['Legs: zuletzt vor 23 Tagen']);
-    expect(balanceWarnings(splitBalance(sessions.slice(0, 2), sets, NOW - 28 * 86400000, NOW))).toEqual(['Legs: nur 0 % der Sätze, noch nie trainiert']);
+    expect(balanceWarnings(splitBalance(sessions.slice(0, 2), sets, NOW - 28 * 86400000, NOW))).toEqual(['Legs: nur 0 % der Sets, noch nie trainiert']);
   });
 });
 
@@ -119,7 +119,7 @@ describe('progressRate', () => {
     const r = progressRate(sessions, sets, stations, exercises, () => true, { now: NOW });
     expect(r.up.map((x) => x.stationId)).toEqual(['bank-evo']);
     expect(r.flat.map((x) => x.stationId)).toEqual(['bank-iron']);
-    expect(r.down).toMatchObject([{ stationId: 'klimm-evo', unit: 'Wdh.', before: 8, now: 6 }]);
+    expect(r.down).toMatchObject([{ stationId: 'klimm-evo', unit: 'Reps', before: 8, now: 6 }]);
   });
 });
 
@@ -157,7 +157,7 @@ describe('strengthHighlights', () => {
     const h = strengthHighlights(sessions, sets, stations, exercises, () => true, { now: NOW });
     expect(h.map((x) => [x.name, x.unit, x.sessions, x.series.length])).toEqual([
       ['Bankdrücken', 'kg', 5, 2],
-      ['Klimmzüge', 'Wdh.', 2, 1],
+      ['Klimmzüge', 'Reps', 2, 1],
     ]);
     const evo = h[0].series.find((s) => s.gymId === 'evo')!;
     expect(evo.pct).toBeCloseTo((65 - 60) / 60);

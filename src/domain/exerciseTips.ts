@@ -14,7 +14,7 @@ const TIPS: Record<string, string[]> = {
   bench: [
     'Stange über dem Handgelenk halten, Handgelenke gerade statt nach hinten abgeknickt.',
     'Füße fest in den Boden drücken – das gibt Stabilität, ohne den Po anzuheben.',
-    'Schwere Sätze nur mit Sicherung: Ablagen tief einstellen oder jemanden fragen.',
+    'Schwere Sets nur mit Sicherung: Ablagen tief einstellen oder jemanden fragen.',
   ],
   'decline-bench': ['Nur mit Partner oder in der Multipresse schwer trainieren – das Ablegen ist in Schräglage schwieriger.', 'Spüren solltest du es im unteren Teil der Brust.'],
   'db-fly': ['Lieber leichter: schon kleine Gewichte dehnen die Brust stark.', 'Unten nur so tief, wie es für die Schulter angenehm ist.'],
@@ -47,7 +47,7 @@ const TIPS: Record<string, string[]> = {
   'lateral-raise-machine': ['Polster liegen außen an den Oberarmen, nicht an den Unterarmen.', 'Oben kurz halten, langsam ablassen.'],
   'cable-lateral-raise': ['Das Kabel hält die Spannung auch unten – nicht abrupt bis ganz nach unten fallen lassen.', 'Mit der freien Hand an der Maschine abstützen.'],
   'reverse-fly': ['Brust ans Polster, Schulterblätter nicht zu stark zusammenziehen – die hintere Schulter soll arbeiten.', 'Arme leicht gebeugt, Bewegung breit nach hinten.'],
-  'face-pull': ['Seil zur Stirn ziehen und dabei die Hände nach außen auseinanderziehen.', 'Gut für die Haltung – leichtes Gewicht, viele saubere Wiederholungen.'],
+  'face-pull': ['Seil zur Stirn ziehen und dabei die Hände nach außen auseinanderziehen.', 'Gut für die Haltung – leichtes Gewicht, viele saubere Reps.'],
   shrug: ['Schultern gerade nach oben ziehen, nicht kreisen.', 'Oben eine Sekunde halten.'],
   'shrug-machine': ['Schultern gerade nach oben ziehen, nicht kreisen.', 'Arme bleiben lang, die Kraft kommt aus dem oberen Rücken.'],
   'ext-rotation': [

@@ -7,7 +7,23 @@ import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import { ArrowLeftRight, ArrowRight, Check, Rotate3d, ChevronDown, ChevronUp, Info, LineChart, MoreHorizontal, Sparkles, StickyNote, TrendingDown, TrendingUp } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  Link2,
+  MapPin,
+  Rotate3d,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  LineChart,
+  MoreHorizontal,
+  Sparkles,
+  StickyNote,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +33,7 @@ import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { e1rm } from '../../domain/metrics';
 import type { Prescription, WorkSet } from '../../domain/progression';
-import { fmtDate, fmtNumber } from '../../domain/units';
+import { fmtDate, fmtKg, fmtNumber } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
@@ -125,7 +141,7 @@ export function ExerciseCard({
   }, [linkedGymId]);
   const levelText = used
     ? used.level === 'model'
-      ? `wie in ${linkedGym ?? 'anderem Gym'} · ${fmtDate(used.sessions.at(-1)!.date)}`
+      ? tr('Matched · {0} · {1}', [linkedGym ?? tr('anderes Gym'), fmtDate(used.sessions.at(-1)!.date)])
       : used.level === 'free'
         ? LEVEL_LABEL.free
         : `${LEVEL_LABEL.machine} · ${fmtDate(used.sessions.at(-1)!.date)}`
@@ -164,7 +180,7 @@ export function ExerciseCard({
     ? ''
     : target.reason === 'first' && !info?.estimate
       ? orientation
-        ? tr('Neues Gerät')
+        ? tr('Erstes Mal hier')
         : tr('Erstes Mal')
       : concrete
         ? tr(target.reason === 'deload' ? 'Deload: {0}' : info?.estimate && !used ? 'Heute etwa: {0}' : 'Heute: {0}', [fmtSet(exercise.type, goal!)])
@@ -175,16 +191,28 @@ export function ExerciseCard({
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
-  const machineText = machine
-    ? sameName
-      ? linkedGym
-        ? `wie in ${linkedGym}`
-        : tr('Gerät ändern')
-      : machine.label
-    : exercise.freeWeight
-      ? freeLabel(exercise)
-      : tr('Gerät wählen');
-  const subText = machine && !sameName && linkedGym ? tr('wie in {0}', [linkedGym]) : !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
+  const machineText = machine ? (sameName ? tr('Gerät ändern') : machine.label) : exercise.freeWeight ? freeLabel(exercise) : tr('Gerät wählen');
+  const subText = !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
+  // Machine Matching: woher die Zahlen stammen – dieses Gerät, das baugleiche in einem anderen Gym, oder nur Orientierung
+  const orientationKg = orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
+  const origin =
+    used?.level === 'machine'
+      ? { kind: 'same' as const, text: tr('Dieses Gerät · {0}', [fmtDate(used.sessions.at(-1)!.date)]) }
+      : used?.level === 'model'
+        ? { kind: 'match' as const, text: tr('Matched · {0}', [linkedGym ?? tr('anderes Gym')]) }
+        : !exercise.freeWeight && orientation
+          ? { kind: 'new' as const, text: orientationKg ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
+          : undefined;
+  const originBadge = origin && (
+    <span
+      data-testid="origin"
+      data-kind={origin.kind}
+      className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${ORIGIN_STYLE[origin.kind]}`}
+    >
+      {origin.kind === 'same' ? <Check size={12} strokeWidth={2.6} /> : origin.kind === 'match' ? <Link2 size={12} strokeWidth={2.6} /> : <MapPin size={12} strokeWidth={2.6} />}
+      <span className="truncate">{origin.text}</span>
+    </span>
+  );
 
   // ohne Gerät: Zeile trotzdem zeigen, wenn man die Übung hier ersetzen kann (Gerät gibt's hier nicht)
   const showMachineLine = true;
@@ -225,6 +253,7 @@ export function ExerciseCard({
                 </button>
               </h3>
               {!pair && showMachineLine && machineButton}
+              {!pair && originBadge}
             </div>
             {/* rechts nur zwei Ziele mit Abstand: Optionen und Zuklappen (gleiche Stelle wie der Pfeil im zugeklappten Zustand) */}
             <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
@@ -272,7 +301,7 @@ export function ExerciseCard({
           <p>{tr('Vergleich: {0}', [levelText])}</p>
           {info?.estimate && (
             <p>
-              {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Satz.', [
+              {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Set.', [
                 info.estimate.fromName,
                 fmtNumber(info.estimate.fromE1rm, 0),
               ])}
@@ -290,7 +319,8 @@ export function ExerciseCard({
       {elsewhere && sets.length === 0 && (
         <div className="mt-3 rounded-2xl bg-slate-800/70 p-3 text-sm">
           <p className="text-slate-300">
-            <span className="font-semibold text-white">{tr('Dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span> {tr('Dort zuletzt')}{' '}
+            <span className="font-semibold text-white">{tr('Machine Matching: dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span>{' '}
+            {tr('Dort zuletzt')}{' '}
             {elsewhere.sets
               .slice(0, 1)
               .map((x) => fmtSet(exercise.type, x))
@@ -471,7 +501,7 @@ export function PickMachineModal({
         {exercise.freeWeight && (
           <li>
             <button type="button" className="w-full py-2.5 text-left" onClick={() => onPick(undefined)}>
-              {exercise.type === 'bodyweight' ? tr('Ohne Gerät') : tr('Freihantel (ohne Gerät)')}
+              {exercise.type === 'bodyweight' ? tr('Ohne Gerät') : tr('Free Weights (ohne Gerät)')}
             </button>
           </li>
         )}
@@ -501,3 +531,5 @@ export function PickMachineModal({
     </Modal>
   );
 }
+
+const ORIGIN_STYLE = { same: 'bg-emerald-500/15 text-emerald-300', match: 'bg-sky-500/15 text-sky-300', new: 'bg-amber-500/15 text-amber-300' } as const;

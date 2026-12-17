@@ -19,7 +19,7 @@ const exampleNames = (slots: string[], gear: GearStyle) =>
 const GEAR: [GearStyle, string][] = [
   ['machines', tr('Maschinen')],
   ['mixed', tr('Gemischt')],
-  ['free', tr('Freihantel')],
+  ['free', tr('Free Weights')],
 ];
 const MINUTES: [number, string][] = [
   [45, tr('45 min')],
@@ -66,9 +66,9 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
         {tr('Eigenen Plan erstellen')}
       </Button>
       <h3 className="font-bold">{tr('Empfehlungen von HopTrack')}</h3>
-      <p className="mb-3 mt-0.5 text-sm text-slate-400">{tr('Bewährte Pläne: Grundübungen zuerst, 3 Sätze pro Übung. Du machst immer den nächsten Tag.')}</p>
+      <p className="mb-3 mt-0.5 text-sm text-slate-400">{tr('Bewährte Pläne: Compound-Übungen zuerst, 3 Sets pro Übung. Du machst immer den nächsten Tag.')}</p>
       <Choice label={tr('Zeit pro Training')} options={MINUTES} value={minutes} onChange={setMinutes} />
-      <Choice label={tr('Lieber an Maschinen oder mit Freihanteln?')} options={GEAR} value={gear} onChange={setGear} />
+      <Choice label={tr('Lieber an Maschinen oder mit Free Weights?')} options={GEAR} value={gear} onChange={setGear} />
       <p className="mb-3 text-xs text-slate-500">
         {tr('Nur der Start: Du kannst jede Übung später tauschen, und im Studio passt HopTrack den Plan an die vorhandenen Geräte an.')}
       </p>
@@ -102,7 +102,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                       return (
                         <div key={d.name}>
                           <p className="text-sm font-semibold">
-                            {d.name} <span className="font-normal text-slate-500">{tr('· {0} Übungen à {1} Sätze', [slots.length, repsFor(slotById(slots[0])!).sets])}</span>
+                            {d.name} <span className="font-normal text-slate-500">{tr('· {0} Übungen à {1} Sets', [slots.length, repsFor(slotById(slots[0])!).sets])}</span>
                           </p>
                           <p className="text-xs text-slate-400">{exampleNames(slots, gear).join(' · ')}</p>
                         </div>

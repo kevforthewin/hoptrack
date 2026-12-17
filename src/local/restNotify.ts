@@ -16,7 +16,7 @@ export async function scheduleRestEnd(at: number) {
   await cancelRestEnd();
   if (at <= Date.now() + 1000) return;
   await LocalNotifications.schedule({
-    notifications: [{ id: ID, title: tr("Weiter geht's"), body: tr('Pause vorbei – nächster Satz.'), schedule: { at: new Date(at), allowWhileIdle: true } }],
+    notifications: [{ id: ID, title: tr("Weiter geht's"), body: tr('Pause vorbei – nächstes Set.'), schedule: { at: new Date(at), allowWhileIdle: true } }],
   }).catch(() => undefined);
 }
 

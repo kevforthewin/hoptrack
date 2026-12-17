@@ -32,7 +32,7 @@ export function dayFromSession(sets: SetEntry[], exercises: Map<string, Exercise
     if (sp && sp !== 'other') count.set(sp, (count.get(sp) ?? 0) + 1);
   }
   const top = [...count].sort((a, b) => b[1] - a[1])[0];
-  let name = top && top[1] / Math.max(1, order.length) >= 0.6 ? SPLIT_NAME[top[0]] : tr('Ganzkörper');
+  let name = top && top[1] / Math.max(1, order.length) >= 0.6 ? SPLIT_NAME[top[0]] : tr('Full Body');
   if (takenNames.includes(name)) {
     for (const suffix of ['B', 'C', 'D', 'E']) {
       if (!takenNames.includes(`${name} ${suffix}`)) {

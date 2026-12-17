@@ -202,7 +202,7 @@ function GymsSection() {
                     <span className="block truncate text-xs text-slate-500">{[g.chain, g.district ?? g.city].filter(Boolean).join(' · ')}</span>
                   )}
                 </span>
-                <span className="shrink-0 text-sm text-slate-500">{tn(counts?.get(g.id) ?? 0, '{0} Gerät', '{0} Geräte')}</span>
+                <span className="shrink-0 text-sm text-slate-500">{tn(counts?.get(g.id) ?? 0, '{0} Gerät gemerkt', '{0} Geräte gemerkt')}</span>
                 <ChevronRight size={18} className="shrink-0 text-slate-600" />
               </Link>
             </li>

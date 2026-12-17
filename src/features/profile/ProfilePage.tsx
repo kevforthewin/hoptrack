@@ -303,7 +303,7 @@ function TrainingSettings() {
   return (
     <>
       <label className="flex items-center justify-between gap-3 py-1 text-sm">
-        <span>{tr('Pause nach jedem Satz')}</span>
+        <span>{tr('Pause nach jedem Set')}</span>
         <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
           {[...REST_OPTIONS, 0].map((o) => (
             <option key={o} value={o}>
@@ -317,7 +317,7 @@ function TrainingSettings() {
         label={tr('Signal am Ende der Pause')}
         hint={isNative ? tr('Ton und Mitteilung – auch bei gesperrtem Handy.') : tr('Ton, solange HopTrack geöffnet ist.')}
       />
-      <ToggleRow k="keepAwake" label={tr('Bildschirm im Training anlassen')} hint={tr('Damit der Pausentimer sichtbar bleibt. Braucht etwas mehr Akku.')} />
+      <ToggleRow k="keepAwake" label={tr('Bildschirm im Training anlassen')} hint={tr('Damit der Rest Timer sichtbar bleibt. Braucht etwas mehr Akku.')} />
       <ToggleRow k="plateCalc" label={tr('Scheibenrechner')} hint={tr('Bei Langhantel-Übungen: welche Scheiben pro Seite.')} />
       <ToggleRow k="backupReminder" label={tr('An Sicherung erinnern')} hint={tr('Nur ohne Konto, höchstens einmal im Monat.')} />
     </>

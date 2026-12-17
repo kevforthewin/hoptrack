@@ -116,13 +116,13 @@ function FlexVisual() {
 
 function PlanVisual() {
   const days = [
-    { name: tr('Ganzkörper A'), ex: tr('Beinpresse · Brustpresse · Latzug · …'), next: true },
-    { name: tr('Ganzkörper B'), ex: tr('Kreuzheben (rumänisch) · Rudern · …') },
+    { name: tr('Full Body A'), ex: tr('Beinpresse · Brustpresse · Latzug · …'), next: true },
+    { name: tr('Full Body B'), ex: tr('Kreuzheben (rumänisch) · Rudern · …') },
   ];
   return (
     <div className="w-full rounded-3xl bg-slate-900 p-4 text-left">
       <div className="mb-3 flex items-center justify-between">
-        <span className="font-bold">{tr('Ganzkörper')}</span>
+        <span className="font-bold">{tr('Full Body')}</span>
         <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Empfehlung von HopTrack')}</span>
       </div>
       <div className="space-y-1.5">
@@ -137,7 +137,7 @@ function PlanVisual() {
         ))}
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-        <Repeat size={13} /> {tr('5–8 Übungen à 3 Sätze, je nach Zeit')}
+        <Repeat size={13} /> {tr('5–8 Übungen à 3 Sets, je nach Zeit')}
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
         <Pencil size={13} /> {tr('Übungen tauschen, Tage ergänzen, eigene Pläne bauen')}
@@ -150,7 +150,7 @@ function StartVisual() {
   const steps = [
     { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, wie oft, wie lange – und dein Gym.') },
     { t: tr('Plan empfohlen'), d: tr('Mit Begründung – du passt ihn an, wie du willst.') },
-    { t: tr('Trainieren'), d: tr('Starten, Sätze abhaken, fertig.') },
+    { t: tr('Trainieren'), d: tr('Starten, Sets abhaken, fertig.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
@@ -190,13 +190,13 @@ const SLIDES = [
     visual: SetVisual,
     kicker: tr('Dein Gym-Tracker'),
     title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('Neben jedem Satz steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert Bestwerte und sagt dir, wann du steigern kannst.'),
+    text: tr('Neben jedem Set steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
   },
   {
     visual: ModelVisual,
-    kicker: tr('Auch für mehr als ein Studio'),
+    kicker: 'Machine Matching',
     title: tr('50 kg sind nicht überall 50 kg.'),
-    text: tr('HopTrack merkt sich deine Gewichte pro Gym und Gerät. Dieselbe Maschine im neuen Studio? Einmal bestätigen – und du startest mit deinem Gewicht statt zu raten.'),
+    text: tr('HopTrack merkt sich deine Gewichte pro Gym und Gerät. Im neuen Studio erkennst du gleiche Geräte mit einem Tipp – und startest mit deinem Gewicht statt zu raten.'),
   },
   {
     visual: StartVisual,

@@ -66,7 +66,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
         lastSet: last.set,
         lastTs: last.ts,
         pct: pts.length > 1 && first > 0 ? (last.v - first) / first : null,
-        unit: bw ? tr('Wdh.') : 'kg',
+        unit: bw ? tr('Reps') : 'kg',
       });
     }
     return out;
@@ -156,7 +156,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           />
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500">{tr('Bester Satz im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
+      <p className="mt-3 text-xs text-slate-500">{tr('Top-Set im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
     </>
   );
 }

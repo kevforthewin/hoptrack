@@ -77,5 +77,5 @@ export function trName(name?: string | null): string {
 export const _setDict = (d: Record<string, string>) => (dict = d);
 export const tr = t;
 
-/** Einzahl/Mehrzahl: `tn(n, '{0} Satz', '{0} Sätze')` – n ist {0}, weitere Werte folgen als {1} … */
+/** Einzahl/Mehrzahl: `tn(n, '{0} Set', '{0} Sets')` – n ist {0}, weitere Werte folgen als {1} … */
 export const tn = (n: number, one: string, many: string, rest: Val[] = []) => t(n === 1 ? one : many, [n, ...rest]);

@@ -4,7 +4,7 @@ import { answerSetup, setupNewUser, startTraining } from './helpers';
 test('Scheibenrechner bei Langhantel: pro Seite, im Profil abschaltbar', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Überspringen' }).click();
-  await answerSetup(page, 'Iron Gym Test', { gear: /^Freihantel/ });
+  await answerSetup(page, 'Iron Gym Test', { gear: /^Free Weights/ });
   await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await page.getByRole('button', { name: /Passt so/ }).click();
   await startTraining(page);
@@ -25,8 +25,8 @@ test('Sicherungs-Erinnerung: nach 3 Trainings ohne Konto, „Datei sichern“ l�
     await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
     await startTraining(page);
     await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-    await page.getByRole('button', { name: 'Satz speichern' }).first().click();
-    await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
+    await page.getByRole('button', { name: 'Set speichern' }).first().click();
+    await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();

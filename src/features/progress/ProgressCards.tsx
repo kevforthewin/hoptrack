@@ -76,7 +76,7 @@ async function buildCards(): Promise<{
         return {
           date: start.get(sid)!,
           value: bw ? (top.reps ?? 0) : e1rm(top.weightKg ?? 0, top.reps ?? 0),
-          label: bw ? tr('{0} Wdh.', [top.reps]) : `${fmtNumber(top.weightKg ?? 0)} kg × ${top.reps}`,
+          label: bw ? tr('{0} Reps', [top.reps]) : `${fmtNumber(top.weightKg ?? 0)} kg × ${top.reps}`,
           pr: false,
         };
       })
@@ -91,7 +91,7 @@ async function buildCards(): Promise<{
     const last = points.at(-1)!;
     cards.push({
       exercise,
-      subtitle: [exercise.freeWeight ? tr('Freihantel · alle Gyms') : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('bester Satz')].join(' · '),
+      subtitle: [exercise.freeWeight ? tr('Free Weights · alle Gyms') : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('Top-Set')].join(' · '),
       points,
       best,
       latestIsBest: points.length > 1 && last.pr,

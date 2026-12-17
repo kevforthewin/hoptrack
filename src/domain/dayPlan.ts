@@ -118,6 +118,6 @@ export const REASON_LABEL: Record<DayReason, string> = {
   'last-here': tr('zuletzt hier gemacht'),
   'model-known': 'wie in einem anderen Gym',
   machine: tr('Gerät hier vorhanden'),
-  free: 'Freihantel',
+  free: 'Free Weights',
   missing: tr('neu in diesem Gym'),
 };

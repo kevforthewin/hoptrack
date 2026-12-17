@@ -56,7 +56,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
   return (
     <Card>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{tr('Wochenvolumen')}</h2>
+        <h2 className="text-lg font-bold">{tr('Weekly Volume')}</h2>
         <span className="text-xs text-slate-500">{tr('bei {0}× pro Woche', [perWeek])}</span>
       </div>
       <p className="mt-0.5 text-xs text-slate-500">{tr('Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.')}</p>
@@ -111,7 +111,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
       {list && (
         <>
           <p className="mt-3 text-xs text-slate-500">
-            {tr('Arbeitssätze pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.', [
+            {tr('Working Sets pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.', [
               VOLUME_RANGE.min,
               MINOR_RANGE.min,
               BUILD_RANGE.min,
@@ -169,7 +169,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
           <h3 className="font-bold">{v.muscle}</h3>
           <p className="text-sm">
             <span className="font-semibold tabular-nums" style={{ color: COLOR[k] }}>
-              {tr('{0} Sätze', [fmtNumber(v.sets, 1)])}
+              {tr('{0} Sets', [fmtNumber(v.sets, 1)])}
             </span>
             <span className="text-slate-400"> {tr('pro Woche · empfohlen {0}–{1}', [v.min, v.max])}</span>
           </p>
@@ -178,8 +178,8 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
           {tr('Schließen')}
         </button>
       </div>
-      {k === 'high' && <p className="mt-1 text-xs text-slate-400">{tr('Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.')}</p>}
-      {(k === 'none' || k === 'low') && v.minor && <p className="mt-1 text-xs text-slate-400">{tr('Kleiner Muskel – wird von Grundübungen oft schon gut mittrainiert.')}</p>}
+      {k === 'high' && <p className="mt-1 text-xs text-slate-400">{tr('Viel Volumen – wenn die Erholung leidet, hier zuerst Sets kürzen.')}</p>}
+      {(k === 'none' || k === 'low') && v.minor && <p className="mt-1 text-xs text-slate-400">{tr('Kleiner Muskel – wird von Compound-Übungen oft schon gut mittrainiert.')}</p>}
 
       <p className="label mt-3">{tr('Übungen für {0}', [v.muscle])}</p>
       <ul className="divide-y divide-slate-700/60">

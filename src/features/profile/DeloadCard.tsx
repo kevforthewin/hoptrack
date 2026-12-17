@@ -24,7 +24,7 @@ export function DeloadCard({ plan }: { plan: Plan }) {
       <div>
         <h2 className="text-lg font-bold">{tr('Deload-Wochen')}</h2>
         <p className="text-xs text-slate-500">
-          {tr('Regelmäßig eine leichtere Woche: ein Drittel weniger Sätze, etwa 10 % weniger Gewicht. Diese Trainings zählen nicht für die Steigerung.')}
+          {tr('Regelmäßig eine leichtere Woche: ein Drittel weniger Sets, etwa 10 % weniger Gewicht. Diese Trainings zählen nicht für die Steigerung.')}
         </p>
       </div>
       <div className="flex gap-1.5">

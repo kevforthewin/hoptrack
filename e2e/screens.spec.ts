@@ -3,14 +3,14 @@ import { answerSetup, setupNewUser, startTraining } from './helpers';
 
 test('Startseite: Einheit groß mit „heute dran“, andere Einheit per Auswahl', async ({ page }) => {
   await setupNewUser(page);
-  await expect(page.getByRole('heading', { name: 'Ganzkörper A' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Full Body A' })).toBeVisible();
   await expect(page.getByText('heute dran', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Anderen Tag wählen' })).toHaveCount(0);
   // andere Einheit über die Auswahl am Namen – „heute dran“ steht dort beim fälligen Tag
   const pick = page.getByLabel('Einheit wählen');
-  await expect(pick.locator('option', { hasText: 'Ganzkörper A – heute dran' })).toHaveCount(1);
-  await pick.selectOption({ label: 'Ganzkörper B' });
-  await expect(page.getByRole('heading', { name: 'Ganzkörper B' })).toBeVisible();
+  await expect(pick.locator('option', { hasText: 'Full Body A – heute dran' })).toHaveCount(1);
+  await pick.selectOption({ label: 'Full Body B' });
+  await expect(page.getByRole('heading', { name: 'Full Body B' })).toBeVisible();
   await expect(page.getByText('heute dran', { exact: true })).toHaveCount(0);
   await pick.selectOption({ label: 'Freies Training' });
   await expect(page.getByRole('heading', { name: 'Freies Training' })).toBeVisible();
@@ -45,8 +45,8 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   await setupNewUser(page);
   await startTraining(page);
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Satz speichern' }).first().click();
-  await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
+  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
@@ -85,7 +85,7 @@ test('Einrichtung: Vorschlag mit Alternativen, flexibel, PPL wählbar, Vorschau 
   await expect(page.getByText('Passt gut, wenn du zusätzlich Cardio oder anderen Sport machst')).toBeVisible();
   await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await expect(page.getByText(/Push \/ Pull \/ Legs · 3 Tage im Wechsel · Ziel 4× pro Woche/)).toBeVisible();
-  // 45 Minuten → höchstens 5 Übungen; jede mit Sätzen × Wdh. und warum
+  // 45 Minuten → höchstens 5 Übungen; jede mit Sets × Reps und warum
   const push = page.locator('section').first();
   await expect(push.locator('li')).toHaveCount(5);
   await expect(push.getByText(/3 × 6–10 · Hauptübung für Brust, Schulter und Trizeps/)).toBeVisible();
@@ -99,7 +99,7 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   await page.getByRole('link', { name: 'Profil' }).click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: 'Rundgang ansehen' }).click();
-  // Folien: Satz, Plan, Technik in 3D, mehrere Studios, Start
+  // Folien: Set, Plan, Technik in 3D, mehrere Studios, Start
   for (const h of [
     'Wir empfehlen, du entscheidest.',
     'Mal raus gewesen? Weiter geht’s.',

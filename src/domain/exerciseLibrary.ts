@@ -777,7 +777,7 @@ SIDE.push(
     gear: [{ k: 'assistPad' }],
     setup: 'Gegengewicht wählen (mehr Gewicht = mehr Hilfe), mit den Knien aufs Polster, Griffe schulterbreit.',
     steps: ['Schultern nach unten ziehen, dann Brust nach oben', 'Ellenbogen Richtung Hüfte', 'Langsam ablassen, bis die Arme lang sind'],
-    mistake: 'Zu viel Hilfe einstellen – du solltest dich nach 8–12 Wiederholungen anstrengen müssen.',
+    mistake: 'Zu viel Hilfe einstellen – du solltest dich nach 8–12 Reps anstrengen müssen.',
   },
   {
     id: 'glute-kickback',

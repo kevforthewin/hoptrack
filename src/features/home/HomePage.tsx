@@ -8,7 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader, PickerBox } from '../../components/ui';
 import { all, getMeta, save, setMeta } from '../../local/db';
-import { myGyms } from '../../local/queries';
+import { applyMatches, matchCandidates, myGyms, type MatchCandidate } from '../../local/queries';
 import { weekStart } from '../../domain/insights';
 import { isoOf } from '../../domain/dashboard';
 import { CardioSheet } from '../cardio/CardioSheet';
@@ -22,7 +22,8 @@ import { DayIcon } from '../../components/DayIcon';
 import { dayBackground } from '../../domain/palette';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
-import { sessionMappingFor } from '../../local/dayPlan';
+import { planDayForGym, sessionMappingFor } from '../../local/dayPlan';
+import { MachineMatchSheet } from './MachineMatchSheet';
 
 export function HomePage() {
   const nav = useNavigate();
@@ -71,7 +72,21 @@ export function HomePage() {
   const lastGym = sessions?.find((x) => gyms?.some((g) => g.id === x.gymId))?.gymId;
   const validGym = gyms?.some((g) => g.id === gymId) ? gymId : (lastGym ?? gyms?.[0]?.id ?? '');
 
+  // Machine Matching: erstes Training in diesem Gym mit Übungen, die man woanders schon an Geräten gemacht hat → einmal gesammelt fragen
+  const [matching, setMatching] = useState<MatchCandidate[] | null>(null);
   const start = async () => {
+    if (dayId && validGym && !(await getMeta<Record<string, boolean>>('matchLater'))?.[validGym]) {
+      const items = (await planDayForGym(dayId, validGym)).filter((i) => !i.skipped);
+      const c = await matchCandidates(
+        validGym,
+        items.map((i) => i.exerciseId),
+      );
+      if (c.length) return setMatching(c);
+    }
+    await go();
+  };
+  const go = async () => {
+    setMatching(null);
     const deload = (await deloadState()).active;
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
     const mapping = dayId ? await sessionMappingFor(dayId, validGym) : {};
@@ -112,7 +127,7 @@ export function HomePage() {
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
           <span className="flex-1 text-slate-400">
             <span className="block font-semibold text-white">{tr('Deload-Woche')}</span>
-            {tr('Diese Woche leichter trainieren: weniger Sätze, etwa 10 % weniger Gewicht.')}
+            {tr('Diese Woche leichter trainieren: weniger Sets, etwa 10 % weniger Gewicht.')}
           </span>
           <button type="button" className="shrink-0 font-semibold text-white" onClick={() => setDeloadThisWeek(false)}>
             {tr('Normal trainieren')}
@@ -227,6 +242,22 @@ export function HomePage() {
 
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
       <AddGymModal open={addingGym} onClose={() => setAddingGym(false)} stay />
+      <MachineMatchSheet
+        gymName={(() => {
+          const g = gyms?.find((x) => x.id === validGym);
+          return g ? shortGymName(g) : '';
+        })()}
+        candidates={matching}
+        onClose={() => setMatching(null)}
+        onDone={async (d) => {
+          await applyMatches(validGym, d);
+          await go();
+        }}
+        onLater={async () => {
+          await setMeta('matchLater', { ...((await getMeta<Record<string, boolean>>('matchLater')) ?? {}), [validGym]: true });
+          await go();
+        }}
+      />
     </>
   );
 }

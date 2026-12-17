@@ -70,7 +70,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   const byDay = new Map<string, Item[]>();
   for (const it of items) byDay.set(dayOf(it), [...(byDay.get(dayOf(it)) ?? []), it]);
   const del = async (id: string) => {
-    if (await askConfirm(tr('Das Training und alle Sätze werden gelöscht.'), { ok: tr('Löschen') })) await deleteSession(id);
+    if (await askConfirm(tr('Das Training und alle Sets werden gelöscht.'), { ok: tr('Löschen') })) await deleteSession(id);
   };
   const cardioMin = Math.round(cardioMonth.reduce((a, c) => a + c.durationMin, 0));
 
@@ -90,8 +90,8 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
       <section className="rounded-card bg-slate-900">
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
           <Stat label={tr('Trainings')} value={String(inMonth.length)} />
-          <Stat label={tr('Sätze')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat label={tr('Rekorde')} value={String(inMonth.reduce((a, s) => a + s.prs, 0))} />
+          <Stat label={tr('Sets')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
+          <Stat label={tr('PRs')} value={String(inMonth.reduce((a, s) => a + s.prs, 0))} />
         </dl>
         <div className="px-4 py-3">
           <div className="flex gap-[3px]">
@@ -146,12 +146,12 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                   >
                     <p className="text-lg font-bold">{s.dayName}</p>
                     <p className="text-sm text-slate-500">
-                      {[s.gymName, s.durationMin ? fmtMinutes(s.durationMin) : '', tn(s.sets, '{0} Satz', '{0} Sätze')].filter(Boolean).join(' · ')}
+                      {[s.gymName, s.durationMin ? fmtMinutes(s.durationMin) : '', tn(s.sets, '{0} Set', '{0} Sets')].filter(Boolean).join(' · ')}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
                       {s.prs > 0 && (
                         <span className="chip gap-1 bg-best/15 text-best">
-                          <Trophy size={12} /> {tn(s.prs, '{0} Rekord', '{0} Rekorde')}
+                          <Trophy size={12} /> {tn(s.prs, '{0} PR', '{0} PRs')}
                         </span>
                       )}
                       {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}

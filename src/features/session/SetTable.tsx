@@ -49,7 +49,7 @@ const short = (type: Exercise['type'], s?: WorkSet) => {
   if (!s) return '–';
   if (type === 'time_distance')
     return [s.durationSec ? fmtDuration(s.durationSec) : '', s.distanceM ? `${fmtNumber(s.distanceM / 1000, 2)} km` : ''].filter(Boolean).join(' · ') || '–';
-  if (type === 'bodyweight' && !s.weightKg) return tr('{0} Wdh.', [s.reps ?? '–']);
+  if (type === 'bodyweight' && !s.weightKg) return tr('{0} Reps', [s.reps ?? '–']);
   // schmale Leerzeichen: „68,75 × 10“ passt auch auf kleine iPhones in die Spalte
   return `${fmtNumber(s.weightKg ?? 0)}\u2009×\u2009${s.reps ?? '–'}`;
 };
@@ -92,10 +92,10 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
   return (
     <div className={disabled ? 'pointer-events-none opacity-40' : ''}>
       <div className={`${GRID} px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
-        <span className="text-center">{tr('Satz')}</span>
+        <span className="text-center">{tr('Set')}</span>
         <span>{tr('Vorher')}</span>
         <span className="text-center">{endurance ? tr('Dauer') : type === 'bodyweight' ? '+kg' : 'kg'}</span>
-        <span className="text-center">{endurance ? 'km' : tr('Wdh.')}</span>
+        <span className="text-center">{endurance ? 'km' : tr('Reps')}</span>
         <span />
       </div>
       <div className="space-y-1">
@@ -180,7 +180,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
             setFocusIdx(null);
           }}
         >
-          {tr('+ Satz hinzufügen')}
+          {tr('+ Set hinzufügen')}
         </button>
         {onEnd && !extraRows && (
           <button
@@ -197,7 +197,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
         )}
       </div>
 
-      <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title={tr('Satz')}>
+      <Modal open={!!menuFor} onClose={() => setMenuFor(null)} title={tr('Set')}>
         {menuFor && (
           <div className="space-y-2 text-sm">
             <p className="label">{tr('Satzart')}</p>
@@ -217,7 +217,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 </button>
               ))}
             </div>
-            <p className="text-xs text-slate-500">{tr('Aufwärmsätze zählen nicht mit. Drop-Sätze und Sätze bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.')}</p>
+            <p className="text-xs text-slate-500">{tr('Warm-up-Sets zählen nicht mit. Drop-Sets und Sets bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.')}</p>
             {/* alte Sätze mit „zählt nicht“ wieder werten (die Wertung selbst gibt es nicht mehr) */}
             {menuFor.excluded && (
               <button
@@ -228,7 +228,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                   setMenuFor(null);
                 }}
               >
-                {tr('Satz wieder werten')}
+                {tr('Set wieder werten')}
               </button>
             )}
             <button
@@ -239,7 +239,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
                 setMenuFor(null);
               }}
             >
-              {tr('Satz löschen')}
+              {tr('Set löschen')}
             </button>
           </div>
         )}
@@ -327,7 +327,7 @@ function Row({
         type="button"
         onClick={onNumber}
         disabled={!onNumber}
-        aria-label={onNumber ? tr('Satz {0} Optionen', [n]) : tr('Satz {0}', [n])}
+        aria-label={onNumber ? tr('Set {0} Optionen', [n]) : tr('Set {0}', [n])}
         className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
           n === 'W' ? 'bg-amber-500/20 text-amber-300' : doneRow ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
         }`}
@@ -344,7 +344,7 @@ function Row({
             type="button"
             onClick={onOpen}
             disabled={!onOpen}
-            aria-label={tr('Gewicht Satz {0}: {1}', [n, a || ph[0] || '–'])}
+            aria-label={tr('Gewicht Set {0}: {1}', [n, a || ph[0] || '–'])}
             className={`${inputCls} ${a ? 'text-white' : 'font-normal text-slate-600'}`}
           >
             {a || ph[0] || '–'}
@@ -353,7 +353,7 @@ function Row({
             type="button"
             onClick={onOpen}
             disabled={!onOpen}
-            aria-label={tr('Wdh. Satz {0}: {1}', [n, b || ph[1] || '–'])}
+            aria-label={tr('Reps Set {0}: {1}', [n, b || ph[1] || '–'])}
             className={`${inputCls} ${b ? 'text-white' : 'font-normal text-slate-600'}`}
           >
             {b || ph[1] || '–'}
@@ -362,7 +362,7 @@ function Row({
       ) : (
         <>
           <input
-            aria-label={endurance ? tr('Dauer Satz {0}', [n]) : tr('Gewicht Satz {0}', [n])}
+            aria-label={endurance ? tr('Dauer Set {0}', [n]) : tr('Gewicht Set {0}', [n])}
             inputMode={endurance ? 'numeric' : 'decimal'}
             enterKeyHint="next"
             className={inputCls}
@@ -373,7 +373,7 @@ function Row({
             onBlur={commitEdit}
           />
           <input
-            aria-label={endurance ? tr('Distanz Satz {0}', [n]) : tr('Wdh. Satz {0}', [n])}
+            aria-label={endurance ? tr('Distanz Set {0}', [n]) : tr('Reps Set {0}', [n])}
             inputMode="decimal"
             enterKeyHint="done"
             className={inputCls}
@@ -387,7 +387,7 @@ function Row({
       )}
       <span className="relative mx-auto">
         {best && (
-          <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label={tr('Neuer Bestwert')}>
+          <span className="absolute -right-1.5 -top-1.5 z-10 rounded-full bg-best px-1 text-[9px] font-black leading-4 text-black" aria-label={tr('Neuer PR')}>
             PR
           </span>
         )}
@@ -396,7 +396,7 @@ function Row({
         ) : (
           <button
             type="button"
-            aria-label={doneRow ? tr('Satz {0} erledigt', [n]) : tr('Satz {0} speichern', [n])}
+            aria-label={doneRow ? tr('Set {0} erledigt', [n]) : tr('Set {0} speichern', [n])}
             disabled={!doneRow && !v}
             onClick={() => !doneRow && v && onSave({ ...v, excluded: false })}
             className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
@@ -451,10 +451,10 @@ function SetEditor({
           type="button"
           onClick={onNumber}
           disabled={!onNumber}
-          aria-label={onNumber ? tr('Satz {0} Optionen', [n]) : tr('Satz {0}', [n])}
+          aria-label={onNumber ? tr('Set {0} Optionen', [n]) : tr('Set {0}', [n])}
           className="font-semibold text-slate-200"
         >
-          {tr('Satz {0}', [n])}
+          {tr('Set {0}', [n])}
         </button>
         <span className="tabular-nums">{tr('Vorher {0}', [prev])}</span>
       </div>
@@ -472,8 +472,8 @@ function SetEditor({
       />
       {plates && <PlateHint kg={w} />}
       <BigStepper
-        label={tr('Wiederholungen')}
-        unit={tr('Wdh.')}
+        label={tr('Reps')}
+        unit={tr('Reps')}
         value={r}
         onChange={(v) => setR(v === undefined ? undefined : Math.round(v))}
         onMinus={() => setR(Math.max(0, (r ?? 0) - 1))}
@@ -491,7 +491,7 @@ function SetEditor({
           className="flex h-12 flex-[2] items-center justify-center gap-2 rounded-2xl bg-white font-bold text-black active:bg-emerald-400 disabled:opacity-40"
           onClick={() => ok && onSave({ weightKg: w ?? 0, reps: r, excluded: logged?.excluded ?? false })}
         >
-          <Check size={20} strokeWidth={3} /> {logged ? tr('Änderung speichern') : tr('Satz speichern')}
+          <Check size={20} strokeWidth={3} /> {logged ? tr('Änderung speichern') : tr('Set speichern')}
         </button>
       </div>
     </div>
@@ -560,7 +560,7 @@ type SetKind = 'normal' | 'warmup' | 'drop' | 'failure';
 const SET_KINDS: { id: SetKind; label: string; short?: string }[] = [
   { id: 'normal', label: tr('Normal') },
   { id: 'warmup', label: tr('Aufwärmen'), short: 'W' },
-  { id: 'drop', label: tr('Drop-Satz'), short: 'D' },
+  { id: 'drop', label: tr('Drop-Set'), short: 'D' },
   { id: 'failure', label: tr('Bis Versagen'), short: 'F' },
 ];
 const kindOf = (s: SetEntry): SetKind => (s.isWarmup ? 'warmup' : (s.setType ?? 'normal'));

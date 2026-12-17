@@ -280,7 +280,7 @@ export function ActiveSessionPage() {
     const empty = !sets.length && !data.cardio.length;
     if (
       !empty &&
-      !(await askConfirm(session.finishedAt ? tr('Das Training und alle Sätze werden gelöscht.') : tr('Alle Sätze dieses Trainings werden gelöscht.'), {
+      !(await askConfirm(session.finishedAt ? tr('Das Training und alle Sets werden gelöscht.') : tr('Alle Sets dieses Trainings werden gelöscht.'), {
         ok: session.finishedAt ? tr('Löschen') : tr('Verwerfen'),
       }))
     )
@@ -447,7 +447,7 @@ export function ActiveSessionPage() {
       />
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm text-slate-300">
-          <span className="flex-1">{tr('Deload-Woche: weniger Sätze, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
+          <span className="flex-1">{tr('Deload-Woche: weniger Sets, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
           <button type="button" className="shrink-0 font-semibold text-white" onClick={() => patch('sessions', session.id, { deload: false })}>
             {tr('Normal')}
           </button>
@@ -514,7 +514,7 @@ export function ActiveSessionPage() {
               <div key={g[0].key} data-flip={g[0].key} className="border-l-2 border-amber-400 pl-2">
                 {starts && (
                   <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
-                    <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
+                    <Link2 size={12} /> {tr('Superset – abwechselnd')}
                   </p>
                 )}
                 {swipeable}
@@ -549,7 +549,7 @@ export function ActiveSessionPage() {
       </div>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <Modal open={finishing} onClose={() => setFinishing(false)} title={tr('Noch nichts gespeichert')}>
-        <p className="mb-5 text-[15px] leading-relaxed text-slate-300">{tr('Ohne gespeicherten Satz wird das Training nicht gezählt.')}</p>
+        <p className="mb-5 text-[15px] leading-relaxed text-slate-300">{tr('Ohne gespeichertes Set wird das Training nicht gezählt.')}</p>
         <div className="space-y-2">
           <Button className="w-full" onClick={() => complete()}>
             {tr('Beenden')}
@@ -599,7 +599,7 @@ export function ActiveSessionPage() {
           options={alternativesFor(replacing.pde.exerciseId)
             .map((id) => data.exercises.get(id))
             .filter((e): e is Exercise => !!e)
-            .map((e) => ({ exercise: e, note: machines.some((m) => m.exerciseId === e.id) ? tr('Gerät hier') : e.freeWeight ? tr('Freihantel') : undefined }))}
+            .map((e) => ({ exercise: e, note: machines.some((m) => m.exerciseId === e.id) ? tr('Gerät hier') : e.freeWeight ? tr('Free Weights') : undefined }))}
           all={[...data.exercises.values()]}
           taken={new Set(visible.filter((x) => x.key !== replacing.key).map((x) => x.exercise.id))}
           onPick={(id, remember) => swapExercise(replacing, id, remember)}
@@ -655,10 +655,10 @@ function CollapsedGroup({
     .filter((s) => !s.isWarmup)
     .reduce<SetEntry | undefined>((b, s) => ((s.weightKg ?? 0) * 100 + (s.reps ?? 0) > (b ? (b.weightKg ?? 0) * 100 + (b.reps ?? 0) : -1) ? s : b), undefined);
   const sub = work
-    ? tr('{0}/{1} Sätze{2}', [work, planned, best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''])
+    ? tr('{0}/{1} Sets{2}', [work, planned, best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''])
     : ex.type === 'time_distance'
       ? `${planned} ${planned === 1 ? 'Durchgang' : tr('Durchgänge')}`
-      : tr(side ? '{0} × {1}–{2} Wdh. je Seite' : '{0} × {1}–{2} Wdh.', [prescription.sets, prescription.repMin, prescription.repMax]);
+      : tr(side ? '{0} × {1}–{2} Reps je Seite' : '{0} × {1}–{2} Reps', [prescription.sets, prescription.repMin, prescription.repMax]);
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left">
       <TechnikTile exercise={ex} size="sm" />
@@ -750,7 +750,7 @@ function ProgressBar({ title, gymName, done, planned, onBack, action }: { title:
         <span className="block truncate text-[17px] font-bold leading-tight">{title}</span>
         {gymName && <span className="block truncate text-xs text-slate-500">{gymName}</span>}
       </span>
-      <span className="flex shrink-0 items-center gap-1.5" aria-label={tr('{0} von {1} Sätzen', [done, planned])}>
+      <span className="flex shrink-0 items-center gap-1.5" aria-label={tr('{0} von {1} Sets', [done, planned])}>
         <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
           <circle cx="15" cy="15" r={r} fill="none" stroke="#3a3a3c" strokeWidth="3.5" />
           <circle

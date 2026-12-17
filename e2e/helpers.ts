@@ -1,11 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Neuer Nutzer: Rundgang überspringen, Erstgespräch (neu · Muskeln · 3× · 1 h · Maschinen), Gym anlegen, Vorschlag (Ganzkörper) – endet auf der Startseite */
+/** Neuer Nutzer: Rundgang überspringen, Erstgespräch (neu · Muskeln · 3× · 1 h · Maschinen), Gym anlegen, Vorschlag (Full Body) – endet auf der Startseite */
 export async function setupNewUser(page: Page, gym = 'Iron Gym Test') {
   await page.goto('/');
   await page.getByRole('button', { name: 'Überspringen' }).click();
   await answerSetup(page, gym);
-  await expect(page.getByRole('radio', { name: /Ganzkörper/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: /Full Body/ })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await expect(page.getByText('Dein Plan steht.')).toBeVisible();
   await page.getByRole('button', { name: /Passt so/ }).click();

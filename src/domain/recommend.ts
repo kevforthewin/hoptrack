@@ -50,10 +50,10 @@ export function reasonsFor(templateId: string, p: Profile): string[] {
   } else if (templateId === 'ppl') {
     r.push(tr('Pro Tag eine Muskelgruppe mit mehreren Übungen'));
     r.push(p.days >= 5 ? tr('Bei 5–6 Tagen kommt jeder Muskel zweimal pro Woche dran') : tr('Passt gut, wenn du zusätzlich Cardio oder anderen Sport machst'));
-    if (p.experience === 'new') r.push(tr('Etwas mehr Übungen zu lernen als bei Ganzkörper'));
+    if (p.experience === 'new') r.push(tr('Etwas mehr Übungen zu lernen als bei Full Body'));
   } else if (templateId === 'upper-lower') {
     r.push(tr('Jeder Muskel zweimal pro Woche – mit mehr Übungen pro Muskel'));
-    r.push(tr('Oberkörper und Beine im Wechsel: die Beine erholen sich, während du Oberkörper trainierst'));
+    r.push(tr('Upper/Lower im Wechsel: die Beine erholen sich, während du den Oberkörper trainierst'));
   } else if (templateId === 'bro-split') {
     r.push(tr('Viel Abwechslung – jeder Muskelbereich hat seinen eigenen Tag'));
     r.push(tr('Jeder Muskel nur einmal pro Woche, dafür mit mehreren Übungen'));

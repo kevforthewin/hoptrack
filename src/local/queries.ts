@@ -229,3 +229,54 @@ export async function decideNewHere(exerciseId: string, gymId: string, machine: 
     .sort((a, b) => b.createdAt - a.createdAt)[0];
   if (last?.machineId) await linkMachines(machine.id, last.machineId);
 }
+
+/** Machine Matching: Übung, die man in einem anderen Gym schon an einem Gerät gemacht hat, hier aber noch nicht */
+export interface MatchCandidate {
+  exerciseId: string;
+  name: string;
+  fromGymId: string;
+  /** schwerster Arbeitssatz der letzten Einheit dort */
+  last: { weightKg?: number; reps?: number };
+}
+
+/**
+ * Kandidaten fürs Machine Matching beim ersten Training in einem Gym: Geräte-Übungen ohne Training hier,
+ * ohne getroffene Entscheidung („gleich/anders“), aber mit Training an einem Gerät in einem anderen Gym.
+ */
+export async function matchCandidates(gymId: string, exerciseIds: string[]): Promise<MatchCandidate[]> {
+  const [exercises, machines, notes] = await Promise.all([all('exercises'), all('gymMachines'), all('machineNotes')]);
+  const exById = new Map(exercises.map((e) => [e.id, e]));
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  const decided = new Set(notes.filter((n) => n.linkKey).map((n) => n.machineId));
+  const out: MatchCandidate[] = [];
+  for (const exerciseId of [...new Set(exerciseIds)]) {
+    const ex = exById.get(exerciseId);
+    if (!ex || ex.freeWeight || ex.type === 'time_distance') continue;
+    const here = machines.filter((m) => m.gymId === gymId && m.exerciseId === exerciseId);
+    if (here.some((m) => decided.has(m.id))) continue;
+    const sets = (await db.sets.where('exerciseId').equals(exerciseId).toArray()).filter((s) => alive(s) && !s.isWarmup && s.machineId);
+    if (sets.some((s) => machineById.get(s.machineId!)?.gymId === gymId)) continue;
+    const elsewhere = sets.filter((s) => {
+      const g = machineById.get(s.machineId!)?.gymId;
+      return g && g !== gymId;
+    });
+    if (!elsewhere.length) continue;
+    const newest = elsewhere.reduce((a, c) => (c.createdAt > a.createdAt ? c : a));
+    const top = elsewhere.filter((s) => s.sessionId === newest.sessionId).reduce((a, c) => ((c.weightKg ?? 0) > (a.weightKg ?? 0) ? c : a));
+    out.push({ exerciseId, name: ex.name, fromGymId: machineById.get(newest.machineId!)!.gymId, last: { weightKg: top.weightKg, reps: top.reps } });
+  }
+  return out;
+}
+
+/** Entscheidungen aus dem Machine Matching übernehmen: Gerät hier anlegen (falls nötig) und verknüpfen bzw. für sich stehen lassen */
+export async function applyMatches(gymId: string, decisions: { exerciseId: string; same: boolean }[]) {
+  const [exercises, machines] = await Promise.all([all('exercises'), all('gymMachines')]);
+  for (const d of decisions) {
+    const ex = exercises.find((e) => e.id === d.exerciseId);
+    if (!ex) continue;
+    const machine =
+      machines.find((m) => m.gymId === gymId && m.exerciseId === d.exerciseId) ??
+      (await save('gymMachines', { gymId, exerciseId: d.exerciseId, label: ex.name, weightStepKg: 2.5 }));
+    await decideNewHere(d.exerciseId, gymId, machine, d.same);
+  }
+}

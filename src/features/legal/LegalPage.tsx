@@ -110,7 +110,7 @@ export function LegalPage() {
           <H>{tr('Konto und Synchronisierung')}</H>
           <p>
             {tr(
-              'Für Konto und Synchronisierung nutzen wir Supabase (Supabase Inc.) als Auftragsverarbeiter, mit Datenspeicherung in der EU (Irland). Gespeichert werden: E-Mail-Adresse, Passwort (nur als sicherer Hash), deine Trainings, Sätze, Pläne, Notizen, Cardio-Einheiten, Körpergewicht sowie die Gyms und Geräte, die du nutzt. Zweck ist die Bereitstellung der App und die Synchronisierung zwischen deinen Geräten (Art. 6 Abs. 1 lit. b DSGVO).',
+              'Für Konto und Synchronisierung nutzen wir Supabase (Supabase Inc.) als Auftragsverarbeiter, mit Datenspeicherung in der EU (Irland). Gespeichert werden: E-Mail-Adresse, Passwort (nur als sicherer Hash), deine Trainings, Sets, Pläne, Notizen, Cardio-Einheiten, Körpergewicht sowie die Gyms und Geräte, die du nutzt. Zweck ist die Bereitstellung der App und die Synchronisierung zwischen deinen Geräten (Art. 6 Abs. 1 lit. b DSGVO).',
             )}
           </p>
           <p>

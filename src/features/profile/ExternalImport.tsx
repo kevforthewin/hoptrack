@@ -41,7 +41,7 @@ export function ExternalImport() {
       const r = await importExternal(file, chosenGym);
       setMsg(
         [
-          tr('✓ {0} Trainings mit {1} Sätzen übernommen.', [r.workouts, r.sets]),
+          tr('✓ {0} Trainings mit {1} Sets übernommen.', [r.workouts, r.sets]),
           r.skipped ? tr('{0} waren schon da.', [r.skipped]) : '',
           r.custom.length ? tr('Als eigene Übung angelegt: {0}.', [r.custom.slice(0, 6).join(', ') + (r.custom.length > 6 ? ' …' : '')]) : '',
         ]
@@ -113,7 +113,7 @@ export function ExternalImport() {
               <p className="text-amber-300">{tr('Füge zuerst unter „Plan“ ein Gym hinzu – die Trainings brauchen ein Gym.')}</p>
             )}
             <p className="text-xs text-slate-500">
-              {tr('Die Sätze hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.')}
+              {tr('Die Sets hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.')}
             </p>
             <Button className="w-full" disabled={busy || !chosenGym || !file.workouts.length} onClick={run}>
               {busy ? tr('Wird übernommen …') : tr('{0} Trainings übernehmen', [file.workouts.length])}

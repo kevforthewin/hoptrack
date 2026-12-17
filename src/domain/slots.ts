@@ -177,7 +177,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
     name: tr('Upper / Lower'),
-    description: tr('Oberkörper und Beine im Wechsel, je zwei Varianten.'),
+    description: tr('Upper/Lower im Wechsel, je zwei Varianten.'),
     frequencies: [4, 3, 5],
     guide: {
       fits: tr('du vier Tage pro Woche einplanen kannst.'),
@@ -209,8 +209,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'full-body',
-    name: tr('Ganzkörper'),
-    description: tr('Zwei Ganzkörper-Einheiten im Wechsel – ideal bei wenig Zeit.'),
+    name: tr('Full Body'),
+    description: tr('Zwei Full-Body-Einheiten im Wechsel – ideal bei wenig Zeit.'),
     frequencies: [3, 2, 4],
     guide: {
       fits: tr('du neu dabei bist oder zwei bis drei Tage pro Woche hast.'),
@@ -219,8 +219,8 @@ export const TEMPLATES: Template[] = [
       beginner: true,
     },
     days: [
-      { name: tr('Ganzkörper A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'triceps', 'abs'], extra: 'calves' },
-      { name: tr('Ganzkörper B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps', 'calves'], extra: 'abs' },
+      { name: tr('Full Body A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'triceps', 'abs'], extra: 'calves' },
+      { name: tr('Full Body B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps', 'calves'], extra: 'abs' },
     ],
   },
   {

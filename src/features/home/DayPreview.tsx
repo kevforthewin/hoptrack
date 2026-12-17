@@ -93,7 +93,7 @@ export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
                   </span>
                   {it.last && (
                     <span className="shrink-0 text-right text-xs tabular-nums">
-                      <span className="font-semibold text-slate-200">{it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : tr('{0} Wdh.', [it.last.r])}</span>
+                      <span className="font-semibold text-slate-200">{it.last.w > 0 ? `${fmtNumber(it.last.w)} × ${it.last.r}` : tr('{0} Reps', [it.last.r])}</span>
                       <span className="block text-xs text-slate-500">{it.last.sameMachine ? tr('zuletzt') : tr('zuletzt, anderes Gerät')}</span>
                     </span>
                   )}
