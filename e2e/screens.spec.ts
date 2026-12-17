@@ -46,8 +46,9 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   await startTraining(page);
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+  await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
@@ -169,4 +170,17 @@ test('Profilbild: Foto wählen, erscheint oben rechts, entfernen', async ({ page
   await page.getByRole('link', { name: 'Profil' }).click();
   await page.getByRole('button', { name: 'Entfernen', exact: true }).click();
   await expect(page.getByRole('img', { name: 'Profilbild' })).toHaveCount(0);
+});
+
+test('Einsteiger-Guide: Kachel im Tab Übungen öffnet das 1×1, höchstens zwei Bildschirmlängen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); // typisches Handy
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Übungen' }).click();
+  await page.getByRole('link', { name: /Neu im Krafttraining/ }).click();
+  await expect(page.getByRole('heading', { name: 'Das 1×1 im Krafttraining' })).toBeVisible();
+  await expect(page.getByTestId('guide').getByRole('heading', { name: 'Progressive Überlastung' })).toBeVisible();
+  const h = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
+  expect(h).toBeLessThanOrEqual(2);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('heading', { name: 'Übungen' })).toBeVisible();
 });

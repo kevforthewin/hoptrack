@@ -17,10 +17,13 @@ test('neuer Nutzer: einrichten, ersten Satz eintragen, Training beenden', async 
   await page.getByRole('button', { name: 'Satz speichern' }).click();
   await expect(page.getByLabel('2 von 21 Sätzen')).toBeVisible();
 
+  // „Fertig“ führt ohne Rückfrage zur Zusammenfassung; offene Sätze: „Weiter trainieren“ als Rückweg
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page.getByText(/Noch 19 Sätze offen/)).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Training beenden', exact: true }).click();
-  await expect(page.getByText('Geschafft')).toBeVisible();
+  await expect(page.getByTestId('open-sets')).toContainText('Noch 19 Sätze offen');
+  await page.getByRole('button', { name: 'Weiter trainieren' }).click();
+  await expect(page.getByRole('button', { name: 'Satz speichern' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
   await expect(page.getByText('10 kg × 8').first()).toBeVisible();
   // Zusammenfassung: Dauer · Sätze · Rekorde – keine Tonnen
   await expect(page.getByText('Dauer', { exact: true })).toBeVisible();
@@ -72,7 +75,7 @@ test('Übungsmenü: nur Andere Übung, Technik, Verlauf', async ({ page }) => {
   for (const gone of ['Gerät wechseln', 'Gerät benennen', 'Nach oben', 'Nach unten', 'Nur heute']) await expect(sheet.getByRole('button', { name: gone })).toHaveCount(0);
 });
 
-test('Fertig mit offenen Sätzen: Dialog mit Weiter trainieren; Verwerfen jederzeit am Listenende', async ({ page }) => {
+test('Fertig mit offenen Sätzen: ohne Rückfrage zur Zusammenfassung, „Weiter trainieren“ zurück; Verwerfen am Listenende', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
   // unter der Liste nur „+ Übung“ – Cardio steckt in der Auswahl
@@ -84,17 +87,12 @@ test('Fertig mit offenen Sätzen: Dialog mit Weiter trainieren; Verwerfen jederz
 
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await page.getByRole('button', { name: 'Satz speichern' }).click();
+  await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Noch 20 Sätze offen.', { exact: false })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Weiter trainieren' }).click();
+  await expect(page.getByTestId('open-sets')).toContainText('Noch 20 Sätze offen.');
+  await page.getByRole('button', { name: 'Weiter trainieren' }).click();
   await expect(page.getByLabel('1 von 21 Sätzen')).toBeVisible();
-
-  // Verwerfen steht nicht mehr im Fertig-Dialog, sondern immer unter der Liste
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Training verwerfen' })).toHaveCount(0);
-  await page.getByRole('dialog').getByRole('button', { name: 'Weiter trainieren' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  // läuft wieder: Pausentimer/Fertig wie vorher, Verwerfen steht immer unter der Liste
   await page.getByRole('button', { name: 'Training verwerfen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
   await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
@@ -109,8 +107,9 @@ test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({
     await startTraining(page);
     await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
     await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+    await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
+    await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
   };

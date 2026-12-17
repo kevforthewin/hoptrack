@@ -1,4 +1,4 @@
-import { tn, tr, trName } from '../../i18n';
+import { tr, trName } from '../../i18n';
 import { useToggle } from '../../local/settings';
 import { useWakeLock } from '../../local/wakeLock';
 import { splitOfDayName } from '../../domain/exerciseGroups';
@@ -249,20 +249,31 @@ export function ActiveSessionPage() {
     setFocus({ key, wasDone: false });
     setAddingExercise(false);
   };
-  // „Fertig“: alles erledigt → direkt zur Zusammenfassung; sonst kurzer Dialog (beenden · weiter · verwerfen)
+  // „Fertig“: direkt zur Zusammenfassung (offene Sätze: dort „Weiter trainieren“ als Rückweg); nur ganz ohne Eintrag kurz nachfragen
   const finish = async () => {
-    if (!session.finishedAt && (plannedSets - doneSets > 0 || (!sets.length && !data.cardio.length))) return setFinishing(true);
-    await complete();
+    // direkt in der Datenbank nachsehen: ein eben gespeicherter Satz ist evtl. noch nicht in der Live-Abfrage
+    const stored = (await db.sets.where('sessionId').equals(session.id).toArray()).filter((x) => alive(x) && !x.isWarmup).length;
+    if (!session.finishedAt && !sets.length && !data.cardio.length && !stored) return setFinishing(true);
+    await complete(session.finishedAt ? 0 : Math.max(0, plannedSets - Math.max(doneSets, stored)));
   };
-  const complete = async () => {
+  const complete = async (open = 0) => {
     setFinishing(false);
     // ganz ohne Eintrag: nichts speichern, zählt nicht als Training
-    if (!session.finishedAt && !sets.length && !data.cardio.length) {
+    if (
+      !session.finishedAt &&
+      !sets.length &&
+      !data.cardio.length &&
+      !(await db.sets
+        .where('sessionId')
+        .equals(session.id)
+        .filter((x) => alive(x))
+        .count())
+    ) {
       await remove('sessions', session.id);
       return nav('/', { replace: true });
     }
     if (!session.finishedAt) await patch('sessions', session.id, { finishedAt: Date.now() });
-    nav(`/session/${session.id}/summary`, { replace: true });
+    nav(`/session/${session.id}/summary`, { replace: true, state: open ? { open } : undefined });
   };
   /** läuft → verwerfen; abgeschlossen (aus dem Verlauf bearbeitet) → löschen. Ohne Eintrag ohne Rückfrage. */
   const discard = async () => {
@@ -539,15 +550,11 @@ export function ActiveSessionPage() {
         </div>
       </div>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
-      <Modal open={finishing} onClose={() => setFinishing(false)} title={!sets.length && !data.cardio.length ? tr('Noch nichts gespeichert') : tr('Training beenden?')}>
-        <p className="mb-5 text-[15px] leading-relaxed text-slate-300">
-          {!sets.length && !data.cardio.length
-            ? tr('Ohne gespeicherten Satz wird das Training nicht gezählt.')
-            : tn(plannedSets - doneSets, 'Noch {0} Satz offen. Gespeichert wird, was du gemacht hast.', 'Noch {0} Sätze offen. Gespeichert wird, was du gemacht hast.')}
-        </p>
+      <Modal open={finishing} onClose={() => setFinishing(false)} title={tr('Noch nichts gespeichert')}>
+        <p className="mb-5 text-[15px] leading-relaxed text-slate-300">{tr('Ohne gespeicherten Satz wird das Training nicht gezählt.')}</p>
         <div className="space-y-2">
-          <Button className="w-full" onClick={complete}>
-            {!sets.length && !data.cardio.length ? tr('Beenden') : tr('Training beenden')}
+          <Button className="w-full" onClick={() => complete()}>
+            {tr('Beenden')}
           </Button>
           <Button variant="secondary" className="w-full" onClick={() => setFinishing(false)}>
             {tr('Weiter trainieren')}

@@ -26,8 +26,9 @@ test('Sicherungs-Erinnerung: nach 3 Trainings ohne Konto, „Datei sichern“ l�
     await startTraining(page);
     await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
     await page.getByRole('button', { name: 'Satz speichern' }).first().click();
+    await expect(page.getByLabel(/^1 von \d+ Sätzen/)).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
+    await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   }
   // höchstens ein Hinweis: erst Gesundheitshinweis, nach „Verstanden“ die Sicherung

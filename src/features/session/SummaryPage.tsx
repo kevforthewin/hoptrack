@@ -1,10 +1,10 @@
-import { tr, trName } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
-import { alive, all, db, save } from '../../local/db';
+import { alive, all, db, patch, save } from '../../local/db';
 import { activePlan, setActivePlan } from '../../local/plans';
 import { dayFromSession } from '../../domain/sessionToDay';
 import { allHistMachines, counted, exerciseHistSets } from '../../local/queries';
@@ -24,7 +24,8 @@ const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weig
 export function SummaryPage() {
   const { id = '' } = useParams();
   const nav = useNavigate();
-  const fromHistory = (useLocation().state as { from?: string } | null)?.from === 'history';
+  const navState = useLocation().state as { from?: string; open?: number } | null;
+  const fromHistory = navState?.from === 'history';
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id);
     if (!alive(session)) return null;
@@ -118,6 +119,22 @@ export function SummaryPage() {
   return (
     <>
       <PageHeader title={fromHistory ? data.dayName : s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={back} />
+      {/* direkt nach „Fertig“ mit offenen Sätzen: Rückweg ins laufende Training statt Rückfrage vorher */}
+      {!!navState?.open && !fromHistory && (
+        <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm" data-testid="open-sets">
+          <span className="flex-1 text-slate-400">{tn(navState.open, 'Noch {0} Satz offen.', 'Noch {0} Sätze offen.')}</span>
+          <button
+            type="button"
+            className="shrink-0 font-semibold text-white"
+            onClick={async () => {
+              await patch('sessions', data.session.id, { finishedAt: undefined });
+              nav(`/session/${data.session.id}`, { replace: true });
+            }}
+          >
+            {tr('Weiter trainieren')}
+          </button>
+        </div>
+      )}
       <p className="-mt-2 mb-4 text-sm text-slate-500">{[!fromHistory && data.dayName, data.gymName, fmtDate(data.session.startedAt)].filter(Boolean).join(' · ')}</p>
       <div className="space-y-4">
         <dl className="grid grid-cols-3 gap-2 text-center">
