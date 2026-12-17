@@ -31,7 +31,7 @@ export function GuidePage() {
   const nav = useNavigate();
   return (
     <>
-      <PageHeader title={tr('Das 1×1 im Krafttraining')} subtitle={tr('Die Grundlagen hinter deinem Plan – nach aktuellem Forschungsstand')} back={() => nav(-1)} />
+      <PageHeader title={tr('Das 1×1 im Krafttraining')} subtitle={tr('Die Grundlagen hinter deinem Plan')} back={() => nav(-1)} />
       <div className="space-y-4 rounded-card bg-slate-900 p-4" data-testid="guide">
         <Point
           icon={<TrendingUp size={17} strokeWidth={2.2} />}
@@ -39,7 +39,7 @@ export function GuidePage() {
           hop={tr('zeigt dir je Übung dein letztes Ergebnis, ein Ziel für heute und wann du steigern kannst.')}
         >
           {tr(
-            'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.',
+            'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) mehr Gewicht und wieder unten beginnen.',
           )}
         </Point>
         <Point icon={<Repeat size={17} strokeWidth={2.2} />} title={tr('Sätze & Wiederholungsbereich')} hop={tr('gibt Sätze und Bereich je Übung vor – jederzeit anpassbar.')}>
@@ -48,9 +48,7 @@ export function GuidePage() {
           )}
         </Point>
         <Point icon={<Gauge size={17} strokeWidth={2.2} />} title={tr('Reps in Reserve (RIR)')}>
-          {tr(
-            'Wie viele saubere Wiederholungen noch gegangen wären. Beende Arbeitssätze mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.',
-          )}
+          {tr('Wie viele saubere Wiederholungen noch gingen. Beende Arbeitssätze mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.')}
         </Point>
         <Point icon={<BarChart3 size={17} strokeWidth={2.2} />} title={tr('Volumen & Frequenz')} hop={tr('zeigt im Plan das „Wochenvolumen“ je Muskel.')}>
           {tr('Harte Sätze pro Muskelgruppe und Woche: rund 10 sind ein solides Ziel, anfangs reicht weniger. Jede Muskelgruppe mindestens 2× pro Woche.')}
@@ -60,18 +58,18 @@ export function GuidePage() {
           title={tr('Technik & Range of Motion')}
           hop={tr('zeigt jede Übung als 3D-Animation mit Zielmuskeln und typischen Fehlern.')}
         >
-          {tr('Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: das untere Ende des Bereichs sauber mit 2–3 RIR.')}
+          {tr('Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: unteres Ende des Bereichs mit 2–3 RIR.')}
         </Point>
         <Point icon={<Timer size={17} strokeWidth={2.2} />} title={tr('Aufwärmen & Satzpausen')} hop={tr('startet den Pausentimer nach jedem Satz automatisch.')}>
-          {tr('1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen – unter einer Minute leidet der nächste Satz.')}
+          {tr('1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen.')}
         </Point>
         <Point icon={<Battery size={17} strokeWidth={2.2} />} title={tr('Regeneration & Deload')} hop={tr('erkennt Stagnation und plant auf Wunsch Deload-Wochen ein.')}>
-          {tr('Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine Woche mit weniger Volumen.')}
+          {tr('Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine leichtere Woche.')}
         </Point>
       </div>
       <p className="mt-4 rounded-card bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-        <span className="block font-semibold text-white">{tr('Konstanz schlägt Perfektion')}</span>
-        {tr('Der größte Effekt kommt vom regelmäßigen Training selbst – nicht vom perfekten Plan.')}
+        <span className="font-semibold text-white">{tr('Konstanz schlägt Perfektion.')} </span>
+        {tr('Der größte Effekt kommt vom regelmäßigen Training – nicht vom perfekten Plan.')}
       </p>
       <p className="mt-3 px-1 text-xs text-slate-500">
         {tr('Grundlage: ACSM Position Stand 2026 und aktuelle Meta-Analysen. Bei Schmerzen abbrechen.')}{' '}

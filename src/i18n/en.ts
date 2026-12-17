@@ -18,17 +18,12 @@ export const en: Record<string, string> = {
   '12 Wochen': '12 weeks',
   '15 Sekunden mehr': '15 seconds more',
   '15 Sekunden weniger': '15 seconds less',
-  '1½–3 Minuten zwischen den Sätzen, bei schweren Grundübungen eher länger. Der Pausentimer startet nach jedem Satz von selbst.':
-    '1½–3 minutes between sets, longer for heavy compound lifts. The rest timer starts automatically after each set.',
-  '1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen – unter einer Minute leidet der nächste Satz.':
-    '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises – under a minute, the next set suffers.',
-  '2–3 Sätze mit 8–12 Wiederholungen pro Übung reichen am Anfang völlig. Hör auf, wenn noch 1–3 saubere Wiederholungen gingen – bis zum Versagen musst du nicht.':
-    '2–3 sets of 8–12 reps per exercise are plenty at the start. Stop when you could still do 1–3 clean reps – no need to go to failure.',
+  '1–2 leichte Aufwärmsätze vor der ersten Übung. Pausen: 2–3 min bei Mehrgelenks-, 1–2 min bei Isolationsübungen.':
+    '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises.',
   '3D wird geladen …': 'Loading 3D …',
   '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '45 min': '45 min',
-  '5 Minuten locker bewegen, dann 1–2 leichte Sätze der ersten Übung. Das genügt.': "5 minutes of easy movement, then 1–2 light sets of the first exercise. That's enough.",
   '5 Übungen à 3 Sätze': '5 exercises × 3 sets',
   '50 kg sind nicht überall 50 kg.': '50 kg isn’t 50 kg everywhere.',
   '5× oder öfter': '5× or more',
@@ -60,7 +55,6 @@ export const en: Record<string, string> = {
   'Alle Übungen': 'All exercises',
   'Alle Übungen in 3D': 'All exercises in 3D',
   'Alle übernehmen': 'Apply all',
-  'Alles Wichtige für den Anfang – in zwei Minuten gelesen': 'Everything you need to get started – a two-minute read',
   'Alles anpassbar': 'Everything adjustable',
   'Als Deload': 'As deload',
   'Als Liste zeigen': 'Show as list',
@@ -177,7 +171,6 @@ export const en: Record<string, string> = {
   'Bei 5–6 Tagen kommt jeder Muskel zweimal pro Woche dran': 'With 5–6 days every muscle is trained twice a week',
   'Bei Dehnung in den Beinbeugern Hüfte nach vorne schieben': 'When you feel the stretch in your hamstrings, drive your hips forward',
   'Bei Langhantel-Übungen: welche Scheiben pro Seite.': 'For barbell exercises: which plates go on each side.',
-  'Bei Schmerzen abbrechen; bei Vorerkrankungen vorher ärztlich abklären.': 'Stop if you feel pain; check with a doctor first if you have health conditions.',
   'Bei Schmerzen vorne in der Schulter weniger tief gehen.': "If the front of your shoulder hurts, don't go as deep.",
   'Bei Vorerkrankungen, Verletzungen, in der Schwangerschaft oder nach längerer Pause: vorher ärztlich abklären.':
     'If you have health conditions or injuries, are pregnant or are returning after a long break: check with a doctor first.',
@@ -343,16 +336,14 @@ export const en: Record<string, string> = {
   'Der Link ist beschädigt.': 'The link is broken.',
   'Der Plan enthält keine Tage.': 'The plan has no days.',
   'Der Standard': 'The standard',
-  'Der größte Effekt kommt vom regelmäßigen Training selbst – nicht vom perfekten Plan.': 'The biggest effect comes from training regularly – not from the perfect plan.',
+  'Der größte Effekt kommt vom regelmäßigen Training – nicht vom perfekten Plan.': 'The biggest effect comes from training regularly – not from the perfect plan.',
   'Der untere Rücken bleibt am Polster – nicht zu tief absenken.': "Your lower back stays on the pad – don't go too deep.",
-  'Der wichtigste Grundsatz: Fordere deine Muskeln nach und nach etwas mehr. Erst die Wiederholungen steigern, bis du das obere Ende schaffst (z. B. 3 × 12) – dann das Gewicht leicht erhöhen und wieder unten anfangen (3 × 8). HopTrack zeigt dir, was du letztes Mal geschafft hast.':
-    'The key principle: challenge your muscles a little more over time. First add reps until you reach the top of the range (e.g. 3 × 12) – then raise the weight slightly and start again at the bottom (3 × 8). HopTrack shows you what you did last time.',
   'Details (optional)': 'Details (optional)',
   'Die Anbieterangaben werden vor dem offiziellen Start ergänzt.': 'Provider details will be added before the official launch.',
   'Die Arme beugen und strecken wie beim Drücken – der Winkel im Ellenbogen bleibt gleich.': 'Bending and straightening the arms like a press – the elbow angle stays the same.',
   'Die Bewegung aus jedem Winkel, die trainierten Muskeln markiert – dazu Tipps und die häufigsten Fehler.':
     'The movement from every angle with the worked muscles highlighted – plus tips and the most common mistakes.',
-  'Die Grundlagen hinter deinem Plan – nach aktuellem Forschungsstand': 'The fundamentals behind your plan – based on current research',
+  'Die Grundlagen hinter deinem Plan': 'The fundamentals behind your plan',
   'Die Hantel vom Körper weg kippen lassen und den Rücken runden.': 'Letting the dumbbell tip away from your body and rounding your back.',
   'Die Schultern nach vorne ziehen, damit es leichter wird.': 'Pulling the shoulders forward to make it easier.',
   'Die Stange zu weit oben am Hals absenken.': 'Lowering the bar too high, toward your neck.',
@@ -381,7 +372,6 @@ export const en: Record<string, string> = {
   'Distanz Satz {0}': 'Distance set {0}',
   'Doppelte Geräte zusammenführen? Dein Verlauf und deine Notizen bleiben erhalten.': 'Merge duplicate machines? Your history and notes are kept.',
   'Dort zuletzt': 'Last time there',
-  'Dranbleiben schlägt Perfektion': 'Consistency beats perfection',
   'Drehpunkt der Maschine auf Höhe des Kniegelenks einstellen.': "Line up the machine's pivot with your knee joint.",
   'Drei Fragen, dann steht er – passend zu deinem Gym ›': 'Three questions and it’s ready – tailored to your gym ›',
   'Drei kurze Fragen – dann steht dein Plan, passend zu deinem Gym.': 'Three quick questions – then your plan is ready, tailored to your gym.',
@@ -509,8 +499,6 @@ export const en: Record<string, string> = {
   Fliegende: 'Flyes',
   'Fliegende (Kurzhantel)': 'Flyes (Dumbbell)',
   Fortschritt: 'Progress',
-  'Fortschritt zeigt sich über Wochen und Monate. Eine Einheit verpasst? Einfach mit der nächsten weitermachen.':
-    'Progress shows over weeks and months. Missed a session? Just carry on with the next one.',
   'Foto wählen': 'Choose photo',
   Frei: 'Free',
   'Freie Hand und Knie auf der Bank abstützen, Rücken parallel zum Boden.': 'Support yourself with your free hand and knee on the bench, back parallel to the floor.',
@@ -756,8 +744,6 @@ export const en: Record<string, string> = {
   'Jede Übung in 3D erklärt.': 'Every exercise explained in 3D.',
   'Jede Übung mehrmals pro Woche – so sitzt die Technik schnell': 'Every exercise several times a week – your technique clicks fast',
   'Jede Übung zeigen wir dir in 3D': 'We show you every exercise in 3D',
-  'Jeden Muskel etwa zweimal pro Woche trainieren, mit mindestens einem Tag Pause dazwischen. Zwei bis drei Ganzkörper-Trainings pro Woche sind ein starker Start.':
-    'Train each muscle about twice a week, with at least one rest day in between. Two to three full-body workouts a week are a strong start.',
   'Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.': 'Each muscle is trained once a week, with several exercises.',
   'Jeder Muskel kommt in jedem Training dran': 'Every muscle gets trained every session',
   'Jeder Muskel kommt in jedem Training dran – fällt mal ein Tag aus, ist trotzdem alles trainiert.':
@@ -819,7 +805,7 @@ export const en: Record<string, string> = {
   'Kompakt – höchstens 5 Übungen': 'Compact – 5 exercises at most',
   'Kompakt, mit Luft für anderen Sport': 'Compact, with room for other sports',
   Konsistenz: 'Consistency',
-  'Konstanz schlägt Perfektion': 'Consistency beats perfection',
+  'Konstanz schlägt Perfektion.': 'Consistency beats perfection.',
   'Konten und Synchronisierung sind noch nicht eingerichtet. Deine Daten liegen nur auf diesem Gerät – exportiere sie regelmäßig.':
     'Accounts and sync aren’t set up yet. Your data is only on this device – export it regularly.',
   Konto: 'Account',
@@ -1002,10 +988,8 @@ export const en: Record<string, string> = {
   Muskeln: 'Muscles',
   'Muskeln aufbauen': 'Build muscle',
   'Muskeln erhalten – zusammen mit Cardio und Ernährung': 'Keep your muscle – together with cardio and nutrition',
-  'Muskeln wachsen in der Pause. Gut schlafen und genug Eiweiß essen helfen am meisten. Muskelkater ist kein Maß für ein gutes Training.':
-    'Muscles grow while you rest. Good sleep and enough protein help the most. Soreness is not a measure of a good workout.',
-  'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.':
-    'Muscles only grow if the load increases over time. A proven method is double progression: add reps first, then at the top of the range (e.g. 3 × 12) increase the weight and start again at the bottom.',
+  'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Wiederholungen steigern, am oberen Ende (z. B. 3 × 12) mehr Gewicht und wieder unten beginnen.':
+    'Muscles only grow if the load increases over time. A proven method is double progression: add reps first, then at the top of the range (e.g. 3 × 12) add weight and start again at the bottom.',
   'Nach Muskel': 'By muscle',
   'Nach oben': 'Move up',
   'Nach unten': 'Move down',
@@ -1185,7 +1169,6 @@ export const en: Record<string, string> = {
   Profilbild: 'Profile picture',
   'Profilbild wählen': 'Choose profile picture',
   'Progressive Overload': 'Progressive overload',
-  'Progressive Überlastung': 'Progressive overload',
   Pull: 'Pull',
   Pullover: 'Pullover',
   'Pullover (Maschine)': 'Pullover (machine)',
@@ -1428,7 +1411,6 @@ export const en: Record<string, string> = {
   'Supersatz – abwechselnd': 'Superset – alternate',
   'Synchronisiere …': 'Syncing …',
   Sätze: 'Sets',
-  'Sätze & Wiederholungen': 'Sets & reps',
   'Sätze & Wiederholungsbereich': 'Sets & rep range',
   'T-Bar-Rudern': 'T-bar row',
   'Tag löschen': 'Delete day',
@@ -1437,7 +1419,6 @@ export const en: Record<string, string> = {
   'Tag „{0}“ löschen? Bisherige Trainings bleiben erhalten.': 'Delete day “{0}”? Previous workouts are kept.',
   Technik: 'Technique',
   'Technik & Range of Motion': 'Technique & range of motion',
-  'Technik vor Gewicht': 'Technique before weight',
   'Technik: {0}': 'Technique: {0}',
   'Telefon: {0}': 'Phone: {0}',
   'Tempo so wählen, dass du dich noch unterhalten kannst': 'Choose a pace at which you can still hold a conversation',
@@ -1520,11 +1501,9 @@ export const en: Record<string, string> = {
   'Viel Abwechslung – jeder Muskelbereich bekommt seinen eigenen Tag.': 'Lots of variety – every muscle area gets its own day.',
   'Viel Abwechslung – jeder Muskelbereich hat seinen eigenen Tag': 'Lots of variety – every muscle area gets its own day',
   'Viel Volumen – wenn die Erholung leidet, hier zuerst Sätze kürzen.': 'High volume – if recovery suffers, cut sets here first.',
-  'Volle Bewegung, langsam ablassen, kein Schwung. Startgewicht: so, dass 12 saubere Wiederholungen gehen und die letzten anstrengend sind. Wird die Ausführung unsauber, ist es zu schwer.':
-    "Full range of motion, lower slowly, no swinging. Starting weight: one you can lift for 12 clean reps, with the last ones feeling hard. If your form breaks down, it's too heavy.",
   'Volle Bewegung: unten dehnen, oben anspannen.': 'Full range: stretch at the bottom, squeeze at the top.',
-  'Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: das untere Ende des Bereichs sauber mit 2–3 RIR.':
-    'Full range of motion, controlled eccentric (about 2 s lowering), no swinging. Starting weight: the bottom of the range with clean form and 2–3 RIR.',
+  'Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: unteres Ende des Bereichs mit 2–3 RIR.':
+    'Full range of motion, controlled eccentric (about 2 s lowering), no swinging. Starting weight: bottom of the range with 2–3 RIR.',
   Volumen: 'Volume',
   'Volumen & Frequenz': 'Volume & frequency',
   'Von der Brustauflage lösen und mit dem Oberkörper ziehen.': 'Leaving the chest pad and pulling with your upper body.',
@@ -1545,8 +1524,8 @@ export const en: Record<string, string> = {
   'Vorheriger Monat': 'Previous month',
   'Vorlage nicht gefunden': 'Template not found',
   Vorne: 'Front',
-  'Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine Woche mit weniger Volumen.':
-    'Growth happens during rest: 7–9 h of sleep, about 1.6 g of protein per kg of body weight daily. When you plateau, a week with less volume helps.',
+  'Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine leichtere Woche.':
+    'Growth happens during rest: 7–9 h of sleep, about 1.6 g of protein per kg of body weight daily. When you plateau, a lighter week helps.',
   Waden: 'Calves',
   Wadenheben: 'Calf raise',
   'Wadenheben sitzend': 'Seated calf raise',
@@ -1581,10 +1560,9 @@ export const en: Record<string, string> = {
   'Wie lange trainierst du schon?': 'How long have you been training?',
   'Wie letztes Mal': 'Same as last time',
   'Wie oft willst du ungefähr trainieren?': 'Roughly how often do you want to train?',
-  'Wie oft?': 'How often?',
   'Wie viel Zeit hast du pro Training?': 'How much time do you have per session?',
-  'Wie viele saubere Wiederholungen noch gegangen wären. Beende Arbeitssätze mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.':
-    'How many clean reps you could still have done. End working sets with 1–3 RIR: according to research, training to failure adds little growth but costs much more recovery.',
+  'Wie viele saubere Wiederholungen noch gingen. Beende Arbeitssätze mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.':
+    'How many clean reps you had left. End working sets with 1–3 RIR – training to failure adds little growth but costs more recovery.',
   Wiederholungen: 'Reps',
   'Willkommen!': 'Welcome!',
   'Wippen statt kontrolliert zu bewegen.': 'Bouncing instead of moving under control.',
