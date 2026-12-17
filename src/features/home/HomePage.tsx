@@ -14,6 +14,7 @@ import { isoOf } from '../../domain/dashboard';
 import { CardioSheet } from '../cardio/CardioSheet';
 import { deloadState, sessionsWithWork, setDeloadThisWeek, suggestNextDay } from '../../local/plans';
 import { DemoBanner, Tour, useFirstRunTour } from '../../demo/Tour';
+import { hasDemo } from '../../demo/demoData';
 import { SyncBadge } from '../profile/SyncBadge';
 import { DayPreview } from './DayPreview';
 import { AddGymModal } from '../gyms/AddGymModal';
@@ -106,9 +107,7 @@ export function HomePage() {
   return (
     <>
       <PageHeader title={tr('Training')} subtitle={new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })} right={<SyncBadge />} profile />
-      <DemoBanner />
-      <HealthNotice />
-      <BackupReminder />
+      <OneNotice />
       {deload?.active && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
           <span className="flex-1 text-slate-400">
@@ -125,32 +124,6 @@ export function HomePage() {
           {tr('▶ Laufendes Training fortsetzen · {0}', [names?.day.get(active.planDayId ?? '') ?? tr('Freies Training')])}
         </Link>
       )}
-      <section className="mb-4 rounded-card bg-slate-900 p-4">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-lg font-bold">{tr('Diese Woche')}</h2>
-          <span className="text-sm text-slate-500">
-            {thisWeek} {thisWeek === 1 ? tr('Training') : tr('Trainings')}
-            {cardioWeek.length > 0 && ` · ${cardioMin} min Cardio`}
-          </span>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {week.map(({ d, trained, dayName, cardio: c, today }) => (
-            <div key={d.toISOString()} className="py-1.5" aria-current={today ? 'date' : undefined}>
-              <p className={`text-[10px] font-semibold uppercase ${today ? 'text-white' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
-              <p className={`text-base font-bold tabular-nums ${today ? 'text-white' : 'text-slate-300'}`}>{d.getDate()}</p>
-              <span
-                title={[trained && (dayName ?? tr('Freies Training')), c && tr('Cardio')].filter(Boolean).join(' + ') || undefined}
-                className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained && c ? 'text-white [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.7))]' : trained ? 'text-black' : c ? 'text-white' : ''}`}
-                style={{ background: dayBackground(trained, c) }}
-              >
-                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
-              </span>
-              {/* heute: Punkt statt Rahmen */}
-              <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />
-            </div>
-          ))}
-        </div>
-      </section>
 
       {gyms && gyms.length === 0 && days?.length ? (
         <Card className="text-center">
@@ -225,10 +198,46 @@ export function HomePage() {
         </>
       )}
 
+      <section className="mt-4 rounded-card bg-slate-900 p-4">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-lg font-bold">{tr('Diese Woche')}</h2>
+          <span className="text-sm text-slate-500">
+            {thisWeek} {thisWeek === 1 ? tr('Training') : tr('Trainings')}
+            {cardioWeek.length > 0 && ` · ${cardioMin} min Cardio`}
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {week.map(({ d, trained, dayName, cardio: c, today }) => (
+            <div key={d.toISOString()} className="py-1.5" aria-current={today ? 'date' : undefined}>
+              <p className={`text-[11px] font-semibold uppercase ${today ? 'text-white' : 'text-slate-500'}`}>{d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 2)}</p>
+              <p className={`text-base font-bold tabular-nums ${today ? 'text-white' : 'text-slate-300'}`}>{d.getDate()}</p>
+              <span
+                title={[trained && (dayName ?? tr('Freies Training')), c && tr('Cardio')].filter(Boolean).join(' + ') || undefined}
+                className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained && c ? 'text-white [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.7))]' : trained ? 'text-black' : c ? 'text-white' : ''}`}
+                style={{ background: dayBackground(trained, c) }}
+              >
+                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
+              </span>
+              {/* heute: Punkt statt Rahmen */}
+              <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />
+            </div>
+          ))}
+        </div>
+      </section>
+
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
       <AddGymModal open={addingGym} onClose={() => setAddingGym(false)} stay />
     </>
   );
+}
+
+/** Höchstens ein Hinweis gleichzeitig, damit das Training oben bleibt: Beispieldaten > Gesundheit > Sicherung */
+function OneNotice() {
+  const state = useLiveQuery(async () => ({ demo: await hasDemo(), ack: (await getMeta<boolean>('healthAck')) ?? false }), []);
+  if (!state) return null;
+  if (state.demo) return <DemoBanner />;
+  if (!state.ack) return <HealthNotice />;
+  return <BackupReminder />;
 }
 
 /** Gym-Auswahl als Dropdown (native Auswahl), sortiert nach letztem Besuch, vorausgewählt: zuletzt genutztes Gym */

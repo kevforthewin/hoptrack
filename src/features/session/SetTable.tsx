@@ -91,7 +91,7 @@ export function SetTable({ sessionId, exercise, machine, ensureMachine, sets, ta
 
   return (
     <div className={disabled ? 'pointer-events-none opacity-40' : ''}>
-      <div className={`${GRID} px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500`}>
+      <div className={`${GRID} px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
         <span className="text-center">{tr('Satz')}</span>
         <span>{tr('Vorher')}</span>
         <span className="text-center">{endurance ? tr('Dauer') : type === 'bodyweight' ? '+kg' : 'kg'}</span>
@@ -336,7 +336,7 @@ function Row({
       </button>
       <span className="truncate text-[13px] tabular-nums tracking-tight text-slate-500">
         {prev}
-        {logged?.excluded && <span className="ml-1 text-[10px] text-amber-300">{EXCLUDE_LABEL[logged.excludeReason ?? 'sonstiges']}</span>}
+        {logged?.excluded && <span className="ml-1 text-xs text-amber-300">{EXCLUDE_LABEL[logged.excludeReason ?? 'sonstiges']}</span>}
       </span>
       {onOpen || !endurance ? (
         <>
@@ -524,7 +524,7 @@ function BigStepper({
     <div className="mt-2 flex items-center gap-2">
       <button type="button" className={btn} onClick={onMinus} aria-label={`${label} verringern`}>
         <Minus size={24} strokeWidth={2.5} />
-        {stepLabel && <span className="text-[10px] leading-none text-slate-400">{stepLabel}</span>}
+        {stepLabel && <span className="text-[11px] leading-none text-slate-400">{stepLabel}</span>}
       </button>
       {/* helles Feld: sichtbar antippbar zum Eintippen (neben −/+) */}
       <label className="flex h-14 min-w-0 flex-1 cursor-text flex-col items-center justify-center rounded-2xl bg-black/40 ring-1 ring-inset ring-white/30 focus-within:ring-2 focus-within:ring-white">
@@ -546,11 +546,11 @@ function BigStepper({
             onBlur={() => setText(null)}
           />
         </span>
-        <span className="text-[11px] leading-none text-slate-400">{unit}</span>
+        <span className="text-xs leading-none text-slate-400">{unit}</span>
       </label>
       <button type="button" className={btn} onClick={onPlus} aria-label={tr('{0} erhöhen', [label])}>
         <Plus size={24} strokeWidth={2.5} />
-        {stepLabel && <span className="text-[10px] leading-none text-slate-400">{stepLabel}</span>}
+        {stepLabel && <span className="text-[11px] leading-none text-slate-400">{stepLabel}</span>}
       </button>
     </div>
   );
@@ -575,7 +575,7 @@ function PlateHint({ kg }: { kg?: number }) {
     <p className="mt-1.5 text-center text-xs text-slate-400" data-testid="plates">
       {tr('Pro Seite: {0}', [r.plates.length ? r.plates.map(fmtPlate).join(' + ') : '–'])}
       {r.rest > 0 && <span className="text-orange-300">{' · ' + tr('{0} kg fehlen je Seite', [fmtPlate(r.rest)])}</span>}
-      <span className="text-slate-600">{' · ' + tr('Stange {0} kg', [BAR_KG])}</span>
+      <span className="text-slate-500">{' · ' + tr('Stange {0} kg', [BAR_KG])}</span>
     </p>
   );
 }

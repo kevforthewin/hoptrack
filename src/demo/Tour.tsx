@@ -27,7 +27,7 @@ function SetVisual() {
         {rows.map((r) => (
           <div key={r.n} className={`grid grid-cols-[1.6rem_1fr_3rem_2.6rem_2.4rem] items-center gap-2 rounded-xl px-1.5 py-1.5 ${r.done ? 'bg-emerald-500/10' : ''}`}>
             <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${r.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
+              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${r.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
             >
               {r.n}
             </span>
@@ -295,7 +295,7 @@ export function Tour({ onDone }: { onDone: () => void }) {
 
       {last ? (
         <div className="relative space-y-2">
-          <p className="pb-1 text-center text-[11px] leading-snug text-slate-500">
+          <p className="pb-1 text-center text-xs leading-snug text-slate-500">
             {tr('HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.')}{' '}
             <Link to="/rechtliches?s=gesundheit" className="text-slate-300 underline underline-offset-2">
               {tr('Mehr dazu')}

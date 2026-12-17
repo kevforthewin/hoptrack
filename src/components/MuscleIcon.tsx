@@ -222,7 +222,7 @@ export function BodyMap({
           <Silhouette />
           {v === 'front' ? <Front on={on} /> : <Back on={on} />}
         </svg>
-        <figcaption className="mt-1 text-[11px] text-slate-500">{v === 'front' ? tr('Vorne') : tr('Hinten')}</figcaption>
+        <figcaption className="mt-1 text-xs text-slate-500">{v === 'front' ? tr('Vorne') : tr('Hinten')}</figcaption>
       </figure>
     );
   };

@@ -54,7 +54,7 @@ function Tile({ ex }: { ex: Exercise }) {
         <span className="min-h-[3.25rem] px-2.5 py-2">
           <span className="line-clamp-2 break-words text-[12.5px] font-semibold leading-snug tracking-tight">{trName(splitName(splitSide(ex.name).base).title)}</span>
           {splitName(splitSide(ex.name).base).tags.length > 0 && (
-            <span className="block truncate text-[11px] text-slate-500">
+            <span className="block truncate text-xs text-slate-500">
               {splitName(splitSide(ex.name).base)
                 .tags.map((x) => trName(x))
                 .join(' · ')}

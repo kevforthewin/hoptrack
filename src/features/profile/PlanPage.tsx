@@ -295,7 +295,7 @@ function PdeRow({
   return (
     <li className={`py-2 ${inSuperset ? 'border-l-2 border-amber-400 pl-2' : ''}`}>
       {pde.supersetWithPrev && (
-        <p className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+        <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
           <Link2 size={12} /> {tr('Supersatz mit der Übung darüber')}
         </p>
       )}

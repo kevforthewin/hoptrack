@@ -64,7 +64,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
               {fmtNumber(last.weightKg, 1)}
               <span className="ml-0.5 text-sm font-normal text-slate-500">kg</span>
             </p>
-            {delta !== undefined && <p className="text-[11px] text-slate-500">{tr('{0}{1} kg in 30 Tagen', [delta >= 0 ? '+' : '−', fmtNumber(Math.abs(delta), 1)])}</p>}
+            {delta !== undefined && <p className="text-xs text-slate-500">{tr('{0}{1} kg in 30 Tagen', [delta >= 0 ? '+' : '−', fmtNumber(Math.abs(delta), 1)])}</p>}
           </div>
         )}
       </div>

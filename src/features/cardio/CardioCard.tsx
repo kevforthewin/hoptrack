@@ -43,7 +43,7 @@ export function CardioCard() {
             {data.thisWeek}
             <span className="ml-0.5 text-sm font-normal text-slate-500">{tr('min')}</span>
           </p>
-          <p className="text-[11px] text-slate-500">{tr('diese Woche · Ø {0} min', [fmtNumber(data.prev4, 0)])}</p>
+          <p className="text-xs text-slate-500">{tr('diese Woche · Ø {0} min', [fmtNumber(data.prev4, 0)])}</p>
         </div>
       </div>
       <div className="mt-3 h-24">

@@ -98,14 +98,14 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
       <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
         <span />
         {WEEKDAYS.map((d) => (
-          <span key={d} className="text-center text-[10px] text-slate-500">
+          <span key={d} className="text-center text-[11px] text-slate-500">
             {d}
           </span>
         ))}
         <span />
         {weeks.map((w) => (
           <Row key={w.start}>
-            <span className={`flex items-center text-[10px] ${w.current ? 'font-semibold text-slate-200' : 'text-slate-500'}`}>KW {isoWeek(w.start)}</span>
+            <span className={`flex items-center text-[11px] ${w.current ? 'font-semibold text-slate-200' : 'text-slate-500'}`}>KW {isoWeek(w.start)}</span>
             {w.days.map((cell) => {
               const trained = cell.splits.length > 0;
               const isSel = sel?.date === cell.date;
@@ -117,7 +117,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                   disabled={cell.future}
                   onClick={() => setSel(isSel ? null : cell)}
                   aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${tr('Training')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
-                  className={`relative h-8 rounded-lg text-[11px] tabular-nums transition-transform active:scale-90 ${
+                  className={`relative h-8 rounded-lg text-xs tabular-nums transition-transform active:scale-90 ${
                     trained && cell.cardioMin
                       ? 'font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]'
                       : trained
@@ -158,7 +158,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
       )}
 
       {anyCardio && (
-        <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-400">
+        <p className="mt-3 flex items-center gap-1 text-xs text-slate-400">
           <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TRAINED }} />
           <span className="mr-2">{tr('Kraft')}</span>
           <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
@@ -214,7 +214,7 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
         <span className="text-xs text-slate-500">{tr('12 Wochen')}</span>
       </div>
       {shown.length > 1 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
           {shown.map((g) => (
             <li key={g} className="flex items-center gap-1">
               <span className="h-0.5 w-3 rounded" style={{ background: data.gymColor(g) }} />
@@ -246,7 +246,7 @@ function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exercis
           })}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-500">{tr('Deine meisttrainierten Übungen · schwerster Satz vor 12 Wochen → heute.')}</p>
+      <p className="mt-2 text-xs text-slate-500">{tr('Deine meisttrainierten Übungen · schwerster Satz vor 12 Wochen → heute.')}</p>
     </Card>
   );
 }

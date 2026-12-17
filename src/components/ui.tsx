@@ -353,7 +353,7 @@ export function StatRow({ items }: { items: { label: string; value: ReactNode }[
 
 /** Gelbes „Neuer Bestwert“-Abzeichen */
 export function BestBadge({ label = tr('Neuer Bestwert') }: { label?: string }) {
-  return <span className="chip bg-best px-1.5 py-0 text-[10px] uppercase tracking-wide text-black">✦ {label}</span>;
+  return <span className="chip bg-best px-1.5 py-0 text-[11px] uppercase tracking-wide text-black">✦ {label}</span>;
 }
 
 /**

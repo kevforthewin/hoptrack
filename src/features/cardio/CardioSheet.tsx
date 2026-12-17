@@ -84,7 +84,7 @@ export function CardioSheet({
               key={c.id}
               type="button"
               onClick={() => setKind(c.id)}
-              className={`flex flex-col items-center rounded-2xl px-1 py-2 text-[10px] leading-tight ${kind === c.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+              className={`flex flex-col items-center rounded-2xl px-1 py-2 text-[11px] leading-tight ${kind === c.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
             >
               <CardioIcon kind={c.id} size={22} className="mb-1" />
               {c.label}

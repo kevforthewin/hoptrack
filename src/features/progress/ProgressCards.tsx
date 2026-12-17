@@ -156,7 +156,7 @@ export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void
                     <span className={`chip px-2.5 py-1 text-sm ${c.changePct >= 0 ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}>
                       {c.changePct >= 0 ? '↑' : '↓'} {Math.abs(c.changePct)} %
                     </span>
-                    <p className="mt-1 text-[11px] text-slate-500">{tr('seit erstem Training')}</p>
+                    <p className="mt-1 text-xs text-slate-500">{tr('seit erstem Training')}</p>
                   </div>
                 )}
               </div>

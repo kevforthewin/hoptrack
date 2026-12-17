@@ -824,6 +824,7 @@ export const en: Record<string, string> = {
   'Kurz gesagt': 'In short',
   'Kurz halten': 'Hold briefly',
   'Kurz vorab': 'Before you start',
+  Kurzhantel: 'Dumbbell',
   'Kurzhanteln seitlich, großer Schritt nach vorne, hintere Ferse angehoben.': 'Dumbbells at your sides, big step forward, back heel raised.',
   'Kurzhanteln vor den Oberschenkeln, Knie leicht gebeugt, Rücken gerade.': 'Dumbbells in front of your thighs, knees slightly bent, back straight.',
   Kurzhantelrudern: 'Dumbbell row',
@@ -833,6 +834,7 @@ export const en: Record<string, string> = {
   'Körpergewicht, insgesamt 1–2 Wdh. mehr (bis {0} je Satz).': 'Bodyweight, 1–2 more reps in total (up to {0} per set).',
   LH: 'BB',
   'Lang- und Kurzhanteln, dazu Klimmzüge': 'Barbells and dumbbells, plus pull-ups',
+  Langhantel: 'Barbell',
   'Langhantel schulterbreit im Obergriff, Oberkörper etwa 45° vorgebeugt, Rücken gerade, Knie leicht gebeugt.':
     'Barbell at shoulder width in an overhand grip, torso bent forward about 45°, back straight, knees slightly bent.',
   Langhantelrudern: 'Barbell row',

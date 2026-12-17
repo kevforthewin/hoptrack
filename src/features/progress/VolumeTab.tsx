@@ -114,7 +114,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
               {fmtShortDate(from)} – {fmtShortDate(to - 1)} · {rolling ? tr('Ø {0} Sätze pro Woche', [fmtNumber(total / span, 1)]) : tr('{0} Sätze', [fmtNumber(total, 1)])}
             </p>
             {rolling && (
-              <p className={`text-[11px] ${sessionsIn ? 'text-slate-500' : 'text-amber-300/80'}`}>
+              <p className={`text-xs ${sessionsIn ? 'text-slate-500' : 'text-amber-300/80'}`}>
                 {sessionsIn ? tr(sessionsIn === 1 ? '{0} Training im Zeitraum' : '{0} Trainings im Zeitraum', [sessionsIn]) : tr('kein Training im Zeitraum')}
               </p>
             )}
@@ -133,7 +133,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
         <div className="mt-4">
           <BodyMap colorOf={(m) => COLOR[toneOf(m, val(m))]} selected={selected} onSelect={(m) => setSelected(m === selected ? undefined : m)} />
         </div>
-        <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+        <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-400">
           {(['none', 'low', 'ok', 'high'] as const).map((k) => (
             <li key={k} className="flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />
@@ -163,7 +163,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
                       className="rounded-t"
                       style={{ height: `${Math.min(100, (v / SCALE_MAX) * 100)}%`, minHeight: v ? 3 : 0, background: COLOR[toneOf(selected, v)], opacity: inRange(w) ? 1 : 0.4 }}
                     />
-                    <span className="mt-0.5 text-[9px] text-slate-500">KW{isoWeek(w)}</span>
+                    <span className="mt-0.5 text-[10px] text-slate-500">KW{isoWeek(w)}</span>
                   </div>
                 );
               })}
@@ -189,7 +189,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
             );
           })}
         </ul>
-        <p className="mt-3 text-[11px] text-slate-500">
+        <p className="mt-3 text-xs text-slate-500">
           {tr('{0}Arbeitssätze ohne Aufwärmen. Mittrainierte Muskeln zählen halb, links/rechts je Seite halb. Grauer Bereich: Empfehlung.', [
             rolling ? tr('Rollierend: Ø pro 7 Tage über {0} Tage bis heute – Tage ohne Training zählen mit. ', [days]) : '',
           ])}
@@ -201,7 +201,7 @@ export function VolumeTab({ data }: { data: ProgressData }) {
         <div className="grid items-center gap-1 text-xs" style={{ gridTemplateColumns: `6.5rem repeat(${weeks.length}, minmax(0, 1fr))` }}>
           <span />
           {weeks.map((w) => (
-            <span key={w} className={`rounded text-center text-[10px] ${inRange(w) ? 'bg-slate-700/70 font-semibold text-white' : 'text-slate-500'}`}>
+            <span key={w} className={`rounded text-center text-[11px] ${inRange(w) ? 'bg-slate-700/70 font-semibold text-white' : 'text-slate-500'}`}>
               KW{isoWeek(w)}
             </span>
           ))}

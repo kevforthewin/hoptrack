@@ -40,24 +40,24 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
         )}
       </div>
       {is3d && (
-        <p className="mt-1 text-center text-[11px] text-slate-400">
+        <p className="mt-1 text-center text-xs text-slate-400">
           {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
-          <span className="block text-[10px] text-slate-600">
+          <span className="block text-xs text-slate-500">
             {tr('Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)')}
           </span>
         </p>
       )}
       {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (
-        <p className="mt-1 text-center text-[11px] font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
+        <p className="mt-1 text-center text-xs font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
       )}
-      <p className="mt-1 text-center text-[11px] text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
+      <p className="mt-1 text-center text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
           <MuscleMap roles={roles} className="w-36 shrink-0" />
           <div className="min-w-0 space-y-2">
             <h3 className="text-sm font-semibold">{tr('Muskeln')}</h3>
             <MuscleLegend roles={roles} />
-            <p className="text-[11px] text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
+            <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
           </div>
         </section>
       )}
@@ -91,7 +91,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       <p className="mt-3 flex gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {tr(movement.mistake)}
       </p>
-      <p className="mt-3 text-center text-[11px] text-slate-500">{tr('Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.')}</p>
+      <p className="mt-3 text-center text-xs text-slate-500">{tr('Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.')}</p>
     </Modal>
   );
 }

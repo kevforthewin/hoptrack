@@ -63,7 +63,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
       <div className="mt-3">
         <BodyMap colorOf={(m) => COLOR[tone(byMuscle.get(m))]} selected={selected} onSelect={(m) => setSelected(m === selected ? undefined : m)} />
       </div>
-      <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+      <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-slate-400">
         {(['none', 'low', 'ok', 'high'] as const).map((k) => (
           <li key={k} className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />

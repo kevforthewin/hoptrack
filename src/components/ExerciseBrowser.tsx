@@ -176,16 +176,16 @@ export function MuscleStrip({
                 className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
               >
                 {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleIcon muscle={s.muscle} size={50} />}
-                {!!s.badge && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-[11px] font-bold leading-5 text-black">{s.badge}</span>}
+                {!!s.badge && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-xs font-bold leading-5 text-black">{s.badge}</span>}
               </span>
-              <span className={`w-full truncate text-center text-[11px] font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>
+              <span className={`w-full truncate text-center text-xs font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>
             </button>
           );
         })}
         {extraTile && (
           <button type="button" onClick={extraTile.onClick} className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95">
             <span className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-slate-800 text-cardio-light">{extraTile.icon}</span>
-            <span className="w-full truncate text-center text-[11px] font-semibold text-slate-400">{extraTile.label}</span>
+            <span className="w-full truncate text-center text-xs font-semibold text-slate-400">{extraTile.label}</span>
           </button>
         )}
       </div>

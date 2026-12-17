@@ -131,7 +131,7 @@ export function SummaryPage() {
             <div className="min-w-0 space-y-2">
               <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
               <MuscleLegend roles={data.roles} />
-              <p className="text-[11px] text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
+              <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
             </div>
           </section>
         )}
@@ -152,7 +152,7 @@ export function SummaryPage() {
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}
         {s.prs.length + s.up.length + s.same.length + s.down.length > 0 && (
-          <p className="text-[11px] text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
+          <p className="text-xs text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
         )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
@@ -176,7 +176,7 @@ function Tile({ label, value, highlight }: { label: string; value: string; highl
   return (
     <div className="rounded-2xl bg-slate-900 py-3">
       <dd className={`text-lg font-bold tabular-nums ${highlight ? 'text-best' : ''}`}>{value}</dd>
-      <dt className="text-[11px] text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-500">{label}</dt>
     </div>
   );
 }

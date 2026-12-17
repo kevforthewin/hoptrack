@@ -156,7 +156,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
           />
         </>
       )}
-      <p className="mt-3 text-[11px] text-slate-500">{tr('Bester Satz im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
+      <p className="mt-3 text-xs text-slate-500">{tr('Bester Satz im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
     </>
   );
 }

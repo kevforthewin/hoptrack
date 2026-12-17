@@ -1,12 +1,13 @@
 import { trName } from '../i18n';
 /**
  * Lange Übungsnamen lesbar machen: Klammerzusätze werden zu kleinen Kürzel-Chips
- * („Schrägbankdrücken (Kurzhantel)“ → „Schrägbankdrücken“ + „KH“), Namen dürfen zweizeilig umbrechen
+ * („Schrägbankdrücken (Kurzhantel)“ → „Schrägbankdrücken“ + „Kurzhantel“), Namen dürfen zweizeilig umbrechen
  * statt mit „…“ abgeschnitten zu werden.
  */
 const ABBR: Record<string, string> = {
-  kurzhantel: 'KH',
-  langhantel: 'LH',
+  // ausgeschrieben: Einsteiger kennen „KH/LH“ oft nicht
+  kurzhantel: 'Kurzhantel',
+  langhantel: 'Langhantel',
   maschine: 'Maschine',
   kabel: 'Kabel',
   multipresse: 'Multipresse',
@@ -27,8 +28,8 @@ export function splitName(name: string): { title: string; tags: string[] } {
   }
   // Gerätewort mitten im Namen („Schrägbankdrücken Kurzhantel 30°“) ebenfalls als Chip
   for (const [word, abbr] of [
-    ['Kurzhantel', 'KH'],
-    ['Langhantel', 'LH'],
+    ['Kurzhantel', 'Kurzhantel'],
+    ['Langhantel', 'Langhantel'],
   ] as const) {
     const re = new RegExp(`\\s+${word}(?=\\s|$)`, 'i');
     if (re.test(title) && !tags.includes(abbr)) {
@@ -57,7 +58,7 @@ export function ExerciseName({ name, className = '', tagClassName = '' }: { name
       {tags.map((t) => (
         <span
           key={t}
-          className={`ml-1.5 inline-block translate-y-[-1px] rounded-md bg-slate-800 px-1.5 align-middle text-[11px] font-semibold leading-5 text-slate-300 ${tagClassName}`}
+          className={`ml-1.5 inline-block translate-y-[-1px] rounded-md bg-slate-800 px-1.5 align-middle text-xs font-semibold leading-5 text-slate-300 ${tagClassName}`}
         >
           {t}
         </span>

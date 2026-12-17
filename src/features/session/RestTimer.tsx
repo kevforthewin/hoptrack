@@ -93,7 +93,7 @@ export function RestTimer({ lastSetAt, enabled }: { lastSetAt?: number; enabled:
               <Timer size={22} aria-hidden />
               <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => setPicking((x) => !x)} aria-expanded={picking}>
                 <div className="text-2xl font-extrabold tabular-nums">{done ? tr("Weiter geht's") : mmss(left)}</div>
-                <div className="text-[11px] font-medium opacity-75">{done ? tr('Nächster Satz') : tr('Pause · Zeit ändern')}</div>
+                <div className="text-xs font-medium opacity-75">{done ? tr('Nächster Satz') : tr('Pause · Zeit ändern')}</div>
               </button>
               {!done && (
                 <>

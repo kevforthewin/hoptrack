@@ -80,7 +80,7 @@ export function PlanHubPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="text-xl font-bold leading-tight">{planTitle(active.name)}</h2>
-                  {data.recommended && <span className="chip mb-1 mt-1 bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">{tr('Empfehlung von HopTrack')}</span>}
+                  {data.recommended && <span className="chip mb-1 mt-1 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">{tr('Empfehlung von HopTrack')}</span>}
                   <p className="text-sm text-slate-500">
                     {activeDays.length > 1 ? tr('{0} Tage im Wechsel', [activeDays.length]) : tn(activeDays.length, '{0} Trainingstag', '{0} Trainingstage')}
                     {tr(' · {0}× pro Woche', [goal])}
@@ -99,7 +99,7 @@ export function PlanHubPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold">
                           {day.name}
-                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">{tr('als Nächstes')}</span>}
+                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">{tr('als Nächstes')}</span>}
                         </span>
                         <span className="block truncate text-xs text-slate-500">{count ? names.join(', ') : tr('Noch keine Übungen')}</span>
                       </span>

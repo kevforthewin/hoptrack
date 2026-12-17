@@ -31,7 +31,7 @@ export function BottomNav() {
             <li key={i.to} className="relative flex-1">
               <NavLink
                 to={i.to}
-                className={`flex flex-col items-center rounded-full py-1.5 text-[10px] font-medium transition-[color,transform] duration-200 active:scale-95 ${active ? 'text-white' : 'text-slate-500'}`}
+                className={`flex flex-col items-center rounded-full py-1.5 text-[11px] font-medium transition-[color,transform] duration-200 active:scale-95 ${active ? 'text-white' : 'text-slate-500'}`}
               >
                 <i.icon size={21} strokeWidth={active ? 2.2 : 1.8} className="mb-0.5" aria-hidden />
                 {i.label}

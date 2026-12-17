@@ -13,7 +13,7 @@ describe('Übungen gruppieren', () => {
       e('f', 'Dips (Maschine)', 'Brust'),
     ]);
     const seit = g.find((x) => x.title === 'Seitheben')!;
-    expect(seit.variants.map((v) => v.label).sort()).toEqual(['KH', 'Kabel', 'Maschine']);
+    expect(seit.variants.map((v) => v.label).sort()).toEqual(['Kabel', 'Kurzhantel', 'Maschine']);
     expect(g.find((x) => x.title === 'Dips')!.variants.map((v) => v.label)).toEqual(['Körpergewicht', 'Maschine']);
   });
 

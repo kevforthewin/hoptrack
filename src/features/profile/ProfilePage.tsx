@@ -220,7 +220,7 @@ function Account() {
           )}
         </p>
         {showRejected && rejectedList && (
-          <div className="space-y-1 rounded-xl bg-black/40 p-2 text-[11px] text-slate-400">
+          <div className="space-y-1 rounded-xl bg-black/40 p-2 text-xs text-slate-400">
             {rejectedList.map((r, i) => (
               <p key={i} className="break-all">
                 {r}

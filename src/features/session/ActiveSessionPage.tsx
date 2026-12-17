@@ -504,7 +504,7 @@ export function ActiveSessionPage() {
             return (
               <div key={g[0].key} data-flip={g[0].key} className="border-l-2 border-amber-400 pl-2">
                 {starts && (
-                  <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                  <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
                     <Link2 size={12} /> {tr('Supersatz – abwechselnd')}
                   </p>
                 )}

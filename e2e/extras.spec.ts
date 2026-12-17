@@ -30,6 +30,9 @@ test('Sicherungs-Erinnerung: nach 3 Trainings ohne Konto, „Datei sichern“ l�
     await page.getByRole('dialog').getByRole('button', { name: 'Training beenden' }).click();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   }
+  // höchstens ein Hinweis: erst Gesundheitshinweis, nach „Verstanden“ die Sicherung
+  await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Verstanden' }).click();
   await expect(page.getByTestId('backup-reminder')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Datei sichern' }).click();
