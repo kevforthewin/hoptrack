@@ -15,7 +15,8 @@ export default function Dev3D() {
   (globalThis as { HT_NOCLAV?: boolean }).HT_NOCLAV = p.get('noclav') === '1';
   (globalThis as { HT_ONLY?: string }).HT_ONLY = p.get('only') ?? undefined;
   (globalThis as { HT_NOFIX?: boolean }).HT_NOFIX = p.get('nofix') === '1';
-  (globalThis as { HT_ECO?: string }).HT_ECO = p.get('eco') ?? undefined; // ?eco=old: alte Figur zum Vergleich
+  (globalThis as { HT_ECO?: string }).HT_ECO = p.get('eco') ?? undefined;
+  (globalThis as { HT_SLIM?: number }).HT_SLIM = p.get('slim') ? Number(p.get('slim')) : undefined; // ?eco=old: alte Figur zum Vergleich
   const az = p.get('az');
   const map = p.get('map');
   if (map === 'front' || map === 'back')

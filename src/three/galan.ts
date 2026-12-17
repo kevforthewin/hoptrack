@@ -16,6 +16,8 @@ interface Meta {
   sections: Record<string, [number, number]>;
 }
 const BASE = `${import.meta.env.BASE_URL}galan/`;
+/** Muskelmasse relativ zur Vorlage */
+const SLIM = 0.9;
 
 export interface GalanLook {
   idle: THREE.Color;
@@ -81,6 +83,10 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   diffuseColor.rgb = mix(base, ${f(look.skin)}, step(0.5, vSkin));`,
       );
   };
+  // Figur 10 % schlanker (die Vorlage ist sehr massig): jede Ecke rückt zur Achse ihrer Knochen –
+  // Skelett, Griffe und Bewegungen bleiben, Kopf/Hände/Füße unverändert. ?slim=1 zeigt die Originalmasse.
+  const slim = (globalThis as { HT_SLIM?: number }).HT_SLIM ?? SLIM;
+  if (slim !== 1) slimToBones(g, skeleton, slim);
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.castShadow = true;
   // keine Eigenschatten: überlappende Muskelschichten warfen fleckige Streifen aufeinander
@@ -99,4 +105,45 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
     g.attributes.role.needsUpdate = true;
   };
   return { mesh, setRoles, hands: !!meta.hands };
+}
+
+/** Muskelmasse um den Faktor k (z. B. 0,85) zu den Knochenachsen ziehen */
+function slimToBones(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, k: number) {
+  const bones = skeleton.bones;
+  const bind = bones.map((_, i) => new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[i].clone().invert()));
+  const keep = (n: string) => /head|wrist|fingers|ankle|^f\d|thumb|toe/i.test(n);
+  // Achse je Knochen: zum ersten Kind-Knochen (sonst nur der Punkt)
+  const child = bones.map((b) => {
+    const c = b.children.find((o) => (o as THREE.Bone).isBone);
+    return c ? bones.indexOf(c as THREE.Bone) : -1;
+  });
+  const pos = g.attributes.position.array as Float32Array;
+  const si = g.attributes.skinIndex.array as ArrayLike<number>;
+  const sw = g.attributes.skinWeight.array as ArrayLike<number>;
+  const p = new THREE.Vector3(),
+    c = new THREE.Vector3(),
+    q = new THREE.Vector3(),
+    seg = new THREE.Line3();
+  for (let v = 0; v < pos.length / 3; v++) {
+    p.fromArray(pos, v * 3);
+    c.set(0, 0, 0);
+    let wsum = 0,
+      kk = 0;
+    for (let j = 0; j < 4; j++) {
+      const w = sw[v * 4 + j] / 255;
+      if (!w) continue;
+      const b = si[v * 4 + j];
+      if (child[b] >= 0) seg.set(bind[b], bind[child[b]]).closestPointToPoint(p, true, q);
+      else q.copy(bind[b]);
+      c.addScaledVector(q, w);
+      kk += w * (keep(bones[b].name) ? 1 : k);
+      wsum += w;
+    }
+    if (!wsum) continue;
+    c.divideScalar(wsum);
+    kk /= wsum;
+    p.sub(c).multiplyScalar(kk).add(c);
+    p.toArray(pos, v * 3);
+  }
+  g.attributes.position.needsUpdate = true;
 }
