@@ -172,7 +172,7 @@ const SLIDES = [
     visual: PlanVisual,
     kicker: tr('Dein Plan'),
     title: tr('Wir empfehlen, du entscheidest.'),
-    text: tr('HopTrack empfiehlt dir einen Trainingsplan passend zu Erfahrung, Ziel und Zeit. Du passt ihn an dich und dein Gym an – oder baust dir ganz eigene Pläne.'),
+    text: tr('HopTrack empfiehlt dir einen Trainingsplan passend zu Erfahrung, Ziel und Zeit. Du passt ihn an – oder baust ihn dir einfach beim Trainieren, Übung für Übung.'),
   },
   {
     visual: FlexVisual,

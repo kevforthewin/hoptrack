@@ -95,7 +95,7 @@ test('Fertig mit offenen Sets: ohne Rückfrage zur Zusammenfassung, „Weiter tr
   // läuft wieder: Rest Timer/Fertig wie vorher, Verwerfen steht immer unter der Liste
   await page.getByRole('button', { name: 'Training verwerfen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
-  await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
   await page.getByRole('link', { name: 'Fortschritt' }).click();
   await page.getByRole('button', { name: 'Verlauf' }).click();
   await expect(page.getByText('Keine Trainings in diesem Monat.')).toBeVisible();
@@ -111,7 +111,7 @@ test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-    await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
   };
   await train();
   await train();

@@ -27,7 +27,7 @@ async function secondGym(page: Page) {
   // dort denselben Tag wählen und starten → Machine Matching fragt einmal gesammelt
   await page.getByLabel('Gym wählen').selectOption({ label: 'McFit Test' });
   await page.getByLabel('Einheit wählen').selectOption({ label: 'Full Body A' });
-  await page.getByRole('button', { name: /starten/ }).click();
+  await page.getByRole('button', { name: 'Training starten' }).click();
   return page.getByTestId('machine-match');
 }
 
@@ -56,4 +56,32 @@ test('Machine Matching: „Neu“ – neues Gerät, Gewicht von dort nur als Ori
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');
   await expect(card.getByTestId('origin')).toContainText('Neues Gerät · Orientierung 10 kg');
   await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
+});
+
+test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, danach als Trainingstag speichern', async ({ page }) => {
+  await secondGym(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  // erstes Gym zeigt den Hinweis nicht, das neue schon
+  const free = page.getByTestId('free-start');
+  await expect(free).toContainText('Neu im McFit Test?');
+  await page.getByLabel('Gym wählen').selectOption({ label: 'Iron Gym Test' });
+  await expect(free).toHaveCount(0);
+  await page.getByLabel('Gym wählen').selectOption({ label: 'McFit Test' });
+  await free.getByRole('button', { name: 'Frei starten' }).click();
+  await expect(page.getByText('Freies Training')).toBeVisible();
+  await expect(page.getByTestId('free-empty')).toBeVisible();
+  // Gerät entdeckt → Übung hinzufügen, ein Set
+  await page.getByRole('button', { name: '+ Übung' }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: 'Bizeps' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hammercurl', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  // Zusammenfassung: als Trainingstag speichern
+  await expect(page.getByRole('heading', { name: 'Als Trainingstag speichern?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.getByText(/gespeichert/).first()).toBeVisible();
 });

@@ -9,7 +9,7 @@ export async function setupNewUser(page: Page, gym = 'Iron Gym Test') {
   await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await expect(page.getByText('Dein Plan steht.')).toBeVisible();
   await page.getByRole('button', { name: /Passt so/ }).click();
-  await expect(page.getByRole('button', { name: /starten/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
 }
 
 /** Fragen der Einrichtung beantworten – endet beim Vorschlag */
@@ -26,7 +26,7 @@ export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experi
 
 /** Training des vorgeschlagenen Tages starten */
 export async function startTraining(page: Page) {
-  await page.getByRole('button', { name: /starten/ }).click();
+  await page.getByRole('button', { name: 'Training starten' }).click();
   await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
 }
 

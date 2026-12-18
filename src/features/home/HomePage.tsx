@@ -83,9 +83,9 @@ export function HomePage() {
       );
       if (c.length) return setMatching(c);
     }
-    await go();
+    await go(dayId);
   };
-  const go = async () => {
+  const go = async (dayId: string) => {
     setMatching(null);
     const deload = (await deloadState()).active;
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
@@ -94,6 +94,11 @@ export function HomePage() {
     await setMeta('lastStart', { gymId: validGym, dayId });
     nav(`/session/${s.id}`);
   };
+
+  // Neues Gym (woanders schon trainiert, hier noch nie): Geräte unbekannt → frei starten, der Plan-Tag entsteht beim Trainieren.
+  // Das allererste Gym nicht: dafür ist der Plan aus der Einrichtung gerade erst passend gebaut.
+  const newGym = !!validGym && !!sessions && !!worked && sessions.some((x) => worked.has(x.id)) && !sessions.some((x) => x.gymId === validGym && worked.has(x.id));
+  const gymObj = gyms?.find((g) => g.id === validGym);
 
   if (firstRun && !tourDone && gyms?.length === 0) return <Tour onDone={() => setTourDone(true)} />;
 
@@ -200,6 +205,17 @@ export function HomePage() {
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {tr('Training starten')}
             </Button>
+            {newGym && !!dayId && (
+              <div data-testid="free-start" className="-mt-1 rounded-2xl bg-slate-800/60 p-3">
+                <p className="text-sm text-slate-400">
+                  <span className="font-semibold text-white">{tr('Neu im {0}?', [gymObj ? shortGymName(gymObj) : ''])}</span>{' '}
+                  {tr('Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach speicherst du alles als Trainingstag.')}
+                </p>
+                <Button variant="secondary" className="mt-2 w-full" onClick={() => go('')}>
+                  {tr('Frei starten')}
+                </Button>
+              </div>
+            )}
             {days && !days.length && (
               <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
                 <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>
@@ -231,7 +247,7 @@ export function HomePage() {
                 className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${trained && c ? 'text-white [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.7))]' : trained ? 'text-black' : c ? 'text-white' : ''}`}
                 style={{ background: dayBackground(trained, c) }}
               >
-                {trained ? <DayIcon name={dayName} size={18} /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
+                {trained ? <DayIcon name={dayName} size={18} mono /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
               </span>
               {/* heute: Punkt statt Rahmen */}
               <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />
@@ -251,11 +267,11 @@ export function HomePage() {
         onClose={() => setMatching(null)}
         onDone={async (d) => {
           await applyMatches(validGym, d);
-          await go();
+          await go(dayId);
         }}
         onLater={async () => {
           await setMeta('matchLater', { ...((await getMeta<Record<string, boolean>>('matchLater')) ?? {}), [validGym]: true });
-          await go();
+          await go(dayId);
         }}
       />
     </>

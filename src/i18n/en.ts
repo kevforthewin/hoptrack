@@ -379,6 +379,8 @@ export const en: Record<string, string> = {
   'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (Profil → „Alle Daten exportieren“), Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen und Widerruf erteilter Einwilligungen. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa der in deinem Bundesland.':
     'You have the right of access, rectification, erasure, restriction of processing, data portability (Profile → “Export all data”), objection to processing based on legitimate interests and withdrawal of consent. You can also lodge a complaint with a data protection supervisory authority.',
   'Du kannst alles jederzeit exportieren und dein Konto in der App löschen.': 'You can export everything at any time and delete your account in the app.',
+  'Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach speicherst du alles als Trainingstag.':
+    "Don't know the machines yet? Start free and add exercises as you find them – afterwards, save it all as a training day.",
   'Du kennst die wichtigsten Geräte': 'You know the main machines',
   'Du machst immer den nächsten Tag. Kommst du mal 2× statt 3×, geht es einfach dort weiter.':
     'You always do the next day. If you only make it 2× instead of 3×, you simply pick up where you left off.',
@@ -505,6 +507,7 @@ export const en: Record<string, string> = {
   'Free Weights (ohne Gerät)': 'Free weight (no machine)',
   'Free Weights · alle Gyms': 'Free weight · all gyms',
   Frei: 'Free',
+  'Frei starten': 'Start free',
   'Freie Hand und Knie auf der Bank abstützen, Rücken parallel zum Boden.': 'Support yourself with your free hand and knee on the bench, back parallel to the floor.',
   'Freies Training': 'Free workout',
   'French Press': 'Skull crusher',
@@ -519,6 +522,8 @@ export const en: Record<string, string> = {
   'Fußballen auf der Kante, Fersen frei, Knie fast gestreckt.': 'Balls of your feet on the edge, heels free, knees almost straight.',
   'Fällt mal ein Tag aus, ist trotzdem alles trainiert': 'Miss a day and everything is still covered',
   'Füge die Studios hinzu, in denen du trainierst – inklusive Geräteliste anderer Nutzer.': 'Add the gyms where you train – including machine lists from other users.',
+  'Füge eine Übung hinzu, sobald du ein Gerät siehst. Am Ende speicherst du alles als Trainingstag.':
+    'Add an exercise as soon as you spot a machine. At the end, save it all as a training day.',
   'Füge zuerst unter „Plan“ ein Gym hinzu – die Trainings brauchen ein Gym.': 'First add a gym under “Plan” – the workouts need a gym.',
   'Führe die Bewegung mit den Ellenbogen, nicht mit den Händen.': 'Lead the movement with your elbows, not your hands.',
   'Für Bestätigungs- und Passwort-Mails verarbeitet Supabase deine E-Mail-Adresse.': 'Supabase processes your email address to send confirmation and password emails.',
@@ -688,8 +693,8 @@ export const en: Record<string, string> = {
   'Hohlkreuz machen oder das Gewicht vor den Kopf drücken.': 'Arching your back or pressing the weight in front of your head.',
   'Hohlkreuz machen oder die Ellenbogen zu weit nach hinten nehmen.': 'Arching your back or taking your elbows too far back.',
   HopTrack: 'HopTrack',
-  'HopTrack empfiehlt dir einen Trainingsplan passend zu Erfahrung, Ziel und Zeit. Du passt ihn an dich und dein Gym an – oder baust dir ganz eigene Pläne.':
-    'HopTrack recommends a training plan that fits your experience, goal and time. Adapt it to you and your gym – or build your own plans.',
+  'HopTrack empfiehlt dir einen Trainingsplan passend zu Erfahrung, Ziel und Zeit. Du passt ihn an – oder baust ihn dir einfach beim Trainieren, Übung für Übung.':
+    'HopTrack recommends a training plan based on your experience, goal and time. Adjust it – or simply build it while you train, exercise by exercise.',
   'HopTrack ersetzt keine ärztliche Beratung. Steigere vorsichtig und brich bei Schmerzen ab.':
     'HopTrack is no substitute for medical advice. Progress carefully and stop if you feel pain.',
   'HopTrack ersetzt keine ärztliche oder trainerische Beratung. Gewichtsvorschläge und Technik-Animationen sind eine Orientierung: Steigere vorsichtig und brich bei Schmerzen ab. Bei Vorerkrankungen vorher ärztlich abklären.':
@@ -1029,6 +1034,7 @@ export const en: Record<string, string> = {
   'Neu hier? Konto erstellen': 'New here? Create account',
   'Neu im Krafttraining?': 'New to strength training?',
   'Neu im {0}': 'New at {0}',
+  'Neu im {0}?': 'New at {0}?',
   'Neu – eigenes Gerät': 'New – own machine',
   'Neue PRs': 'New personal bests',
   'Neue Übung': 'New exercise',
@@ -1582,6 +1588,7 @@ export const en: Record<string, string> = {
   'Weiter trainieren': 'Keep training',
   'Weitere Muskeln': 'More muscles',
   'Weitere Pläne': 'Other plans',
+  'Welche Geräte gibt’s hier?': 'What machines are here?',
   'Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.':
     'Which muscles your plan trains and how much. Tap a muscle for details and exercises.',
   'Welchem Gym sollen die Trainings zugeordnet werden?': 'Which gym should the workouts be assigned to?',

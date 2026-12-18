@@ -538,7 +538,13 @@ export function ActiveSessionPage() {
         )}
 
         <div data-flip="add" className="pt-4">
-          <Button variant="secondary" className="w-full" onClick={() => setAddingExercise(true)}>
+          {units.length === 0 && (
+            <p data-testid="free-empty" className="mb-3 px-2 text-center text-sm text-slate-400">
+              <span className="block font-semibold text-white">{tr('Welche Geräte gibt’s hier?')}</span>
+              {tr('Füge eine Übung hinzu, sobald du ein Gerät siehst. Am Ende speicherst du alles als Trainingstag.')}
+            </p>
+          )}
+          <Button variant={units.length ? 'secondary' : 'primary'} className="w-full" onClick={() => setAddingExercise(true)}>
             {tr('+ Übung')}
           </Button>
           {/* immer erreichbar am Listenende – nicht nur über „Fertig“ */}
