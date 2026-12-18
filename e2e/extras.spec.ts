@@ -35,6 +35,27 @@ test('Sicherungs-Erinnerung: nach 3 Trainings ohne Konto, „Datei sichern“ l�
   await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
   await page.getByRole('button', { name: 'Verstanden' }).click();
   await expect(page.getByTestId('backup-reminder')).toBeVisible();
+  // Gerät gehört einem Konto, Anmeldung wird nach längerer Pause noch erneuert (oder offline): keine Erinnerung
+  const setOwner = (id: string) =>
+    page.evaluate(
+      (id) =>
+        new Promise<void>((done) => {
+          const req = indexedDB.open('gym-tracker-pro');
+          req.onsuccess = () => {
+            const tx = req.result.transaction('meta', 'readwrite');
+            tx.objectStore('meta').put({ key: 'userId', value: id });
+            tx.oncomplete = () => done();
+          };
+        }),
+      id,
+    );
+  await setOwner('account-test');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
+  await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
+  await setOwner('local');
+  await page.reload();
+  await expect(page.getByTestId('backup-reminder')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Datei sichern' }).click();
   expect((await download).suggestedFilename()).toMatch(/^hoptrack-.*\.json$/);
