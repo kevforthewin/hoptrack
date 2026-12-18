@@ -31,12 +31,12 @@ async function secondGym(page: Page) {
   return page.getByTestId('machine-match');
 }
 
-test('Machine Matching: im zweiten Gym gesammelt fragen, „Gleich“ übernimmt das Gewicht, Karte zeigt die Herkunft', async ({ page }) => {
+test('Machine Matching: im zweiten Gym gesammelt fragen, „Match“ übernimmt das Gewicht, Karte zeigt die Herkunft', async ({ page }) => {
   const sheet = await secondGym(page);
   await expect(sheet).toContainText('Machine Matching');
   await expect(sheet).toContainText('Iron Gym Test: 10 kg');
-  await expect(sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Gleich' })).toHaveAttribute('aria-checked', 'true');
-  await sheet.getByRole('button', { name: '1 Gerät übernehmen' }).click();
+  await expect(sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Match' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('button', { name: '1 Gerät matchen' }).click();
   await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
 
   // Karte: Herkunft sichtbar, Gewicht von dort übernommen
@@ -47,10 +47,10 @@ test('Machine Matching: im zweiten Gym gesammelt fragen, „Gleich“ übernimmt
   await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
 });
 
-test('Machine Matching: „Anders“ – neues Gerät, Gewicht von dort nur als Orientierung', async ({ page }) => {
+test('Machine Matching: „Neu“ – neues Gerät, Gewicht von dort nur als Orientierung', async ({ page }) => {
   const sheet = await secondGym(page);
-  await sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Anders' }).click();
-  await sheet.getByRole('button', { name: 'Weiter ohne Übernahme' }).click();
+  await sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Neu' }).click();
+  await sheet.getByRole('button', { name: 'Weiter ohne Match' }).click();
   await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
   const card = page.locator('section').first();
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');

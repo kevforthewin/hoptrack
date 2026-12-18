@@ -207,10 +207,16 @@ export function ExerciseCard({
     <span
       data-testid="origin"
       data-kind={origin.kind}
-      className={`mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${ORIGIN_STYLE[origin.kind]}`}
+      className={`mt-1.5 inline-flex max-w-full items-start gap-1 rounded-xl px-2 py-0.5 leading-snug text-xs font-semibold ${ORIGIN_STYLE[origin.kind]}`}
     >
-      {origin.kind === 'same' ? <Check size={12} strokeWidth={2.6} /> : origin.kind === 'match' ? <Link2 size={12} strokeWidth={2.6} /> : <MapPin size={12} strokeWidth={2.6} />}
-      <span className="truncate">{origin.text}</span>
+      {origin.kind === 'same' ? (
+        <Check size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
+      ) : origin.kind === 'match' ? (
+        <Link2 size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
+      ) : (
+        <MapPin size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
+      )}
+      <span>{origin.text}</span>
     </span>
   );
 
@@ -329,13 +335,13 @@ export function ExerciseCard({
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Button className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
-              {tr('Ja, dieselbe')}
+              Match
             </Button>
             <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>
-              {tr('Nein, andere')}
+              {tr('Neu')}
             </Button>
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">{tr('Bei „Ja“ gelten deine Gewichte von dort auch hier.')}</p>
+          <p className="mt-1.5 text-xs text-slate-500">{tr('Bei „Match“ gelten deine Gewichte von dort auch hier.')}</p>
         </div>
       )}
 

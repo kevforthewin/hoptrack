@@ -234,7 +234,7 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
               value={link.linked[0]?.id ?? ''}
               onChange={async (e) => (e.target.value ? linkMachines(machine.id, e.target.value) : unlinkMachine(machine.id))}
             >
-              <option value="">{tr('Kein Match – eigenes Gerät')}</option>
+              <option value="">{tr('Neu – eigenes Gerät')}</option>
               {link.others.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.title}

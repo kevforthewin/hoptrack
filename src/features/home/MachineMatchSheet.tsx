@@ -1,7 +1,7 @@
 import { tn, tr, trName } from '../../i18n';
 /**
  * Machine Matching beim ersten Training in einem Gym: einmal gesammelt fragen, welche Geräte gleich sind wie im anderen Gym –
- * statt einzeln auf jeder Übungskarte mitten im Training. „Gleich“ übernimmt die Gewichte von dort, „Anders“ zeigt sie nur als Orientierung.
+ * statt einzeln auf jeder Übungskarte mitten im Training. „Match“ übernimmt die Gewichte von dort, „Neu“ zeigt sie nur als Orientierung.
  */
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -48,7 +48,7 @@ export function MachineMatchSheet({
         </p>
         <p className="mt-1.5 text-sm text-slate-400">
           {tn(list.length, 'Eine deiner Übungen kennt HopTrack aus {1}.', '{0} deiner Übungen kennt HopTrack aus {1}.', [from.join(', ')])}{' '}
-          {tr('Gleiches Gerät? Dann startest du mit deinen Gewichten von dort.')}
+          {tr('Steht hier dieselbe Maschine? Dann tippe auf Match und starte mit deinen Gewichten von dort.')}
         </p>
         <ul className="mt-2 divide-y divide-slate-800">
           {list.map((c) => {
@@ -73,7 +73,7 @@ export function MachineMatchSheet({
                       onClick={() => setSame((s) => ({ ...s, [c.exerciseId]: v }))}
                       className={`rounded-full px-2.5 py-1.5 ${on === v ? (v ? 'bg-emerald-500 text-black' : 'bg-slate-600 text-white') : 'text-slate-400'}`}
                     >
-                      {v ? tr('Gleich') : tr('Anders')}
+                      {v ? 'Match' : tr('Neu')}
                     </button>
                   ))}
                 </div>
@@ -82,12 +82,12 @@ export function MachineMatchSheet({
           })}
         </ul>
         <Button className="mt-3 w-full" onClick={() => onDone(list.map((c) => ({ exerciseId: c.exerciseId, same: !!same[c.exerciseId] })))}>
-          {count ? tn(count, '{0} Gerät übernehmen', '{0} Geräte übernehmen') : tr('Weiter ohne Übernahme')}
+          {count ? tn(count, '{0} Gerät matchen', '{0} Geräte matchen') : tr('Weiter ohne Match')}
         </Button>
         <button type="button" className="mt-1 w-full py-2.5 text-sm font-semibold text-slate-400" onClick={onLater}>
           {tr('Später im Training entscheiden')}
         </button>
-        <p className="text-center text-xs text-slate-500">{tr('„Anders“: Gewicht von dort nur als Orientierung. Jederzeit änderbar.')}</p>
+        <p className="text-center text-xs text-slate-500">{tr('„Neu“: Gewicht von dort nur als Orientierung. Jederzeit änderbar.')}</p>
       </div>
     </Modal>
   );
