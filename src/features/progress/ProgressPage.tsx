@@ -6,7 +6,8 @@ import { useSearchParams } from 'react-router-dom';
 import { OverviewTab } from './OverviewTab';
 import { ExercisesTab } from './ExercisesTab';
 import { HistoryPage } from '../history/HistoryPage';
-import { useProgressData } from './progressData';
+import { ALL_GYMS, useProgressData } from './progressData';
+import { shortGymName } from '../../domain/gymName';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, PageHeader, Segmented } from '../../components/ui';
@@ -33,6 +34,26 @@ export default function ProgressPage() {
     );
 
   return <ProgressHome onOpen={(id) => setParams({ ex: id })} />;
+}
+
+/** Gewählter Gym-Filter im Fortschritt (bleibt für die Sitzung, gilt auch für die Detailansicht einer Übung) */
+function useGymFilter(): [string, (g: string) => void] {
+  const [gym, setGym] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('progressGym') ?? ALL_GYMS;
+    } catch {
+      return ALL_GYMS;
+    }
+  });
+  const choose = (g: string) => {
+    setGym(g);
+    try {
+      sessionStorage.setItem('progressGym', g);
+    } catch {
+      /* egal */
+    }
+  };
+  return [gym, choose];
 }
 
 type Tab = 'overview' | 'exercises' | 'history';
@@ -63,7 +84,13 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
       /* egal */
     }
   };
-  const data = useProgressData();
+  const [gym, setGym] = useGymFilter();
+  const data = useProgressData(gym);
+  // Gym ohne Trainings (gelöscht, andere Daten) → wieder alle
+  useEffect(() => {
+    if (data && gym !== ALL_GYMS && !data.trainedGyms.some((g) => g.id === gym)) setGym(ALL_GYMS);
+  }, [data, gym, setGym]);
+  const gymsTrained = data?.trainedGyms ?? [];
   return (
     <>
       <PageHeader title={tr('Fortschritt')} profile />
@@ -78,8 +105,23 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
           ]}
         />
       </div>
+      {tab !== 'history' && gymsTrained.length > 1 && (
+        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="group" aria-label={tr('Gym')}>
+          {[{ id: ALL_GYMS, label: tr('Alle Gyms') }, ...gymsTrained.map((g) => ({ id: g.id, label: shortGymName(g) }))].map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={gym === o.id}
+              onClick={() => setGym(o.id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${gym === o.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
       {data && tab === 'overview' && <OverviewTab data={data} onOpen={onOpen} />}
-      {data && tab === 'exercises' && <ExercisesTab data={data} onOpen={onOpen} />}
+      {data && tab === 'exercises' && <ExercisesTab data={data} onOpen={onOpen} gymId={gym === ALL_GYMS ? undefined : gym} />}
       {tab === 'history' && <HistoryPage embedded />}
     </>
   );
@@ -87,6 +129,7 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
 
 interface Series {
   key: string;
+  gymId?: string;
   label: string;
   sub: string;
   modelId?: string;
@@ -117,6 +160,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
       for (const s of list) bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s]);
       return {
         key: k,
+        gymId: m?.gymId,
         label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : tr('Free Weights · alle Gyms'),
         sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? trName(m.exercise.name) : '',
         modelId: m ? keys.get(m.id) : undefined,
@@ -131,7 +175,10 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
     return series.sort((a, b) => (b.points.at(-1)?.date ?? 0) - (a.points.at(-1)?.date ?? 0));
   }, [exercise.id]);
 
-  const [focus, setFocus] = useState<string>('all');
+  const [focusPick, setFocus] = useState<string | null>(null);
+  // Gym-Filter aus dem Fortschritt: dessen Gerät vorauswählen (gematchte Geräte anderer Gyms erscheinen gestrichelt)
+  const [gym] = useGymFilter();
+  const focus = focusPick ?? (data?.length && data.length > 1 ? (data.find((s) => s.gymId === gym)?.key ?? 'all') : 'all');
   const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? tr('Reps') : 'kg';
   const metric = exercise.type === 'time_distance' ? tr('PR (km bzw. min)') : exercise.type === 'bodyweight' ? tr('Max. Reps') : tr('Geschätztes Maximalgewicht (kg)');
 

@@ -48,6 +48,7 @@ export const en: Record<string, string> = {
   'Alle Daten exportieren (JSON)': 'Export all data (JSON)',
   'Alle Einträge ({0})': 'All entries ({0})',
   'Alle Geräte': 'All machines',
+  'Alle Gyms': 'All gyms',
   'Alle Pläne funktionieren – entscheidend ist, wie viele Tage du realistisch schaffst. Du kannst später jederzeit wechseln oder einzelne Übungen tauschen.':
     'Every plan works – what matters is how many days you can realistically make it. You can switch plans or swap single exercises at any time.',
   'Alle Sets dieses Trainings werden gelöscht.': 'All sets of this workout will be deleted.',
@@ -608,6 +609,7 @@ export const en: Record<string, string> = {
   'Gib oben deine E-Mail ein, dann schicken wir dir einen Link.': 'Enter your email above and we’ll send you a link.',
   'Gibt es schon:': 'Already exists:',
   'Gibt’s hier nicht – andere Übung': 'Not available here – other exercise',
+  'Gibt’s hier nicht? Ersatz wählen': 'Not here? Pick a substitute',
   Gleich: 'Same',
   'Gleiche Technik wie beim freien Klimmzug: Schultern zuerst nach unten.': 'Same technique as the free pull-up: shoulders down first.',
   'Gleiches Gerät? Dann startest du mit deinen Gewichten von dort.': 'Same machine? Then you start with your weights from there.',

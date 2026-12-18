@@ -84,4 +84,20 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await expect(page.getByRole('heading', { name: 'Als Trainingstag speichern?' })).toBeVisible();
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByText(/gespeichert/).first()).toBeVisible();
+
+  // Fortschritt nach Gym filtern: McFit zeigt nur Hammercurl, Iron Gym nur die Beinpresse
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('link', { name: 'Fortschritt', exact: true }).click();
+  await page.getByRole('button', { name: 'Übungen', exact: true }).click();
+  const gymFilter = page.getByRole('group', { name: 'Gym' });
+  await expect(gymFilter.getByRole('button')).toHaveText(['Alle Gyms', 'McFit Test', 'Iron Gym Test']);
+  await expect(page.getByText('Hammercurl').first()).toBeVisible();
+  await expect(page.getByText('Beinpresse').first()).toBeVisible();
+  await gymFilter.getByRole('button', { name: 'McFit Test' }).click();
+  await expect(page.getByText('Hammercurl').first()).toBeVisible();
+  await expect(page.getByText('Beinpresse')).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/progress-gym.png` });
+  await gymFilter.getByRole('button', { name: 'Iron Gym Test' }).click();
+  await expect(page.getByText('Beinpresse').first()).toBeVisible();
+  await expect(page.getByText('Hammercurl')).toHaveCount(0);
 });

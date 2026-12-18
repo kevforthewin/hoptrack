@@ -1,12 +1,5 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
-import App from './App';
 import { isNative } from './platform';
-import { seedCatalog } from './local/db';
-import { dedupePlanEntries, fixSlotEntries, renameFullBody } from './local/plans';
-import { repairMultiPec } from './local/repairs';
-import { repairExerciseDuplicates, mergeSidedPairs, repairSidedMerges } from './local/dedupe';
 import './styles/index.css';
 import { initI18n } from './i18n';
 
@@ -25,20 +18,8 @@ if (!isNative)
   });
 navigator.storage?.persist?.().catch(() => undefined);
 
+// erst die Sprache, dann der Rest der App (eigener Chunk)
 initI18n()
-  .then(() => seedCatalog())
-  .then(() => repairMultiPec())
-  .then(() => repairExerciseDuplicates())
-  .then(() => mergeSidedPairs())
-  .then(() => repairSidedMerges())
-  .then(() => fixSlotEntries())
-  .then(() => dedupePlanEntries())
-  .then(() => renameFullBody())
   .catch(() => undefined)
-  .finally(() =>
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <App />
-      </StrictMode>,
-    ),
-  );
+  .then(() => import('./boot'))
+  .then((m) => m.boot());

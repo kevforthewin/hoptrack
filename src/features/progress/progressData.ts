@@ -46,9 +46,10 @@ export interface ProgressData {
   bodyweights: BodyweightEntry[];
 }
 
-export function useProgressData(): ProgressData | undefined {
+/** `gymId`: nur Trainings in diesem Gym (Standard: alle). `trainedGyms` nennt immer alle Gyms mit Trainings – für die Auswahl. */
+export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { trainedGyms: Gym[] }) | undefined {
   return useLiveQuery(async () => {
-    const [sessionsRaw, setsRaw, machines, exercisesRaw, gyms, days, cardioRaw, bodyweights, goal] = await Promise.all([
+    const [sessionsAll, setsRaw, machines, exercisesRaw, gyms, days, cardioRaw, bodyweights, goal] = await Promise.all([
       all('sessions'),
       all('sets'),
       all('gymMachines'),
@@ -59,6 +60,12 @@ export function useProgressData(): ProgressData | undefined {
       all('bodyweights'),
       getMeta<number>('weeklyGoal'),
     ]);
+    const withSets = new Set(setsRaw.map((s) => s.sessionId));
+    // Gyms mit Trainings, zuletzt besuchtes zuerst
+    const lastVisit = new Map<string, number>();
+    for (const s of sessionsAll) if (withSets.has(s.id)) lastVisit.set(s.gymId, Math.max(lastVisit.get(s.gymId) ?? 0, s.startedAt));
+    const trainedGyms = gyms.filter((g) => lastVisit.has(g.id)).sort((a, b) => lastVisit.get(b.id)! - lastVisit.get(a.id)!);
+    const sessionsRaw = gymId === ALL_GYMS ? sessionsAll : sessionsAll.filter((s) => s.gymId === gymId);
     const exercises = new Map(exercisesRaw.map((e) => [e.id, e as DExercise & Exercise]));
     const dayName = new Map(days.map((d) => [d.id, d.name]));
     const gymName = new Map(gyms.map((g) => [g.id, g.name]));
@@ -141,6 +148,7 @@ export function useProgressData(): ProgressData | undefined {
 
     const myGymIds = [...new Set(sessions.map((s) => s.gymId))];
     return {
+      trainedGyms,
       sessions,
       sets,
       stations: [...stations.values()],
@@ -155,7 +163,7 @@ export function useProgressData(): ProgressData | undefined {
       volumeEntries,
       bodyweights: bodyweights.sort((a, b) => a.date.localeCompare(b.date)),
     };
-  }, []);
+  }, [gymId]);
 }
 
 /** Aus Hevy/Strong übernommene Trainings: Titel steht vorne in den Notizen („Push Day: …“) */

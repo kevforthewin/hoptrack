@@ -33,12 +33,13 @@ interface CardData {
 
 const PINS = 'pinnedProgress';
 
-async function buildCards(): Promise<{
+/** `gymId`: nur Trainings in diesem Gym (Gym-Filter im Fortschritt) */
+async function buildCards(gymId?: string): Promise<{
   cards: CardData[];
   available: Exercise[];
 }> {
   const [sets, sessions, exercises, machines] = await Promise.all([all('sets'), all('sessions'), all('exercises'), all('gymMachines')]);
-  const start = new Map(sessions.map((s) => [s.id, s.startedAt]));
+  const start = new Map(sessions.filter((s) => !gymId || s.gymId === gymId).map((s) => [s.id, s.startedAt]));
   const ex = new Map(exercises.map((e) => [e.id, e]));
   const mLabel = new Map(machines.map((m) => [m.id, m.label]));
   const work = sets.filter((s) => counted(s) && start.has(s.sessionId));
@@ -91,7 +92,7 @@ async function buildCards(): Promise<{
     const last = points.at(-1)!;
     cards.push({
       exercise,
-      subtitle: [exercise.freeWeight ? tr('Free Weights · alle Gyms') : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('Top-Set')].join(' · '),
+      subtitle: [exercise.freeWeight ? (gymId ? tr('Free Weights') : tr('Free Weights · alle Gyms')) : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('Top-Set')].join(' · '),
       points,
       best,
       latestIsBest: points.length > 1 && last.pr,
@@ -113,8 +114,8 @@ function Star(props: DotProps & { payload?: Point }) {
   );
 }
 
-export function ProgressCards({ onOpen }: { onOpen: (exerciseId: string) => void }) {
-  const data = useLiveQuery(buildCards, []);
+export function ProgressCards({ onOpen, gymId }: { onOpen: (exerciseId: string) => void; gymId?: string }) {
+  const data = useLiveQuery(() => buildCards(gymId), [gymId]);
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const pins = data?.cards.map((c) => c.exercise.id) ?? [];

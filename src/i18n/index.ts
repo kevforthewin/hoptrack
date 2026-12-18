@@ -4,8 +4,6 @@
  * Sprachwechsel lädt die App neu – so bleiben alle Texte konsistent, ohne dass jede Komponente
  * auf Änderungen hören muss.
  */
-import { en } from './en';
-
 export type Lang = 'de' | 'en';
 const KEY = 'hoptrack-lang';
 
@@ -39,11 +37,13 @@ export function setLang(v: Lang | 'auto') {
   window.location.reload();
 }
 
-// Wörterbuch synchron laden: auch Texte, die schon beim Laden eines Moduls entstehen, sind übersetzt
-let dict: Record<string, string> = lang === 'en' ? en : {};
+// Englisches Wörterbuch nur bei Bedarf laden (spart deutschen Nutzern ~150 kB). main.tsx lädt den Rest der App
+// erst danach – so sind auch Texte übersetzt, die schon beim Laden eines Moduls entstehen.
+let dict: Record<string, string> = {};
 
 export async function initI18n() {
   document.documentElement.lang = lang;
+  if (lang === 'en') dict = (await import('./en')).en;
 }
 
 type Val = string | number | boolean | null | undefined;

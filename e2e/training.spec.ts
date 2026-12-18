@@ -42,8 +42,8 @@ test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtb
   const first = page.locator('section').first();
   await expect(first.getByText('Beinpresse')).toBeVisible();
 
-  await first.getByRole('button', { name: /Gerät wählen/ }).click();
-  await page.getByRole('button', { name: /Gibt’s hier nicht/ }).click();
+  // direkt auf der Karte – Gerät ist hier noch unbekannt
+  await first.getByRole('button', { name: 'Gibt’s hier nicht? Ersatz wählen' }).click();
   await expect(page.getByRole('dialog', { name: 'Statt Beinpresse' })).toBeVisible();
   await page
     .getByRole('dialog')
@@ -51,6 +51,11 @@ test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtb
     .click();
   await expect(first.getByText('Hackenschmidt')).toBeVisible();
   await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  // auch über die Geräteauswahl erreichbar
+  await first.getByRole('button', { name: /Gerät wählen/ }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Gibt’s hier nicht – andere Übung/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
 
   // im Plan: „in Iron Gym Test: Hackenschmidt“
   await page.getByRole('button', { name: 'Zurück' }).click();

@@ -298,6 +298,12 @@ export function ExerciseCard({
           {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label={tr('Notiz vorhanden')} />}
         </button>
       )}
+      {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü */}
+      {onReplace && !machine && !exercise.freeWeight && sets.length === 0 && pair !== 'second' && (
+        <button type="button" onClick={onReplace} className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-slate-400 active:opacity-60">
+          <ArrowLeftRight size={14} strokeWidth={2.2} /> {tr('Gibt’s hier nicht? Ersatz wählen')}
+        </button>
+      )}
       {target && details && (
         <div className="mt-2 space-y-1 rounded-2xl bg-black/40 px-3 py-2 text-xs text-slate-400">
           <p>

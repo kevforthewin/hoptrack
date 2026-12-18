@@ -27,7 +27,7 @@ interface Row {
   unit: string;
 }
 
-export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
+export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOpen: (exerciseId: string) => void; gymId?: string }) {
   const [q, setQ] = useState('');
   const rows = useMemo(() => {
     const started = new Map(data.sessions.map((s) => [s.id, s.startedAt]));
@@ -113,7 +113,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
 
   return (
     <>
-      <ProgressCards onOpen={onOpen} />
+      <ProgressCards onOpen={onOpen} gymId={gymId} />
 
       <div className="mb-2 mt-6 flex items-center justify-between">
         <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
