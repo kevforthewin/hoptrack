@@ -503,7 +503,6 @@ export function ActiveSessionPage() {
               <SwipeToDelete
                 key={g[0].key}
                 rounded="rounded-card"
-                labelTop
                 label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
                 peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
                 onDelete={swipeAction ? () => dismissGroup(g) : undefined}

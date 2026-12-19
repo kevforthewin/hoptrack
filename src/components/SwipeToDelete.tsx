@@ -17,7 +17,6 @@ export function SwipeToDelete({
   rounded = 'rounded-2xl',
   peek,
   surface = 'bg-slate-900',
-  labelTop,
 }: {
   onDelete?: () => void | Promise<void>;
   children: ReactNode;
@@ -26,8 +25,6 @@ export function SwipeToDelete({
   peek?: () => void;
   /** deckender Hintergrund der Fläche, damit das Rot nicht durchscheint */
   surface?: string;
-  /** Beschriftung oben statt mittig (hohe Karten) */
-  labelTop?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const fg = useRef<HTMLDivElement>(null);
@@ -153,11 +150,7 @@ export function SwipeToDelete({
 
   return (
     <div ref={box} className={`relative ${rounded}`} data-swipe>
-      <div
-        ref={bg}
-        className={`absolute inset-0 flex ${labelTop ? 'items-start pt-[37px]' : 'items-center'} justify-end pr-5 text-sm font-semibold text-white opacity-0 ${rounded}`}
-        aria-hidden
-      >
+      <div ref={bg} className={`absolute inset-0 flex items-center justify-end pr-5 text-sm font-semibold text-white opacity-0 ${rounded}`} aria-hidden>
         <div ref={icon} className="flex items-center gap-1.5">
           <Trash2 size={17} />
           {label ?? tr('Löschen')}
