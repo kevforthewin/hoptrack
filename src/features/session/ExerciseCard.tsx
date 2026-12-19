@@ -15,6 +15,7 @@ import {
   MapPin,
   Rotate3d,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Info,
   LineChart,
@@ -144,7 +145,8 @@ export function ExerciseCard({
   }, [linkedGymId]);
   // Vergleichsbasis in den Details – nur wenn kein Herkunfts-Badge sie schon nennt
   const levelText = used?.level === 'free' ? LEVEL_LABEL.free : info?.levels.exercise.sessions.length ? tr('Neues Gerät') : tr('Erstes Mal');
-  const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
+  // unterwegs: Orientierung nur aus deinem Gym (Sätze an einem Gerät), nicht von früheren Reisen
+  const orientation = !used ? (travel && !exercise.freeWeight ? info?.levels.exercise.sessions.filter((s) => s.machineId) : info?.levels.exercise.sessions)?.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
     !hideNewHere && !travel && !exercise.freeWeight && !used && !noteRow?.linkKey
@@ -186,7 +188,13 @@ export function ExerciseCard({
         : target.reason === 'deload'
           ? tr('Deload: leichter trainieren')
           : tr('Erstes Mal');
-  const hintSub = target && concrete && before && used ? tr('letztes Mal {0}', [fmtSet(exercise.type, before).replace(' kg', '')]) : '';
+  const travelKg = travelMachine && orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
+  const hintSub =
+    target && concrete && before && used
+      ? tr('letztes Mal {0}', [fmtSet(exercise.type, before).replace(' kg', '')])
+      : travelKg && target?.reason === 'first'
+        ? tr('zuhause zuletzt {0}', [fmtKg(travelKg)])
+        : '';
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -203,7 +211,7 @@ export function ExerciseCard({
   // Machine Matching: woher die Zahlen stammen – dieses Gerät, das baugleiche in einem anderen Gym, oder nur Orientierung
   const orientationKg = orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
   const origin = travelMachine
-    ? { kind: 'new' as const, text: orientationKg ? tr('Unterwegs · zuletzt {0}', [fmtKg(orientationKg)]) : tr('Unterwegs') }
+    ? undefined
     : used?.level === 'machine'
       ? { kind: 'same' as const, text: tr('Dieses Gerät · {0}', [fmtShortDate(used.sessions.at(-1)!.date)]) }
       : used?.level === 'model'
@@ -302,7 +310,7 @@ export function ExerciseCard({
       )}
 
       {/* Eine kurze Hinweiszeile – Details beim Antippen */}
-      {target && !((elsewhere || (hideNewHere && !used && orientation)) && sets.length === 0) && (
+      {target && !((elsewhere || (hideNewHere && !travel && !used && orientation)) && sets.length === 0) && (
         <button type="button" onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center gap-2 text-left text-sm">
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${HINT_STYLE[target.reason]}`}>
             <HintIcon size={14} strokeWidth={2.2} /> {hint}
@@ -313,8 +321,20 @@ export function ExerciseCard({
       )}
       {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü */}
       {onReplace && !machine && !exercise.freeWeight && sets.length === 0 && pair !== 'second' && (
-        <button type="button" onClick={onReplace} className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-slate-400 active:opacity-60">
-          <ArrowLeftRight size={14} strokeWidth={2.2} /> {tr('Gibt’s hier nicht? Ersatz wählen')}
+        <button
+          type="button"
+          onClick={onReplace}
+          data-testid="replace-box"
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-sky-500/10 px-3.5 py-3 text-left ring-1 ring-inset ring-sky-400/20 active:opacity-70"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
+            <ArrowLeftRight size={16} strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-white">{tr('Gibt’s hier nicht? Ersatz wählen')}</span>
+            <span className="block text-xs text-slate-400">{travel ? tr('Passende Übung, nur für heute.') : tr('Passende Übung, auf Wunsch fürs Gym merken.')}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-sky-300" />
         </button>
       )}
       {target && details && (

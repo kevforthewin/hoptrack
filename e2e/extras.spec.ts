@@ -135,6 +135,8 @@ test('Unterwegs (einmalig): Training ohne Gym, Geräte ohne Vergleich, danach wi
   await expect(first.getByText('Gerät unterwegs – zählt nicht für zuhause')).toBeVisible();
   await expect(first.getByRole('button', { name: /Gerät wählen/ })).toHaveCount(0);
   await expect(first.getByText('Gewicht nach Gefühl')).toBeVisible();
+  await expect(first.getByTestId('origin')).toHaveCount(0);
+  await expect(first.getByTestId('replace-box')).toContainText('nur für heute');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await page.getByRole('button', { name: 'Set speichern' }).click();
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();

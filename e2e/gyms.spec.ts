@@ -135,4 +135,6 @@ test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übunge
   await startTraining(page);
   await expect(page.locator('section').first().getByText('Gerät unterwegs – zählt nicht für zuhause')).toBeVisible();
   expect(await exerciseNames(page)).toEqual(mcfit);
+  // Orientierung aus dem Gym im Hinweis (kein doppeltes Abzeichen)
+  await expect(page.locator('section').first()).toContainText('zuhause zuletzt 10 kg');
 });
