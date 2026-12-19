@@ -9,7 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader, PickerBox } from '../../components/ui';
 import { all, getMeta, save, setMeta } from '../../local/db';
-import { applyMatches, matchCandidates, myGyms, type MatchCandidate } from '../../local/queries';
+import { applyMatches, matchCandidates, myGyms, travelBaseGym, type MatchCandidate } from '../../local/queries';
 import { weekStart } from '../../domain/insights';
 import { isoOf } from '../../domain/dashboard';
 import { CardioSheet } from '../cardio/CardioSheet';
@@ -96,7 +96,9 @@ export function HomePage() {
     setMatching(null);
     const deload = (await deloadState()).active;
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
-    const mapping = dayId ? await sessionMappingFor(dayId, validGym) : {};
+    // unterwegs: Plan wie im zuletzt besuchten Gym (Übungen und Ersatz), aber ohne dessen Geräte
+    const base = travel ? await travelBaseGym() : '';
+    const mapping = !dayId ? {} : travel ? (base ? { exerciseFor: (await sessionMappingFor(dayId, base)).exerciseFor } : {}) : await sessionMappingFor(dayId, validGym);
     const s = await save('sessions', { gymId: validGym, planDayId: dayId || undefined, startedAt: Date.now(), deload: deload || undefined, ...mapping });
     // unterwegs: nicht als Standard-Gym merken
     await setMeta('lastStart', { gymId: travel ? ((await getMeta<{ gymId: string }>('lastStart'))?.gymId ?? '') : validGym, dayId });

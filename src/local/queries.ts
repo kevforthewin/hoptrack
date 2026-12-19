@@ -6,7 +6,7 @@ import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryL
 import { computeTarget, type Prescription, type Target } from '../domain/progression';
 import { estimateStartWeight, relatedVariants, type StartEstimate } from '../domain/startWeight';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
-import { alive, all, db, patch, save } from './db';
+import { alive, all, db, getMeta, patch, save } from './db';
 
 export const counted = (s: SetEntry) => !s.isWarmup && !s.excluded && !s.deletedAt;
 
@@ -14,6 +14,18 @@ export async function myGyms(): Promise<Gym[]> {
   const links = await all('userGyms');
   const gyms = await db.gyms.bulkGet(links.map((l) => l.gymId));
   return gyms.filter(alive).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/**
+ * Unterwegs: welches Gym den Plan bestimmt (weggelassene Übungen, gemerkter Ersatz) – das zuletzt besuchte eigene Gym.
+ * Sonst stünden alle Übungen aller Gyms gleichzeitig im Training. `before`: nur Trainings vor diesem Zeitpunkt.
+ */
+export async function travelBaseGym(before = Infinity): Promise<string> {
+  const sessions = (await all('sessions')).filter((s) => alive(s) && !isTravel(s.gymId) && s.startedAt < before).sort((a, b) => b.startedAt - a.startedAt);
+  if (sessions[0]) return sessions[0].gymId;
+  const last = (await getMeta<{ gymId?: string }>('lastStart'))?.gymId;
+  if (last && !isTravel(last)) return last;
+  return (await myGyms())[0]?.id ?? '';
 }
 
 export async function addMyGym(gymId: string) {

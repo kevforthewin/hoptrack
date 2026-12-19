@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setupNewUser, startTraining } from './helpers';
+import { exerciseNames, setupNewUser, startTraining } from './helpers';
 
 /** Ein Set Beinpresse (10 kg) im ersten Gym, dann zweites Gym anlegen und dort Full Body A starten – endet im Machine-Matching-Sheet */
 async function secondGym(page: Page) {
@@ -108,4 +108,31 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await expect(recent.getByRole('listitem').first()).toContainText('Iron Gym Test');
   await recent.getByRole('link').first().click();
   await expect(page).toHaveURL(/\/summary/);
+});
+
+test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übungen kommen nicht dazu', async ({ page }) => {
+  const sheet = await secondGym(page);
+  await sheet.getByRole('button', { name: '1 Gerät matchen' }).click();
+  // im McFit die Beinpresse weglassen (bleibt für Iron Gym im Plan)
+  const leg = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Beinpresse' }) });
+  await leg.getByRole('button', { name: 'Optionen' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Aus dem Plan nehmen/ })
+    .click();
+  await page.getByRole('button', { name: /In McFit Test weglassen/ }).click();
+  await expect(page.locator('main h3, section h3').filter({ hasText: /^Beinpresse$/ })).toHaveCount(0);
+  const mcfit = await exerciseNames(page);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  // unterwegs: dieselben Übungen wie zuletzt im McFit, nicht die aller Gyms
+  await page.getByLabel('Gym wählen').selectOption({ label: 'Unterwegs (einmalig)' });
+  await page.getByLabel('Einheit wählen').selectOption({ label: 'Full Body A' });
+  await startTraining(page);
+  await expect(page.locator('section').first().getByText('Gerät unterwegs – zählt nicht für zuhause')).toBeVisible();
+  expect(await exerciseNames(page)).toEqual(mcfit);
 });

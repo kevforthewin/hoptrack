@@ -22,7 +22,7 @@ import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
-import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
+import { decideNewHere, lastMachineFor, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
 import { alternativesFor, defaultReps, isCompound } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
@@ -68,6 +68,10 @@ export function ActiveSessionPage() {
     };
   }, [id]);
 
+  // unterwegs: der Plan folgt dem zuletzt besuchten eigenen Gym (welche Übungen dort weggelassen bzw. ersetzt sind)
+  const travelSession = isTravel(data?.session.gymId);
+  const baseGym = useLiveQuery(async () => (travelSession && data ? travelBaseGym(data.session.startedAt) : ''), [travelSession, data?.session.startedAt]);
+  const planGym = travelSession ? baseGym : data?.session.gymId;
   const [picking, setPicking] = useState<Unit | null>(null);
   // „In Gym X weglassen“ ergibt nur Sinn, wenn du in mehr als einem Gym trainierst
   const gymCount = useLiveQuery(async () => (await myGyms()).length, []);
@@ -119,10 +123,10 @@ export function ActiveSessionPage() {
   // Ersatz pro Gym übernehmen (falls das Training nicht über die Vorschau gestartet wurde) und Geräte zuordnen
   // (zuletzt in diesem Gym genutztes Gerät der Übung)
   useEffect(() => {
-    if (!data) return;
+    if (!data || planGym === undefined) return;
     const ef = data.session.exerciseFor ?? {};
     const mf = data.session.machineFor ?? {};
-    const gymId = data.session.gymId;
+    const gymId = planGym;
     const insteadMissing = units.filter((u) => u.pde?.insteadIn?.[gymId] && !(u.key in ef));
     const machineMissing = units.filter((u) => !(u.key in mf) && !insteadMissing.includes(u));
     if (!insteadMissing.length && !machineMissing.length) return;
@@ -132,15 +136,15 @@ export function ActiveSessionPage() {
       const planned = data.session.planDayId ? await planDayForGym(data.session.planDayId, gymId) : [];
       const nextMf = { ...mf };
       for (const u of machineMissing) {
-        const p = planned.find((x) => x.id === u.key && x.exerciseId === u.exercise.id && x.machineId);
-        const m = p?.machineId ?? (await lastMachineFor(data.session.gymId, u.exercise.id));
+        const p = travelSession ? undefined : planned.find((x) => x.id === u.key && x.exerciseId === u.exercise.id && x.machineId);
+        const m = travelSession ? undefined : (p?.machineId ?? (await lastMachineFor(data.session.gymId, u.exercise.id)));
         if (m) nextMf[u.key] = m;
         else if (u.exercise.freeWeight) nextMf[u.key] = '';
       }
       const changed = Object.keys(nextEf).length !== Object.keys(ef).length || Object.keys(nextMf).length !== Object.keys(mf).length;
       if (changed) await patch('sessions', data.session.id, { exerciseFor: nextEf, machineFor: nextMf });
     })();
-  }, [data, units]);
+  }, [data, units, planGym, travelSession]);
 
   // Supersatz: nach einem Satz direkt zur nächsten Übung des Supersatzes springen (abwechselnd)
   const newest = data?.sets.reduce<SetEntry | undefined>((a, x) => (!a || x.createdAt > a.createdAt ? x : a), undefined);
@@ -169,7 +173,7 @@ export function ActiveSessionPage() {
     }
   }, [!!data, newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (data === undefined) return null;
+  if (data === undefined || planGym === undefined) return null;
   if (data === null)
     return (
       <>
@@ -302,7 +306,7 @@ export function ActiveSessionPage() {
       hasMachineInGym: machines.some((m) => m.exerciseId === u.exercise.id),
       workSets: setsOf(u).filter((s) => !s.isWarmup).length,
       side: splitSide(u.exercise.name).side,
-      gymExcluded: !!u.pde?.skipGyms?.includes(session.gymId),
+      gymExcluded: !!planGym && !!u.pde?.skipGyms?.includes(planGym),
     })),
     session.skipped,
     session.shown,
