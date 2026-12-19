@@ -1,4 +1,4 @@
-import { LOCALE } from '../i18n';
+import { LOCALE, tr } from '../i18n';
 /**
  * Zusammenfassung eines Trainings – reine Funktionen.
  */
@@ -60,7 +60,7 @@ function bestSetLabel(type: ExerciseType, sets: WorkSet[]): string {
   }
   const top = topWeight(sets);
   const reps = Math.max(0, ...sets.filter((s) => (s.weightKg ?? 0) === top).map((s) => s.reps ?? 0));
-  if (type === 'bodyweight' && top === 0) return `${fmt(reps)} Wdh.`;
+  if (type === 'bodyweight' && top === 0) return tr('{0} Reps', [fmt(reps)]);
   return `${fmt(top)} kg × ${fmt(reps)}`;
 }
 
@@ -82,7 +82,7 @@ function compareToLast(type: ExerciseType, today: WorkSet[], last: WorkSet[]): {
   const n = Math.min(today.filter((s) => (s.weightKg ?? 0) === tw).length, last.filter((s) => (s.weightKg ?? 0) === lw).length);
   const diff = repsAtTop(today, n) - repsAtTop(last, n);
   if (Math.abs(diff) < 0.5) return { change: 'same', detail: 'wie letztes Mal' };
-  return { change: diff > 0 ? 'up' : 'down', detail: `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} Wdh.` };
+  return { change: diff > 0 ? 'up' : 'down', detail: tr('{0} Reps', [`${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}`]) };
 }
 
 export function summarizeSession(items: SummaryExerciseInput[]): SessionSummary {

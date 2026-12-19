@@ -48,7 +48,7 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   await page.getByRole('button', { name: 'Set speichern' }).first().click();
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();

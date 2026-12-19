@@ -29,8 +29,18 @@ describe('historyLevels', () => {
     expect(l.free.sessions).toHaveLength(0);
   });
 
-  it('bestLevel: Gerät vor Modell, Übung nie als Ziel', () => {
-    expect(bestLevel(historyLevels({ machine: machines[0], exerciseId: 'bp' }, sets, machines))?.level).toBe('machine');
+  it('bestLevel: Gerät und gematchtes Gerät sind ein Verlauf – das neueste Training zählt, Übung nie als Ziel', () => {
+    // a1 (Gym A) zuletzt am Tag 1, das gematchte b1 (Gym B) am Tag 2 → Ziel aus Gym B
+    const both = bestLevel(historyLevels({ machine: machines[0], exerciseId: 'bp' }, sets, machines));
+    expect(both?.level).toBe('model');
+    expect(both?.sessions.map((s) => s.sessionId)).toEqual(['s1', 's2']);
+    // danach wieder in Gym A trainiert → „Dieses Gerät“
+    const later = [...sets, set('s5', 'a1', 5, 57.5)];
+    const own = bestLevel(historyLevels({ machine: machines[0], exerciseId: 'bp' }, later, machines));
+    expect(own?.level).toBe('machine');
+    expect(own?.sessions.map((s) => s.sessionId)).toEqual(['s1', 's2', 's5']);
+    // ohne gematchte Geräte: nur das eigene
+    expect(bestLevel(historyLevels({ machine: machines[3], exerciseId: 'bp' }, sets, machines))?.level).toBe('machine');
     // neues Gerät gleiches Modell in Gym D → Modell-Ebene
     const d: HistMachine = { id: 'd1', gymId: 'D', exerciseId: 'bp', modelId: 'hoist-cp' };
     const l = historyLevels({ machine: d, exerciseId: 'bp' }, sets, [...machines, d]);

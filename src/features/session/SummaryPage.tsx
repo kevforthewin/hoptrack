@@ -119,7 +119,8 @@ export function SummaryPage() {
   const duration = finishedAt && finishedAt > startedAt && finishedAt - startedAt < 5 * 3600000 ? Math.max(1, Math.round((finishedAt - startedAt) / 60000)) : 0;
   return (
     <>
-      <PageHeader title={fromHistory ? data.dayName : s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={back} />
+      {/* offene Sets: noch nicht „geschafft“ – neutraler Titel */}
+      <PageHeader title={fromHistory ? data.dayName : navState?.open ? tr('Zusammenfassung') : s.prs.length ? tr('Starkes Training') : tr('Geschafft')} back={back} />
       {/* direkt nach „Fertig“ mit offenen Sätzen: Rückweg ins laufende Training statt Rückfrage vorher */}
       {!!navState?.open && !fromHistory && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm" data-testid="open-sets">

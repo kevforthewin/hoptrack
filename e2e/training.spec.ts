@@ -23,7 +23,7 @@ test('neuer Nutzer: einrichten, ersten Set eintragen, Training beenden', async (
   await page.getByRole('button', { name: 'Weiter trainieren' }).click();
   await expect(page.getByRole('button', { name: 'Set speichern' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await expect(page.getByText('10 kg × 8').first()).toBeVisible();
   // Zusammenfassung: Dauer · Sets · PRs – keine Tonnen
   await expect(page.getByText('Dauer', { exact: true })).toBeVisible();
@@ -80,7 +80,7 @@ test('Übungsmenü: nur Andere Übung, Technik, Verlauf', async ({ page }) => {
   for (const gone of ['Gerät wechseln', 'Gerät benennen', 'Nach oben', 'Nach unten', 'Nur heute']) await expect(sheet.getByRole('button', { name: gone })).toHaveCount(0);
 });
 
-test('Fertig mit offenen Sets: ohne Rückfrage zur Zusammenfassung, „Weiter trainieren“ zurück; Verwerfen am Listenende', async ({ page }) => {
+test('Fertig mit offenen Sets: ohne Rückfrage zur Zusammenfassung, „Weiter trainieren“ zurück; Löschen am Listenende', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
   // unter der Liste nur „+ Übung“ – Cardio steckt in der Auswahl
@@ -95,11 +95,12 @@ test('Fertig mit offenen Sets: ohne Rückfrage zur Zusammenfassung, „Weiter tr
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await expect(page.getByTestId('open-sets')).toContainText('Noch 20 Sets offen.');
+  await expect(page.getByRole('heading', { name: 'Zusammenfassung' })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter trainieren' }).click();
   await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
-  // läuft wieder: Rest Timer/Fertig wie vorher, Verwerfen steht immer unter der Liste
-  await page.getByRole('button', { name: 'Training verwerfen' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click();
+  // läuft wieder: Rest Timer/Fertig wie vorher, Löschen steht immer unter der Liste
+  await page.getByRole('button', { name: 'Training löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
   await page.getByRole('link', { name: 'Fortschritt' }).click();
   await page.getByRole('button', { name: 'Verlauf' }).click();
@@ -114,7 +115,7 @@ test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({
     await page.getByRole('button', { name: 'Set speichern' }).first().click();
     await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
   };
@@ -179,6 +180,9 @@ test('Pause-Timer und Übungsmenü sitzen unten am Bildschirm, auch nach Scrolle
   await page.getByRole('button', { name: 'Set speichern' }).click();
   const timer = page.getByRole('timer');
   await expect(timer).toBeVisible();
+  // Beinpresse ist Compound: eine Minute länger als die eingestellten 1:30
+  await expect(timer).toContainText('Compound');
+  await expect(timer).toContainText(/2:[0-5]\d/);
   await page.mouse.wheel(0, 1500);
   await page.waitForTimeout(300);
   const vh = page.viewportSize()!.height;

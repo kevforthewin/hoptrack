@@ -33,7 +33,7 @@ import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { e1rm } from '../../domain/metrics';
 import type { Prescription, WorkSet } from '../../domain/progression';
-import { fmtDate, fmtKg, fmtNumber } from '../../domain/units';
+import { fmtDate, fmtKg, fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetTable } from './SetTable';
@@ -139,15 +139,8 @@ export function ExerciseCard({
     const g = linkedGymId ? await db.gyms.get(linkedGymId) : undefined;
     return g && shortGymName(g);
   }, [linkedGymId]);
-  const levelText = used
-    ? used.level === 'model'
-      ? tr('Matched · {0} · {1}', [linkedGym ?? tr('anderes Gym'), fmtDate(used.sessions.at(-1)!.date)])
-      : used.level === 'free'
-        ? LEVEL_LABEL.free
-        : `${LEVEL_LABEL.machine} · ${fmtDate(used.sessions.at(-1)!.date)}`
-    : info?.levels.exercise.sessions.length
-      ? tr('Neues Gerät')
-      : tr('Erstes Mal');
+  // Vergleichsbasis in den Details – nur wenn kein Herkunfts-Badge sie schon nennt
+  const levelText = used?.level === 'free' ? LEVEL_LABEL.free : info?.levels.exercise.sessions.length ? tr('Neues Gerät') : tr('Erstes Mal');
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
@@ -197,7 +190,7 @@ export function ExerciseCard({
   const orientationKg = orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
   const origin =
     used?.level === 'machine'
-      ? { kind: 'same' as const, text: tr('Dieses Gerät · {0}', [fmtDate(used.sessions.at(-1)!.date)]) }
+      ? { kind: 'same' as const, text: tr('Dieses Gerät · {0}', [fmtShortDate(used.sessions.at(-1)!.date)]) }
       : used?.level === 'model'
         ? { kind: 'match' as const, text: tr('Matched · {0}', [linkedGym ?? tr('anderes Gym')]) }
         : !exercise.freeWeight && orientation
@@ -310,7 +303,7 @@ export function ExerciseCard({
             <span className="text-slate-300">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
           </p>
           <p>{target.message}</p>
-          <p>{tr('Vergleich: {0}', [levelText])}</p>
+          {!origin && <p>{tr('Vergleich: {0}', [levelText])}</p>}
           {info?.estimate && (
             <p>
               {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Set.', [

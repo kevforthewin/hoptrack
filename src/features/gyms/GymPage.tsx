@@ -106,8 +106,8 @@ export function GymPage() {
     const list = sec.groups.flatMap((g) => g.variants.map((v) => v.exercise.machine));
     return { muscle: sec.muscle, split: sec.split, count: list.length, body: <ul className="divide-y divide-slate-800">{list.map(machineRow)}</ul> };
   });
-  // Text statt Zahl: etwas kleiner und ohne Umbruch, damit „vor 5 T.“ in die schmale Spalte passt
-  const lastVisit = <span className="whitespace-nowrap text-lg">{stats?.last ? relDay(stats.last, true) : '—'}</span>;
+  // Text statt Zahl: etwas kleiner und ohne Umbruch, damit „vor 5 Tagen“ in die schmale Spalte passt
+  const lastVisit = <span className="whitespace-nowrap text-base">{stats?.last ? relDay(stats.last) : '—'}</span>;
   const leave = async () => {
     if (!(await askConfirm(tr('„{0}“ aus deinen Gyms entfernen? Deine Trainings bleiben erhalten.', [gym.name]), { ok: tr('Entfernen') }))) return;
     for (const l of (await all('userGyms')).filter((l) => l.gymId === id)) await remove('userGyms', l.id);
@@ -145,14 +145,7 @@ export function GymPage() {
               <Duplicates gymId={id} />
             </div>
           )}
-          <div className="flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <SearchField value={q} onChange={setQ} placeholder={tr('Gerät oder Übung suchen')} />
-            </div>
-            <Button className="shrink-0" onClick={() => setAdding({})}>
-              <Plus size={18} /> {tr('Gerät')}
-            </Button>
-          </div>
+          <SearchField value={q} onChange={setQ} placeholder={tr('Gerät oder Übung suchen')} />
         </>
       )}
 
@@ -278,11 +271,11 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   );
 }
 
-function relDay(ts: number, short = false): string {
+function relDay(ts: number): string {
   const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
   if (d <= 0) return tr('Heute');
   if (d === 1) return tr('Gestern');
-  if (d < 7) return short ? tr('vor {0} T.', [d]) : tr('vor {0} Tagen', [d]);
+  if (d < 7) return tr('vor {0} Tagen', [d]);
   return new Date(ts).toLocaleDateString(LOCALE, {
     day: 'numeric',
     month: 'short',

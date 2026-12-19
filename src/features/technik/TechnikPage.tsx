@@ -126,7 +126,7 @@ export function TechnikPage() {
     <>
       <PageHeader
         title={open ? trName(open[0]) : tr('Übungen')}
-        subtitle={open ? tr(open[1].length === 1 ? '{0} Übung' : '{0} Übungen', [open[1].length]) : tr('Jede Übung als drehbare 3D-Figur – mit Zielmuskeln und Tipps')}
+        subtitle={open ? tr(open[1].length === 1 ? '{0} Übung' : '{0} Übungen', [open[1].length]) : tr('Übungen mit 3D-Ansicht, Zielmuskeln und Tipps')}
         back={open ? () => nav(-1) : undefined}
         profile
       />

@@ -303,7 +303,10 @@ function TrainingSettings() {
   return (
     <>
       <label className="flex items-center justify-between gap-3 py-1 text-sm">
-        <span>{tr('Pause nach jedem Set')}</span>
+        <span>
+          {tr('Pause nach jedem Set')}
+          <span className="block text-xs text-slate-500">{tr('Bei Compound-Übungen 1 Minute länger.')}</span>
+        </span>
         <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
           {[...REST_OPTIONS, 0].map((o) => (
             <option key={o} value={o}>

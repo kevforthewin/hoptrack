@@ -52,19 +52,23 @@ export function HomePage() {
   const [gymId, setGymId] = useState('');
   const [dayId, setDayId] = useState('');
   const [nextDayId, setNextDayId] = useState<string | undefined>();
+  // neu vorschlagen, sobald Pläne dazukommen (z. B. Beispieldaten nach der Tour) – eine gültige Auswahl bleibt
+  const dayKey = days?.map((d) => d.id).join();
   useEffect(() => {
+    if (dayKey === undefined) return;
     (async () => {
       const v = await getMeta<{ gymId: string; dayId: string }>('lastStart');
       const next = await suggestNextDay();
+      const ids = dayKey.split(',');
       setNextDayId(next);
-      setDayId(next ?? v?.dayId ?? '');
+      setDayId((cur) => (cur && ids.includes(cur) ? cur : (next ?? (v?.dayId && ids.includes(v.dayId) ? v.dayId : ''))));
     })();
-  }, []);
+  }, [dayKey]);
 
   // Auswahl der Einheit: alle Tage, bei mehreren Plänen nach Plan gruppiert
   const plans = [...new Map((days ?? []).map((d) => [d.planId, d.planName])).entries()];
-  // „heute dran“: nächster Tag nach dem letzten Training – ohne Verlauf der erste Tag des Plans
-  const dueId = nextDayId ?? days?.find((d) => d.planId === (days.find((x) => x.id === dayId)?.planId ?? plans[0]?.[0]))?.id;
+  // „heute dran“: nächster Tag des aktiven Plans
+  const dueId = nextDayId;
   const dayName = (id: string) => days?.find((d) => d.id === id)?.name ?? '';
 
   const active = sessions?.find((s) => !s.finishedAt && Date.now() - s.startedAt < 6 * 3600_000);

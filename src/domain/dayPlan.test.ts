@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pickTemplateDay, preferMachinesFor, resolveDay, SPARSE_GYM_MACHINES, type DayContext } from './dayPlan';
 import { gearKindOf } from '../catalog/catalog';
-import type { GearStyle } from './slots';
+import { movementOf, TEMPLATES, type GearStyle } from './slots';
 
 const pref = (style: GearStyle) => ({ style, kind: gearKindOf });
 
@@ -101,5 +101,23 @@ describe('Vorliebe Maschinen / gemischt / Freihantel', () => {
     const c = ctx({ machines: [{ id: 'm1', exerciseId: 'chest-press' }] });
     expect(pickTemplateDay(['horizontal-push'], c, pref('free'))).toEqual(['bench-press']);
     expect(pickTemplateDay(['horizontal-push'], c, pref('machines'))).toEqual(['chest-press']);
+  });
+
+  it('Vorlagen: pro Tag kein Bewegungsmuster doppelt (z. B. Maschinen-Curl + Kabel-Curl)', () => {
+    const gym = ctx({
+      machines: ['biceps-curl-machine', 'cable-curl', 'triceps-press', 'triceps-pushdown', 'seated-row', 'cable-row', 'chest-press', 'shrug-machine'].map((e, i) => ({
+        id: `m${i}`,
+        exerciseId: e,
+      })),
+    });
+    for (const t of TEMPLATES)
+      for (const d of t.days)
+        for (const c of [undefined, gym])
+          for (const p of [undefined, pref('machines'), pref('free'), pref('mixed')]) {
+            const moves = pickTemplateDay([...d.slots, ...(d.extra ? [d.extra] : [])], c, p)
+              .map(movementOf)
+              .filter((m) => m >= 0);
+            expect(new Set(moves).size, `${t.id} ${d.name}`).toBe(moves.length);
+          }
   });
 });

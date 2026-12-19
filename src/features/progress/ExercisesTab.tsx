@@ -134,7 +134,6 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
               <ul className="divide-y divide-slate-800 rounded-card bg-slate-900">{recent.map(row)}</ul>
             </section>
           )}
-          <h3 className="label">{tr('Nach Muskel')}</h3>
           <MuscleAccordion
             sections={MUSCLE_ORDER.map((m) => ({
               m,

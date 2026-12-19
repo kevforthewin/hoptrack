@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { all, db, getMeta, patch, resetDb, save } from './db';
+import { all, db, getMeta, patch, resetDb, save, setMeta } from './db';
 import { targetFor } from './queries';
 import { createPlanFromTemplate, deloadState, fixSlotEntries, setDeloadThisWeek, suggestNextDay } from './plans';
 import { toRemote } from '../sync/mapping';
@@ -59,7 +59,7 @@ describe('Pläne aus Vorlagen', () => {
   it('nächster Tag folgt dem zuletzt trainierten Tag desselben Plans', async () => {
     await createPlanFromTemplate('upper-lower');
     const days = (await all('planDays')).sort((a, b) => a.order - b.order);
-    expect(await suggestNextDay()).toBeUndefined();
+    expect(await suggestNextDay()).toBe(days[0].id);
     const train = async (dayId: string, at: number) => {
       const s = await save('sessions', { gymId: 'g', planDayId: dayId, startedAt: at });
       await save('sets', { sessionId: s.id, exerciseId: 'chest-press', setIndex: 1, isWarmup: false, createdAt: at, weightKg: 40, reps: 8 });
@@ -72,6 +72,18 @@ describe('Pläne aus Vorlagen', () => {
     await train(days[3].id, 9);
     expect(await suggestNextDay()).toBe(days[0].id);
     expect(await db.planDays.count()).toBe(4);
+  });
+
+  it('nächster Tag gehört zum aktiven Plan – nach Planwechsel der erste Tag des neuen Plans', async () => {
+    const ul = await createPlanFromTemplate('upper-lower');
+    const ulDays = (await all('planDays')).filter((d) => d.planId === ul.id).sort((a, b) => a.order - b.order);
+    const s = await save('sessions', { gymId: 'g', planDayId: ulDays[0].id, startedAt: 5 });
+    await save('sets', { sessionId: s.id, exerciseId: 'chest-press', setIndex: 1, isWarmup: false, createdAt: 5, weightKg: 40, reps: 8 });
+    expect(await suggestNextDay()).toBe(ulDays[1].id);
+    const ppl = await createPlanFromTemplate('ppl');
+    await setMeta('activePlanId', ppl.id);
+    const pplDays = (await all('planDays')).filter((d) => d.planId === ppl.id).sort((a, b) => a.order - b.order);
+    expect(await suggestNextDay()).toBe(pplDays[0].id);
   });
 
   it('Deload: Intervall ab erstem Training, manuell übersteuerbar, zählt nicht für Progression', async () => {

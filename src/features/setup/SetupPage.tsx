@@ -198,7 +198,7 @@ export function SetupPage() {
 
           {step === 'pick' && (
             <>
-              <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Mein Vorschlag für dich')}</h1>
+              <h1 className="text-[1.75rem] font-bold leading-tight">{tr('Unser Vorschlag für dich')}</h1>
               <p className="mt-2 text-sm text-slate-400">{tr('Alle funktionieren – nimm den, der sich für dich gut anfühlt.')}</p>
               <div className="mt-5 space-y-2" role="radiogroup" aria-label={tr('Plan')}>
                 {recs.map((r, i) => {
@@ -269,7 +269,7 @@ export function SetupPage() {
               </div>
               <div className="sticky bottom-0 mt-4 bg-black pb-[env(safe-area-inset-bottom)] pt-2">
                 <Button className="w-full" onClick={() => nav('/')}>
-                  {tr("Passt so – los geht's")}
+                  {tr('Passt so – los geht’s')}
                 </Button>
                 {/* nimmt die Angst, sich festzulegen – und ist der Weg zum Anpassen */}
                 <p className="py-3 text-center text-xs text-slate-500">
@@ -431,7 +431,7 @@ function DayCard({ name, first, dayId, exercises }: { name: string; first: boole
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 font-bold">
             {name}
-            {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">{tr('als Erstes')}</span>}
+            {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">{tr('heute dran')}</span>}
           </span>
           {!open && <span className="block truncate text-xs text-slate-500">{list.map(({ e }) => splitName(trName(e.name)).title).join(', ')}</span>}
         </span>

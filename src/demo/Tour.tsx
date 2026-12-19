@@ -58,12 +58,12 @@ function ModelVisual() {
         </span>
       </div>
       <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
-        <Link2 size={15} /> {tr('„Dieselbe wie in Südstadt?“ – Ja')} <ArrowDown size={14} />
+        <Link2 size={15} /> {tr('Dieselbe Maschine? – Match')} <ArrowDown size={14} />
       </div>
       <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
         <span className="flex items-center justify-between text-xs">
           <span className="text-slate-400">{tr('Studio Nippes · neu')}</span>
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">{tr('wie in Südstadt')}</span>
+          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">{tr('Matched · Südstadt')}</span>
         </span>
         <span className="mt-0.5 flex items-baseline justify-between">
           <span className="font-semibold">{tr('Brustpresse')}</span>
@@ -130,7 +130,7 @@ function PlanVisual() {
           <div key={d.name} className={`rounded-xl px-3 py-2 ${d.next ? 'bg-slate-800' : 'opacity-60'}`}>
             <span className="flex items-center justify-between text-sm font-semibold">
               {d.name}
-              {d.next && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('als Nächstes')}</span>}
+              {d.next && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>}
             </span>
             <span className="block truncate text-xs text-slate-400">{d.ex}</span>
           </div>
@@ -329,7 +329,7 @@ export function DemoBanner() {
   if (!demo) return null;
   return (
     <div className="mb-4 flex items-center gap-3 rounded-card bg-best/10 px-4 py-3 text-sm">
-      <span className="flex-1 text-best">{tr('Du siehst Beispieldaten. Probier alles aus – es wird nichts gespeichert, was andere sehen.')}</span>
+      <span className="flex-1 text-best">{tr('Du siehst Beispieldaten – probier alles aus.')}</span>
       <button
         type="button"
         className="shrink-0 font-semibold text-white"

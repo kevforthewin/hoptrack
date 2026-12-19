@@ -23,7 +23,7 @@ import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { decideNewHere, lastMachineFor, myGyms, prescriptionOf } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
-import { alternativesFor, defaultReps } from '../../domain/slots';
+import { alternativesFor, defaultReps, isCompound } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
@@ -275,13 +275,13 @@ export function ActiveSessionPage() {
     if (!session.finishedAt) await patch('sessions', session.id, { finishedAt: Date.now() });
     nav(`/session/${session.id}/summary`, { replace: true, state: open ? { open } : undefined });
   };
-  /** läuft → verwerfen; abgeschlossen (aus dem Verlauf bearbeitet) → löschen. Ohne Eintrag ohne Rückfrage. */
+  /** Training löschen (laufend oder aus dem Verlauf bearbeitet). Ohne Eintrag ohne Rückfrage. */
   const discard = async () => {
     const empty = !sets.length && !data.cardio.length;
     if (
       !empty &&
       !(await askConfirm(session.finishedAt ? tr('Das Training und alle Sets werden gelöscht.') : tr('Alle Sets dieses Trainings werden gelöscht.'), {
-        ok: session.finishedAt ? tr('Löschen') : tr('Verwerfen'),
+        ok: tr('Löschen'),
       }))
     )
       return;
@@ -342,7 +342,8 @@ export function ActiveSessionPage() {
     doneSets,
     visible.reduce((n, u) => n + Math.max(plannedOf(u), setsOf(u).filter((s) => !s.isWarmup).length), 0),
   );
-  const lastSetAt = work.length ? Math.max(...work.map((s) => s.createdAt)) : undefined;
+  const lastSet = work.reduce<(typeof work)[number] | undefined>((b, s) => (!b || s.createdAt > b.createdAt ? s : b), undefined);
+  const lastSetAt = lastSet?.createdAt;
 
   const machinesFor = (u?: Unit): GymMachine[] => (u ? machines.filter((m) => m.exerciseId === u.exercise.id) : []);
 
@@ -549,7 +550,7 @@ export function ActiveSessionPage() {
           </Button>
           {/* immer erreichbar am Listenende – nicht nur über „Fertig“ */}
           <button type="button" className="mt-6 w-full py-3 text-sm font-semibold text-red-400 active:opacity-60" onClick={discard}>
-            {session.finishedAt ? tr('Training löschen') : tr('Training verwerfen')}
+            {tr('Training löschen')}
           </button>
         </div>
       </div>
@@ -633,7 +634,7 @@ export function ActiveSessionPage() {
           </div>,
           document.body,
         )}
-      <RestTimer lastSetAt={lastSetAt} enabled={!session.finishedAt && doneSets < plannedSets} />
+      <RestTimer lastSetAt={lastSetAt} compound={!!lastSet && isCompound(lastSet.exerciseId)} enabled={!session.finishedAt && doneSets < plannedSets} />
     </>
   );
 }

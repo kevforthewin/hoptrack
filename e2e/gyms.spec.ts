@@ -12,7 +12,7 @@ async function secondGym(page: Page) {
   await page.getByRole('button', { name: 'Set speichern' }).first().click();
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
 
   // zweites Gym anlegen
@@ -100,4 +100,12 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await gymFilter.getByRole('button', { name: 'Iron Gym Test' }).click();
   await expect(page.getByText('Beinpresse').first()).toBeVisible();
   await expect(page.getByText('Hammercurl')).toHaveCount(0);
+  // Übungsdetail: unter der Kurve die letzten Trainings – antippen öffnet die Zusammenfassung
+  await page.getByText('Beinpresse').first().click();
+  const recent = page.getByRole('region', { name: 'Letzte Trainings' });
+  await expect(recent.getByRole('listitem')).toHaveCount(1);
+  await expect(recent.getByRole('listitem').first()).toContainText(/kg × \d+/);
+  await expect(recent.getByRole('listitem').first()).toContainText('Iron Gym Test');
+  await recent.getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/summary/);
 });

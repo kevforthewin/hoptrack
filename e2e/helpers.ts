@@ -21,7 +21,7 @@ export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experi
   await page.getByRole('button', { name: a.gear ?? /^Maschinen/ }).click();
   await page.getByPlaceholder(/Studio oder Stadtteil/).fill(gym);
   await page.getByText('als neues Gym anlegen').click();
-  await expect(page.getByRole('heading', { name: 'Mein Vorschlag für dich' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Unser Vorschlag für dich' })).toBeVisible();
 }
 
 /** Training des vorgeschlagenen Tages starten */

@@ -87,7 +87,13 @@ export const SLOTS: Slot[] = [
     alternatives: ['reverse-fly', 'face-pull', 'rear-delt-fly-db'],
   },
   { id: 'biceps', why: tr('Bizeps gezielt'), label: tr('Bizeps'), compound: false, alternatives: ['biceps-curl-machine', 'cable-curl', 'db-curl', 'ez-curl'] },
-  { id: 'biceps-2', why: tr('Bizeps und Unterarm'), label: tr('Bizeps (Variante)'), compound: false, alternatives: ['hammer-curl', 'cable-curl', 'db-curl'] },
+  {
+    id: 'biceps-2',
+    why: tr('Bizeps und Unterarm'),
+    label: tr('Bizeps (Variante)'),
+    compound: false,
+    alternatives: ['hammer-curl', 'preacher-curl', 'incline-db-curl', 'cable-curl'],
+  },
   { id: 'triceps', why: tr('Trizeps gezielt'), label: tr('Trizeps'), compound: false, alternatives: ['triceps-press', 'triceps-pushdown', 'dip-machine', 'skullcrusher'] },
   {
     id: 'triceps-2',
@@ -146,6 +152,42 @@ export const repsFor = (slot: Slot, style: RepStyle | boolean = 'normal') => {
 };
 /** Platz zu einer Übung (erste Vorlage, in der sie als Alternative steht) */
 export const slotOfExercise = (exerciseId: string) => SLOTS.find((x) => x.alternatives.includes(exerciseId));
+/**
+ * Bewegungsmuster: Übungen derselben Gruppe sind praktisch dieselbe Übung (Curl an Maschine, Kabel oder mit Kurzhantel).
+ * Eine Vorlage nimmt pro Tag höchstens eine davon – die Variante soll einen anderen Reiz setzen (z. B. Hammercurl).
+ */
+const MOVEMENTS: string[][] = [
+  ['biceps-curl-machine', 'cable-curl', 'db-curl', 'ez-curl', 'barbell-curl'],
+  ['triceps-press', 'triceps-pushdown'],
+  ['overhead-triceps', 'db-overhead-triceps'],
+  ['seated-row', 'cable-row'],
+  ['chest-press', 'bench-press', 'db-bench-press', 'smith-bench-press'],
+  ['shrug-machine', 'shrug'],
+];
+export const movementOf = (exerciseId: string) => MOVEMENTS.findIndex((g) => g.includes(exerciseId));
+
+/** Grundübungen ohne eigenen Vorlagen-Platz */
+const EXTRA_COMPOUND = new Set([
+  'smith-squat',
+  'deadlift',
+  'smith-incline-press',
+  'close-grip-bench-press',
+  'decline-bench-press',
+  'push-up',
+  'overhead-press',
+  'arnold-press',
+  'smith-shoulder-press',
+  'bench-dips',
+  'chin-up',
+  'inverted-row',
+  'front-squat',
+  'goblet-squat',
+  'db-rdl',
+  'sumo-deadlift',
+  'trap-bar-deadlift',
+]);
+/** Compound (mehrgelenkig, z. B. Kniebeuge, Bankdrücken) statt Isolation – braucht längere Pausen */
+export const isCompound = (exerciseId: string) => slotOfExercise(exerciseId)?.compound ?? EXTRA_COMPOUND.has(exerciseId);
 /**
  * Sätze/Wdh. für eine nachträglich hinzugefügte Übung – abgestuft wie in den Vorlagen (Grundübung 6–10, Isolation 10–15);
  * Übungen ohne Vorlagen-Platz: 8–12, Cardio: 1 Einheit.

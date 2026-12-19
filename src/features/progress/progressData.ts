@@ -1,3 +1,4 @@
+import { shortGymName } from '../../domain/gymName';
 import { tr } from '../../i18n';
 import { BRAND, CARDIO, GREY, PEACH, SERIES, WHITE } from '../../domain/palette';
 /**
@@ -155,7 +156,10 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
       exercises,
       gyms,
       gymColor: (id: string) => (id === ALL_GYMS ? WHITE : GYM_COLORS[Math.max(0, myGymIds.indexOf(id)) % GYM_COLORS.length]),
-      gymLabel: (id: string) => (id === ALL_GYMS ? 'alle Gyms' : (gymName.get(id) ?? '').split(/\s+/)[0]),
+      gymLabel: (id: string) => {
+        const g = gyms.find((x) => x.id === id);
+        return id === ALL_GYMS ? 'alle Gyms' : g ? shortGymName(g) : '';
+      },
       sessionInfo,
       cardio: cardioRaw.map((c) => ({ date: c.date, durationMin: c.durationMin })),
       goal: goal ?? 3,

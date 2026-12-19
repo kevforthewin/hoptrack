@@ -1,3 +1,4 @@
+import { shortGymName } from '../../domain/gymName';
 import { tr, trName } from '../../i18n';
 import { BRAND } from '../../domain/palette';
 /** Angeheftete Fortschritts-Karten: bester Satz, Veränderung seit dem ersten Training, Mini-Chart mit Bestwerten. */
@@ -38,10 +39,17 @@ async function buildCards(gymId?: string): Promise<{
   cards: CardData[];
   available: Exercise[];
 }> {
-  const [sets, sessions, exercises, machines] = await Promise.all([all('sets'), all('sessions'), all('exercises'), all('gymMachines')]);
+  const [sets, sessions, exercises, machines, gyms] = await Promise.all([all('sets'), all('sessions'), all('exercises'), all('gymMachines'), all('gyms')]);
   const start = new Map(sessions.filter((s) => !gymId || s.gymId === gymId).map((s) => [s.id, s.startedAt]));
   const ex = new Map(exercises.map((e) => [e.id, e]));
-  const mLabel = new Map(machines.map((m) => [m.id, m.label]));
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  const gymById = new Map(gyms.map((g) => [g.id, g]));
+  // Gerät der Kurve: Gym nur ohne Filter und bei mehreren Geräten, Gerätename nur, wenn er mehr sagt als der Übungsname
+  const machineInfo = (machineId: string | null, several: boolean, name = ''): string[] => {
+    const m = machineId ? machineById.get(machineId) : undefined;
+    const g = m && !gymId && several ? gymById.get(m.gymId) : undefined;
+    return [g ? shortGymName(g) : '', m && m.label.trim().toLowerCase() !== name.toLowerCase() ? m.label : ''].filter(Boolean);
+  };
   const work = sets.filter((s) => counted(s) && start.has(s.sessionId));
   const byEx = new Map<string, typeof work>();
   for (const s of work) byEx.set(s.exerciseId, [...(byEx.get(s.exerciseId) ?? []), s]);
@@ -92,7 +100,10 @@ async function buildCards(gymId?: string): Promise<{
     const last = points.at(-1)!;
     cards.push({
       exercise,
-      subtitle: [exercise.freeWeight ? (gymId ? tr('Free Weights') : tr('Free Weights · alle Gyms')) : tr('meistgenutzt · {0}', [mLabel.get(machineId ?? '') ?? tr('ohne Gerät')]), tr('Top-Set')].join(' · '),
+      subtitle: [
+        ...(exercise.freeWeight ? [gymId ? tr('Free Weights') : tr('Free Weights · alle Gyms')] : machineInfo(machineId, count.size > 1, exercise.name)),
+        tr('Top-Set'),
+      ].join(' · '),
       points,
       best,
       latestIsBest: points.length > 1 && last.pr,

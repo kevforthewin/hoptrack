@@ -20,7 +20,7 @@ describe('summarizeSession', () => {
     expect(r.workSets).toBe(13);
     expect(r.volumeKg).toBe(Math.round(72.5 * 19 + 66 * 31 + 66 * 30 + 54 * 22 + 200));
     expect(r.prs).toMatchObject([{ label: 'Bankdrücken', detail: '+2,5 kg', best: '72,5 kg × 7' }]);
-    expect(r.up).toMatchObject([{ label: 'Latzug', detail: '+2 Wdh.' }]);
+    expect(r.up).toMatchObject([{ label: 'Latzug', detail: '+2 Reps' }]);
     expect(r.same).toMatchObject([{ label: 'Rudern', detail: 'wie letztes Mal' }]);
     expect(r.down).toMatchObject([{ label: 'Butterfly', detail: '−2,3 kg' }]);
     expect(r.first).toMatchObject([{ label: 'Neu' }]);
@@ -37,7 +37,7 @@ describe('summarizeSession', () => {
       { stationId: 'c', label: 'Laufband', type: 'time_distance', sets: [{ durationSec: 1200, distanceM: 3100 }], history: [[{ durationSec: 1200, distanceM: 3000 }]] },
     ]);
     expect(r.prs.map((x) => [x.label, x.detail, x.best])).toEqual([
-      ['Klimmzüge', '+2 Wdh.', '8 Wdh.'],
+      ['Klimmzüge', '+2 Reps', '8 Reps'],
       ['Laufband', '+0,1 km', '3,1 km'],
     ]);
   });

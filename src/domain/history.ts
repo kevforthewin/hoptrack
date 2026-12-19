@@ -104,12 +104,18 @@ export function historyLevels(
 
 /**
  * Beste Ebene für Ziel und Vorbefüllung:
- * Freihantel → free; sonst Gerät, wenn vorhanden; sonst gleiches Modell; sonst nichts Vergleichbares.
- * Die Übungs-Ebene wird nur zur Orientierung angezeigt, nicht als Ziel genutzt.
+ * Freihantel → free; Gerät und gematchte Geräte (Machine Matching: dieselbe Maschine in anderen Gyms) gelten als EIN Verlauf –
+ * sonst wäre der Vorschlag nach einem Training im anderen Gym veraltet. Die Ebene ist die des letzten Trainings
+ * („Dieses Gerät“ oder „Matched · Gym“). Ohne beides: nichts Vergleichbares (Übungs-Ebene nur zur Orientierung).
  */
 export function bestLevel(levels: Record<HistoryLevel, LeveledHistory>, freeWeight?: boolean): LeveledHistory | null {
   if (freeWeight) return levels.free.sessions.length ? levels.free : null;
-  if (levels.machine.sessions.length) return levels.machine;
-  if (levels.model.sessions.length) return levels.model;
-  return null;
+  const own = levels.machine.sessions;
+  const matched = levels.model.sessions;
+  if (!own.length && !matched.length) return null;
+  if (!matched.length) return levels.machine;
+  if (!own.length) return levels.model;
+  const sessions = [...own, ...matched].sort((a, b) => a.date - b.date);
+  const lastIsOwn = own.includes(sessions.at(-1)!);
+  return { level: lastIsOwn ? 'machine' : 'model', sessions };
 }
