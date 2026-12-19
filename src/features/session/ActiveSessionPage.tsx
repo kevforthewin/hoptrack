@@ -629,7 +629,7 @@ export function ActiveSessionPage() {
       {/* Pause nach jedem Satz, außer nach dem letzten geplanten */}
       {undo &&
         createPortal(
-          <div className="fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] z-50 px-3">
+          <div className="vv-fix fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] z-50 px-3">
             <div className="mx-auto flex max-w-md animate-slide-up items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-black shadow-2xl">
               <span className="min-w-0 truncate font-medium">{undo.text}</span>
               <button

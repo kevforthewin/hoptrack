@@ -182,7 +182,7 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
 
   return createPortal(
     // beim Ausblenden nicht mehr bedienbar und für Screenreader/Tests unsichtbar
-    <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center ${closing ? 'pointer-events-none' : ''}`} aria-hidden={closing || undefined}>
+    <div className={`vv-fix fixed inset-0 z-50 flex items-end justify-center sm:items-center ${closing ? 'pointer-events-none' : ''}`} aria-hidden={closing || undefined}>
       <div
         ref={backdrop}
         className={`absolute inset-0 bg-black/70 ${closing ? (dragged.current ? '' : 'animate-backdrop-out') : 'animate-backdrop-in'}`}

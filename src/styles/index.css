@@ -27,5 +27,7 @@
   }
   .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500; }
   .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
+  /* iOS: unten fixierte Elemente nach dem Schließen der Tastatur wieder an den Rand (siehe local/viewportFix.ts) */
+  .vv-fix { translate: 0 var(--vv-shift, 0px); }
   .section-title { @apply mb-2 mt-6 text-xl font-bold; }
 }

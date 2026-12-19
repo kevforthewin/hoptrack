@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { installViewportFix } from './local/viewportFix';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { BottomNav } from './components/BottomNav';
@@ -46,6 +47,8 @@ const Dev3D = import.meta.env.DEV ? lazy(() => import('./dev/Dev3D')) : null;
 
 export default function App() {
   useSyncBootstrap();
+  // iOS: Menü & Co. nach dem Schließen der Tastatur wieder an den unteren Rand
+  useEffect(() => installViewportFix(), []);
   useEffect(() => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
     if (w.requestIdleCallback) w.requestIdleCallback(prefetch);

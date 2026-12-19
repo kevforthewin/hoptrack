@@ -154,7 +154,7 @@ export function ExerciseCleanupPage() {
               </Card>
             );
           })}
-          <div className="fixed inset-x-0 bottom-0 z-20 bg-black/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+          <div className="vv-fix fixed inset-x-0 bottom-0 z-20 bg-black/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
             <Button className="mx-auto block w-full max-w-lg" disabled={busy} onClick={mergeAll}>
               {busy
                 ? tr('Einen Moment …')
