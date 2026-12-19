@@ -202,7 +202,7 @@ const SLIDES = [
     visual: StartVisual,
     kicker: tr('So startest du'),
     title: tr('In drei Schritten startklar.'),
-    text: tr('Ohne Konto bleiben alle Daten auf deinem Handy.'),
+    text: tr('Kostenlos, ohne Abo und ohne Konto – deine Daten bleiben auf deinem Handy.'),
   },
 ];
 

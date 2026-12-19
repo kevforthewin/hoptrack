@@ -34,6 +34,19 @@ test('neuer Nutzer: einrichten, ersten Set eintragen, Training beenden', async (
   await expect(map).toHaveAttribute('data-primary', /\S/);
   await expect(map.locator('canvas[data-ready="1"]')).toHaveCount(2);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/summary-muscles.png`, fullPage: true });
+
+  // Teilen ohne Feed: Story-Bild (1080 × 1920) als Vorschau, dann Teilen bzw. Speichern
+  await page.getByRole('button', { name: 'Training teilen' }).click();
+  const preview = page.getByTestId('share-preview');
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1080, 1920]);
+  const download = page.waitForEvent('download');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^(Teilen|Bild speichern)$/ })
+    .click();
+  expect((await download).suggestedFilename()).toMatch(/^hoptrack-.+\.png$/);
+  if (process.env.SHOTS) await (await download).saveAs(`${process.env.SHOTS}/share-card.png`);
 });
 
 test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtbar, zurücksetzen', async ({ page }) => {
@@ -319,7 +332,7 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   // Technik über „?“ – Karte bleibt unberührt
   const card = sheet.getByRole('button', { name: 'Hammercurl', exact: true });
   await expect(card).toBeVisible();
-  await sheet.getByRole('button', { name: 'Technik: Hammercurl' }).click();
+  await sheet.getByRole('button', { name: 'Technik: Hammercurl', exact: true }).click();
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
   // eigene Tipps zur Übung
   await expect(page.getByRole('heading', { name: 'Tipps' })).toBeVisible();

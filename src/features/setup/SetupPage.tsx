@@ -278,6 +278,12 @@ export function SetupPage() {
                     {tr('Jetzt anpassen')}
                   </button>
                 </p>
+                <p className="pb-3 text-center text-xs text-slate-500">
+                  {tr('Schon Trainings in Hevy oder Strong?')}{' '}
+                  <button type="button" className="font-semibold text-white underline underline-offset-2" onClick={() => nav('/profile', { state: { openData: true } })}>
+                    {tr('Mitnehmen')}
+                  </button>
+                </p>
               </div>
             </>
           )}

@@ -29,13 +29,15 @@ import { hasDemo, loadDemo, removeDemo } from '../../demo/demoData';
 
 export function ProfilePage() {
   const nav = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const loc = useLocation();
+  const from = (loc.state as { from?: string } | null)?.from;
   // Profil liegt oben rechts auf den Hauptseiten: zurück dorthin, sonst zum Training
   const back = () => nav(from ?? '/');
   const [msg, setMsg] = useState('');
   const [tour, setTour] = useState(false);
   const [feedback, setFeedback] = useState(false);
-  const [dataOpen, setDataOpen] = useState(false);
+  // aus der Einrichtung („Schon Trainings in Hevy oder Strong?“): Daten-Bereich gleich offen
+  const [dataOpen, setDataOpen] = useState((loc.state as { openData?: boolean } | null)?.openData === true);
   const demo = useLiveQuery(hasDemo, []);
   const hasOwnData = useLiveQuery(async () => (await db.sessions.count()) > 0, []);
   const file = useRef<HTMLInputElement>(null);
@@ -321,6 +323,7 @@ function TrainingSettings() {
         hint={isNative ? tr('Ton und Mitteilung – auch bei gesperrtem Handy.') : tr('Ton, solange HopTrack geöffnet ist.')}
       />
       <ToggleRow k="keepAwake" label={tr('Bildschirm im Training anlassen')} hint={tr('Damit der Rest Timer sichtbar bleibt. Braucht etwas mehr Akku.')} />
+      <ToggleRow k="effortInput" label={tr('Anstrengung pro Set')} hint={tr('Wie viele Reps wären noch drin? Am Limit steigert HopTrack erst beim nächsten Mal.')} />
       <ToggleRow k="plateCalc" label={tr('Scheibenrechner')} hint={tr('Bei Langhantel-Übungen: welche Scheiben pro Seite.')} />
       <ToggleRow k="backupReminder" label={tr('An Sicherung erinnern')} hint={tr('Nur ohne Konto, höchstens einmal im Monat.')} />
     </>

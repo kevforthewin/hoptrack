@@ -442,6 +442,8 @@ function SetEditor({
   const bw = type === 'bodyweight';
   const [w, setW] = useState<number | undefined>(logged?.weightKg ?? hint.weightKg ?? (bw ? 0 : undefined));
   const [r, setR] = useState<number | undefined>(logged?.reps ?? hint.reps);
+  const [rir, setRir] = useState<number | undefined>(logged?.rir);
+  const effort = useToggle('effortInput');
   const ok = r !== undefined && r > 0 && (w !== undefined || bw);
 
   return (
@@ -479,6 +481,25 @@ function SetEditor({
         onMinus={() => setR(Math.max(0, (r ?? 0) - 1))}
         onPlus={() => setR((r ?? 0) + 1)}
       />
+      {effort && (
+        <div className="mt-2" role="radiogroup" aria-label={tr('Reps noch drin')}>
+          <span className="mb-1 block text-xs text-slate-400">{tr('Wie viele Reps wären noch drin?')}</span>
+          <div className="flex gap-1.5">
+            {[0, 1, 2, 3].map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={rir === k}
+                onClick={() => setRir(rir === k ? undefined : k)}
+                className={`h-10 flex-1 rounded-xl text-sm font-semibold tabular-nums ${rir === k ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+              >
+                {k === 0 ? tr('0 – Limit') : k === 3 ? '3+' : k}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="mt-3 flex gap-2">
         {logged && (
           <button type="button" className="h-12 flex-1 rounded-2xl bg-slate-700 font-semibold" onClick={onClose}>
@@ -489,7 +510,7 @@ function SetEditor({
           type="button"
           disabled={!ok}
           className="flex h-12 flex-[2] items-center justify-center gap-2 rounded-2xl bg-white font-bold text-black active:bg-emerald-400 disabled:opacity-40"
-          onClick={() => ok && onSave({ weightKg: w ?? 0, reps: r, excluded: logged?.excluded ?? false })}
+          onClick={() => ok && onSave({ weightKg: w ?? 0, reps: r, excluded: logged?.excluded ?? false, ...(effort ? { rir } : {}) })}
         >
           <Check size={20} strokeWidth={3} /> {logged ? tr('Änderung speichern') : tr('Set speichern')}
         </button>

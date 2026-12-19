@@ -142,6 +142,49 @@ const TIPS: Record<string, string[]> = {
   'leg-raise': ['Becken am Ende Richtung Bauch einrollen – so arbeitet der Bauch und nicht nur die Hüftbeuger.', 'Leichter: Knie anziehen statt gestreckte Beine.'],
   plank: ['Körper bildet eine Linie von Kopf bis Fuß.', 'Lieber kürzer und sauber als lange mit durchhängender Hüfte.', 'Schwerer: ein Bein anheben.'],
   'rotary-torso': ['Langsam drehen, die Hüfte bleibt fest im Sitz.', 'Beide Seiten gleich oft trainieren.'],
+  // Erweiterung 2026-12
+  'overhead-press': [
+    'Unterarme stehen unten senkrecht unter der Stange.',
+    'Bauch und Po fest – so bleibt der Rücken gerade.',
+    'Spüren solltest du es vor allem vorne und seitlich an der Schulter.',
+  ],
+  'arnold-press': ['Lieber etwas leichter als beim normalen Schulterdrücken – die Drehung macht es schwerer.', 'Gleichmäßig und langsam, nicht reißen.'],
+  'front-squat': [
+    'Ellenbogen hoch halten hält den Oberkörper aufrecht.',
+    'Etwas weniger Gewicht als bei der Kniebeuge mit der Stange auf dem Rücken.',
+    'Spüren solltest du es vor allem vorne im Oberschenkel.',
+  ],
+  'trap-bar-deadlift': ['Einsteigerfreundlicher als Kreuzheben mit der Langhantel – der Rücken bleibt leichter gerade.', 'Arme sind nur Haken, gedrückt wird mit den Beinen.'],
+  'front-raise': ['Nur bis Schulterhöhe – höher arbeitet vor allem der Nacken.', 'Abwechselnd links und rechts geht auch.'],
+  'cable-front-raise': ['Das Kabel hält die Spannung auch unten – deshalb reicht wenig Gewicht.', 'Nur bis Schulterhöhe heben.'],
+  'straight-arm-pulldown': ['Spüren solltest du es seitlich am Rücken, nicht im Trizeps.', 'Gut als Aufwärmen vor Latzug oder Klimmzügen.'],
+  'triceps-kickback': ['Leichtes Gewicht reicht – oben kurz halten bringt mehr als Schwung.', 'Oberarm bleibt die ganze Zeit eng am Körper.'],
+  'pendlay-row': ['Die Stange liegt bei jeder Wiederholung kurz ab – kein Schwung aus dem Rücken.', 'Spüren solltest du es im ganzen oberen Rücken.'],
+  'rack-pull': ['Mehr Gewicht als beim Kreuzheben ist möglich – trotzdem sauber bleiben.', 'Gut, um den oberen Teil des Kreuzhebens zu üben.'],
+  'good-morning': ['Mit leichter Stange anfangen, die Bewegung ist ungewohnt.', 'Spüren solltest du es hinten im Oberschenkel und im Po.'],
+  'close-grip-pulldown': ['Untergriff nimmt den Bizeps stärker mit.', 'Brust zur Stange, nicht die Stange zum Hals.'],
+  'rope-hammer-curl': ['Oben die Seilenden leicht auseinanderziehen.', 'Spüren solltest du es im Bizeps und am Unterarm.'],
+  'reverse-curl': ['Deutlich weniger Gewicht als beim normalen Curl.', 'Stärkt Unterarm und Griff.'],
+  'lying-leg-raise': ['Hände unter den Po legen, wenn der untere Rücken abhebt.', 'Zu schwer? Knie beugen.'],
+  'crunch-floor': ['Kinn bleibt etwa eine Faust von der Brust entfernt.', 'Kleine Bewegung reicht – der untere Rücken bleibt am Boden.'],
+  'glute-bridge': ['Füße näher am Po = mehr Po, weiter weg = mehr Beinbeuger.', 'Schwerer: einbeinig oder mit Gewicht auf der Hüfte.'],
+  'upright-row': ['Bei Schulterschmerzen lieber Seitheben machen.', 'Griff etwas breiter als schulterbreit schont die Schultern.'],
+  skullcrusher: ['SZ-Stange schont die Handgelenke.', 'Mit leichtem Gewicht starten – die Stange kommt dem Kopf nahe.'],
+  'concentration-curl': ['Oben kurz halten und den Bizeps fest anspannen.', 'Langsam ablassen bringt mehr als schweres Gewicht.'],
+  'kettlebell-swing': [
+    'Die Kettlebell schwingt bis etwa Brusthöhe, nicht über den Kopf.',
+    'Rücken bleibt gerade, auch unten zwischen den Beinen.',
+    'Spüren solltest du es im Po und hinten im Oberschenkel.',
+  ],
+  'push-up': ['Zu schwer? Hände auf eine Bank oder Knie am Boden.', 'Zu leicht? Füße erhöht oder langsamer ablassen.'],
+  'captains-chair': ['Zu schwer? Knie anziehen statt Beine gestreckt.', 'Schultern aktiv nach unten drücken.'],
+  'cable-crunch': ['Gewicht so wählen, dass du 12–15 Reps sauber schaffst.', 'Ausatmen beim Einrollen.'],
+  'bulgarian-split-squat': [
+    'Fuß auf der Bank ist nur Ablage – das vordere Bein arbeitet.',
+    'Leicht nach vorne lehnen nimmt den Po mehr mit.',
+    'Erst ohne Gewicht üben, das Gleichgewicht braucht etwas.',
+  ],
+  'russian-twist': ['Zu schwer? Füße am Boden lassen.', 'Langsam drehen statt hin- und herschwingen.'],
   // Cardio
   treadmill: ['Leichte Steigung (1–2 %) entspricht eher dem Laufen draußen.', 'Nicht an den Griffen festhalten.'],
   bike: ['Sattel so hoch, dass das Bein unten fast gestreckt ist.', 'Locker und gleichmäßig treten – Puls im Gesprächstempo zum Aufwärmen.'],
@@ -164,6 +207,7 @@ const SAME: Record<string, string> = {
   'barbell-curl': 'curl',
   'db-rdl': 'rdl',
   'pushdown-single': 'pushdown',
+  'smith-shoulder-press': 'shoulder-press',
 };
 
 export const tipsFor = (movementId: string): string[] => TIPS[movementId] ?? TIPS[SAME[movementId] ?? ''] ?? [];

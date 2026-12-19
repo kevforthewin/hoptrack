@@ -65,7 +65,7 @@ function group(sets: HistSet[], machines: Map<string, HistMachine>): LeveledHist
         machineId: list[0].machineId,
         gymId: m?.gymId,
         date: Math.min(...list.map((s) => s.date)),
-        sets: list.map(({ weightKg, reps, durationSec, distanceM }) => ({ weightKg, reps, durationSec, distanceM })),
+        sets: list.map(({ weightKg, reps, rir, durationSec, distanceM }) => ({ weightKg, reps, rir, durationSec, distanceM })),
       };
     })
     .sort((a, b) => a.date - b.date);

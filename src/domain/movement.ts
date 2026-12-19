@@ -231,6 +231,9 @@ export type Gear =
   | { k: 'kickback' }
   | { k: 'rotary' }
   | { k: 'mat' }
+  | { k: 'trapBar' }
+  | { k: 'kettlebell' }
+  | { k: 'rearBench' }
   | { k: 'treadmill' }
   | { k: 'bike' }
   | { k: 'crossTrainer' }

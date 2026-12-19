@@ -185,6 +185,8 @@ export interface SetEntry extends Owned {
   excludeReason?: ExcludeReason;
   /** Seite bei einseitigen Übungen */
   side?: 'links' | 'rechts';
+  /** optional: wie viele Reps wären noch drin gewesen (0–3, 3 = „3 oder mehr“) */
+  rir?: number;
   createdAt: number;
 }
 
@@ -216,6 +218,8 @@ export const CARDIO_KINDS = [
   { id: 'cross-trainer', label: tr('Crosstrainer'), distance: false },
   { id: 'rower', label: tr('Rudergerät'), distance: true },
   { id: 'stairs', label: tr('Stepper'), distance: false },
+  { id: 'skierg', label: tr('SkiErg'), distance: true },
+  { id: 'jump-rope', label: tr('Seilspringen'), distance: false },
   { id: 'swim', label: tr('Schwimmen'), distance: true },
   { id: 'walk', label: tr('Gehen'), distance: true },
   { id: 'other', label: tr('Sonstiges'), distance: false },

@@ -185,6 +185,19 @@ const EXTRA_COMPOUND = new Set([
   'db-rdl',
   'sumo-deadlift',
   'trap-bar-deadlift',
+  'cable-chest-press',
+  'landmine-press',
+  'single-arm-cable-row',
+  'chest-supported-row',
+  'iso-row',
+  'close-grip-pulldown',
+  'pendlay-row',
+  'rack-pull',
+  'good-morning',
+  'single-leg-press',
+  'single-leg-rdl',
+  'reverse-lunge',
+  'walking-lunge',
 ]);
 /** Compound (mehrgelenkig, z. B. Kniebeuge, Bankdrücken) statt Isolation – braucht längere Pausen */
 export const isCompound = (exerciseId: string) => slotOfExercise(exerciseId)?.compound ?? EXTRA_COMPOUND.has(exerciseId);

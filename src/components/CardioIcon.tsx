@@ -1,4 +1,4 @@
-import { Activity, Bike, ChevronsUp, Footprints, HeartPulse, MoveDiagonal, PersonStanding, Sailboat, Waves, type LucideIcon } from 'lucide-react';
+import { Activity, Bike, ChevronsUp, Footprints, HeartPulse, MoveDiagonal, MoveVertical, PersonStanding, Sailboat, Snowflake, Waves, type LucideIcon } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
   treadmill: Activity,
@@ -9,6 +9,8 @@ const ICONS: Record<string, LucideIcon> = {
   rower: Sailboat,
   stairs: ChevronsUp,
   swim: Waves,
+  skierg: Snowflake,
+  'jump-rope': MoveVertical,
   walk: PersonStanding,
   other: HeartPulse,
 };

@@ -72,3 +72,54 @@ test('Pausen-Signal und Bildschirm anlassen: im Profil an- und ausschaltbar', as
     await expect(sw).toHaveAttribute('aria-checked', 'true');
   }
 });
+
+test('Anstrengung pro Set: standardmäßig aus, im Profil an – „Reps noch drin“ wird mit dem Set gespeichert', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await expect(page.getByRole('radiogroup', { name: 'Reps noch drin' })).toHaveCount(0);
+  await page.goto('/#/profile');
+  const sw = page.getByRole('switch', { name: 'Anstrengung pro Set' });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await page.goBack();
+  const effort = page.getByRole('radiogroup', { name: 'Reps noch drin' });
+  await effort.getByRole('radio', { name: '0 – Limit' }).click();
+  await expect(effort.getByRole('radio', { name: '0 – Limit' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  // gespeichert: im Datensatz steht rir = 0
+  const rir = await page.evaluate(
+    () =>
+      new Promise<unknown[]>((ok) => {
+        const req = indexedDB.open('gym-tracker-pro');
+        req.onsuccess = () => {
+          const all = req.result.transaction('sets').objectStore('sets').getAll();
+          all.onsuccess = () => ok((all.result as { rir?: number }[]).map((s) => s.rir));
+        };
+      }),
+  );
+  expect(rir).toEqual([0]);
+  // nächstes Set startet ohne Auswahl
+  await expect(effort.getByRole('radio', { name: '0 – Limit' })).toHaveAttribute('aria-checked', 'false');
+});
+
+test('Einrichtung: „Schon Trainings in Hevy oder Strong?“ führt zum Import, Trainings werden übernommen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Überspringen' }).click();
+  await answerSetup(page, 'Iron Gym Test');
+  await page.getByRole('button', { name: 'Plan ansehen' }).click();
+  await expect(page.getByText('Schon Trainings in Hevy oder Strong?')).toBeVisible();
+  await page.getByRole('button', { name: 'Mitnehmen' }).click();
+  // Profil mit offenem Bereich „Daten & Sicherung“
+  await expect(page.getByRole('button', { name: 'Aus Hevy oder Strong übernehmen' })).toBeVisible();
+  const csv = [
+    '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"',
+    '"Pull","10 Dec 2026, 18:05","10 Dec 2026, 19:00","","Pendlay Row (Barbell)",,"",0,"normal",60,8,,,',
+    '"Pull","10 Dec 2026, 18:05","10 Dec 2026, 19:00","","Face Pull",,"",0,"normal",20,15,,,',
+  ].join('\n');
+  await page.getByTestId('external-input').setInputFiles({ name: 'hevy.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByRole('button', { name: '1 Trainings übernehmen' }).click();
+  await expect(page.getByText(/1 Trainings mit 2 Sets übernommen/)).toBeVisible();
+});

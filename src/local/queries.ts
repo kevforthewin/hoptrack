@@ -110,6 +110,7 @@ export async function exerciseHistSets(exerciseId: string, skipDeload = false): 
       date: sessions.get(s.sessionId)!.startedAt,
       weightKg: s.weightKg,
       reps: s.reps,
+      rir: s.rir,
       durationSec: s.durationSec,
       distanceM: s.distanceM,
     }));

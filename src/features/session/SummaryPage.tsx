@@ -1,10 +1,10 @@
 import { tn, tr, trName } from '../../i18n';
 import { defaultReps } from '../../domain/slots';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookmarkPlus, Check, Equal, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { BookmarkPlus, Check, Equal, Share, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, EmptyState, PageHeader } from '../../components/ui';
+import { Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, save } from '../../local/db';
 import { activePlan, setActivePlan } from '../../local/plans';
 import { dayFromSession } from '../../domain/sessionToDay';
@@ -19,6 +19,9 @@ import { askConfirm } from '../../components/confirm';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { workoutRoles } from '../../domain/muscleMap';
 import { MuscleLegend, MuscleMap } from '../../components/MuscleMap';
+import { LOCALE } from '../../i18n';
+import { shortGymName } from '../../domain/gymName';
+import { canvasBlob, renderShareCard, shareImage, type ShareCardInput } from './shareCard';
 
 const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weightKg, reps, durationSec, distanceM });
 
@@ -92,6 +95,7 @@ export function SummaryPage() {
       planDayId: day?.id,
       session,
       gymName: gym?.name ?? '',
+      gymShort: gym ? shortGymName(gym) : '',
       dayName: day?.name ?? importedTitle(session) ?? tr('Freies Training'),
       summary: summarizeSession(items),
       roles: workoutRoles(items.flatMap((i) => (i.exercise ? [i.exercise] : []))),
@@ -173,6 +177,18 @@ export function SummaryPage() {
         {s.prs.length + s.up.length + s.same.length + s.down.length > 0 && (
           <p className="text-xs text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
         )}
+        {s.workSets + data.cardio.length > 0 && (
+          <ShareButton
+            card={{
+              dayName: data.dayName,
+              gymName: data.gymShort,
+              date: new Date(startedAt).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+              duration: duration ? fmtMinutes(duration) : '–',
+              summary: s,
+              roles: data.roles,
+            }}
+          />
+        )}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => nav(`/session/${data.session.id}`)}>
             {tr('Bearbeiten')}
@@ -187,6 +203,62 @@ export function SummaryPage() {
           {tr('Training löschen')}
         </button>
       </div>
+    </>
+  );
+}
+
+/** Teilen ohne Feed: Story-Bild als Vorschau, dann übers Teilen-Menü des Handys (sonst als Bild speichern) */
+function ShareButton({ card }: { card: ShareCardInput }) {
+  const [open, setOpen] = useState(false);
+  const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    let url = '';
+    setMsg('');
+    renderShareCard(card)
+      .then(canvasBlob)
+      .then((blob) => {
+        url = URL.createObjectURL(blob);
+        if (live) setImg({ blob, url });
+      })
+      .catch(() => live && setMsg(tr('Bild konnte nicht erstellt werden.')));
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+      setImg(null);
+    };
+    // card wird beim Öffnen gelesen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const canShareFiles = typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] });
+  return (
+    <>
+      <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
+        <Share size={18} /> {tr('Training teilen')}
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={tr('Training teilen')}>
+        <div className="space-y-3">
+          <div className="mx-auto aspect-[9/16] max-h-[55vh] overflow-hidden rounded-2xl bg-slate-900">
+            {img && <img src={img.url} alt={tr('Vorschau des Bildes')} className="h-full w-full object-contain" data-testid="share-preview" />}
+          </div>
+          <p className="text-center text-xs text-slate-500">{tr('Nur ein Bild – kein Konto, kein Feed nötig.')}</p>
+          {msg && <p className="text-center text-sm text-slate-400">{msg}</p>}
+          <Button
+            className="w-full"
+            disabled={!img}
+            onClick={async () => {
+              if (!img) return;
+              const r = await shareImage(img.blob, `hoptrack-${card.dayName.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.png`, card.dayName);
+              if (r === 'saved') setMsg(tr('Bild gespeichert.'));
+              else if (r === 'shared') setOpen(false);
+            }}
+          >
+            {canShareFiles ? tr('Teilen') : tr('Bild speichern')}
+          </Button>
+        </div>
+      </Modal>
     </>
   );
 }

@@ -33,6 +33,15 @@ describe('computeTarget – Gewicht × Reps', () => {
     expect(t.sets).toEqual(s(42.5, 8, 8, 8));
   });
 
+  it('Reps noch drin: am Limit (0) geschafft → Gewicht halten, mit Reserve → steigern', () => {
+    const limit = s(40, 12, 12, 12).map((x, i) => ({ ...x, rir: i === 2 ? 0 : 1 }));
+    const t = computeTarget(base([limit]));
+    expect(t.reason).toBe('repeat');
+    expect(t.sets).toEqual(s(40, 12, 12, 12));
+    const easy = s(40, 12, 12, 12).map((x) => ({ ...x, rir: 2 }));
+    expect(computeTarget(base([easy])).reason).toBe('increase');
+  });
+
   it('steigert nicht, wenn zu wenige Sätze absolviert wurden', () => {
     const t = computeTarget(base([s(40, 12, 12)]));
     expect(t.reason).toBe('repeat');

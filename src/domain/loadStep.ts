@@ -68,6 +68,13 @@ const LOWER_IDS = new Set([
   'sumo-deadlift',
   'trap-bar-deadlift',
   'step-up',
+  'rack-pull',
+  'good-morning',
+  'single-leg-press',
+  'single-leg-rdl',
+  'reverse-lunge',
+  'walking-lunge',
+  'pull-through',
 ]);
 
 const ISOLATION_RE =

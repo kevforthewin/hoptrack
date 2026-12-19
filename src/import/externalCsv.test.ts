@@ -118,7 +118,20 @@ describe('Zuordnung', () => {
     ['Hip Thrust (Barbell)', 'hip-thrust'],
     ['Hip Abduction (Machine)', 'abductor'],
     ['Standing Calf Raise (Machine)', 'calf-raise'],
-    ['Calf Press on Leg Press', 'calf-raise'],
+    ['Calf Press on Leg Press', 'leg-press-calf-raise'],
+    ['Single Arm Cable Row', 'single-arm-cable-row'],
+    ['Chest Supported Incline Row (Dumbbell)', 'chest-supported-row'],
+    ['Pendlay Row (Barbell)', 'pendlay-row'],
+    ['Reverse Lunge (Dumbbell)', 'reverse-lunge'],
+    ['Walking Lunge (Dumbbell)', 'walking-lunge'],
+    ['Single Leg Romanian Deadlift (Dumbbell)', 'single-leg-rdl'],
+    ['Good Morning (Barbell)', 'good-morning'],
+    ['Nordic Hamstrings Curls', 'nordic-curl'],
+    ['Pallof Press', 'pallof-press'],
+    ['Cable Fly Crossovers', 'cable-fly'],
+    ['Low Cable Fly Crossovers', 'low-cable-fly'],
+    ['Single Arm Triceps Pushdown (Cable)', 'single-arm-pushdown'],
+    ['Face Pull', 'face-pull'],
     ['Bulgarian Split Squat', 'bulgarian-split-squat'],
     ['Hanging Leg Raise', 'hanging-leg-raise'],
     ['Cable Crunch', 'cable-crunch'],
@@ -137,6 +150,8 @@ describe('Zuordnung', () => {
     expect(cardioKindOf('Treadmill')).toBe('treadmill');
     expect(cardioKindOf('Running')).toBe('run');
     expect(cardioKindOf('Rowing Machine')).toBe('rower');
+    expect(cardioKindOf('Ski Erg')).toBe('skierg');
+    expect(cardioKindOf('Jump Rope')).toBe('jump-rope');
     expect(cardioKindOf('Walking Lunge (Dumbbell)')).toBeUndefined();
     expect(cardioKindOf('Bench Press (Barbell)')).toBeUndefined();
   });

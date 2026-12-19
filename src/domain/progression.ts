@@ -6,6 +6,8 @@ import type { ExerciseType } from '../model/types';
 export interface WorkSet {
   weightKg?: number;
   reps?: number;
+  /** optional: Reps, die noch drin gewesen wären (0 = am Limit) */
+  rir?: number;
   durationSec?: number;
   distanceM?: number;
 }
@@ -138,6 +140,15 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
   const planned = topSets.slice(0, p.sets).map((s) => s.reps ?? 0);
   const missing = planned.reduce((a, r) => a + Math.max(0, p.repMax - r), 0);
   const allAtMax = topSets.length >= p.sets && missing <= (p.sets >= 2 ? 1 : 0);
+
+  // am Limit geschafft (0 Reps drin): Gewicht halten, erst steigern, wenn es sich sicher anfühlt
+  if (allAtMax && topSets.slice(0, p.sets).some((s) => s.rir === 0)) {
+    return {
+      reason: 'repeat',
+      message: tr('{0}×{1} geschafft, aber am Limit – nochmal {2}, dann steigern.', [p.sets, p.repMax, fmtKg(top)]),
+      sets: repeat(p.sets, () => ({ weightKg: top, reps: p.repMax })),
+    };
+  }
 
   if (allAtMax) {
     const next = stepUp(top, inc(top), steps);

@@ -71,6 +71,55 @@ function dumbbell(mats: Mats) {
   }
   return shadow(g);
 }
+/** Trap Bar (Sechseck-Stange): Rahmen um die Füße, Griffe entlang z, Hülsen mit Scheiben außen (Mitte = Griffmitte) */
+function trapBar(mats: Mats, gripX: number) {
+  const g = new THREE.Group();
+  const hx = gripX + 0.07;
+  const zf = 0.42;
+  const zm = 0.2;
+  const pts = [V(0, 0, zf), V(hx, 0, zm), V(hx, 0, -zm), V(0, 0, -zf), V(-hx, 0, -zm), V(-hx, 0, zm)];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const c = pts[(i + 1) % pts.length];
+    const p = pipe(0.016, mats.chrome);
+    setPipe(p, a, c);
+    g.add(p);
+  }
+  for (const s of [-1, 1]) {
+    // Griff innen, quer verbunden mit dem Rahmen
+    const grip = pipe(0.017, mats.pad);
+    setPipe(grip, V(s * gripX, 0, -0.1), V(s * gripX, 0, 0.1));
+    g.add(grip);
+    for (const z of [-0.1, 0.1]) {
+      const r = pipe(0.014, mats.chrome);
+      setPipe(r, V(s * gripX, 0, z), V(s * hx, 0, z * 1.6));
+      g.add(r);
+    }
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 16), mats.chrome);
+    sleeve.rotation.z = Math.PI / 2;
+    sleeve.position.x = s * (hx + 0.19);
+    g.add(sleeve);
+    for (const [i, r] of [0.225, 0.18].entries()) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.045, 48), mats.plate);
+      plate.rotation.z = Math.PI / 2;
+      plate.position.x = s * (hx + 0.09 + i * 0.05);
+      g.add(plate);
+    }
+  }
+  return shadow(g);
+}
+/** Kettlebell: Kugel mit Bügel; Ursprung = Mitte des Bügels, Kugel hängt in -y */
+function kettlebell(mats: Mats) {
+  const g = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.085, 32, 20), mats.pad);
+  ball.position.y = -0.12;
+  ball.scale.y = 0.92;
+  g.add(ball);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 10, 32, Math.PI), mats.pad);
+  bow.position.y = -0.055;
+  g.add(bow);
+  return shadow(g);
+}
 /** Griff am Gerät: gummierter Zylinder entlang der Griffachse (Kind des Griffpunkts) */
 function handleGrip(mats: Mats) {
   const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.14, 16), mats.pad);
@@ -578,9 +627,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           });
           break;
         }
-        const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust'].includes(spec.id);
+        const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust', 'pendlay-row'].includes(spec.id);
         // SZ-Curl: kurze Stange mit kleinen Scheiben
-        const bb = add(spec.id === 'ez-curl' || spec.id === 'preacher-curl' ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
+        const bb = add(['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id) ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
         ups.push(() => {
           bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
         });
@@ -589,7 +638,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           add(shadow(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.02, 2.0), mats.base))).position.set(0, 0.01, s0.ankleC.z);
           add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.022, 2.0), new THREE.MeshStandardMaterial({ color: 0x3f3226, roughness: 0.75 }))).position.set(0, 0.011, s0.ankleC.z);
         }
-        if (has('bench')) {
+        if (has('bench') && spec.id !== 'skullcrusher') {
           // Bankdrücken: Ablage mit zwei Ständern am Kopfende, Haken knapp unter der Endposition
           const gms = sampleK(ctx, () => mid(gripPos(b, 'R'), gripPos(b, 'L')));
           const topBar = gms.reduce((a, c) => (c.y > a.y ? c : a));
@@ -643,7 +692,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           if (spec.cfg.only && spec.cfg.only.side !== S) continue;
           b.grip[S].add(dumbbell(mats));
         }
-        if (spec.cfg.only) {
+        if (spec.cfg.only && !has('seat')) {
           // Abstützen auf einer Flachbank
           const rest = W(b, spec.cfg.only.side === 'R' ? 'wristL' : 'wristR');
           const top = Math.max(0.1, rest.y - 0.05);
@@ -983,8 +1032,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       case 'smith': {
-        // Multipresse: Stange läuft in einem Schlitten an zwei senkrechten Führungen
-        const barAt = () => b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
+        // Multipresse: Stange läuft in einem Schlitten an zwei senkrechten Führungen (Kniebeuge: auf dem Rücken, Drücken: in den Händen)
+        const barAt = () =>
+          spec.id === 'smith-shoulder-press' ? mid(gripPos(b, 'R'), gripPos(b, 'L')) : b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
         const bb = add(barbell(mats, 2.0, 0.2));
         const bars = sampleK(ctx, barAt);
         const zR = bars.reduce((a, c) => a + c.z, 0) / bars.length;
@@ -1135,6 +1185,39 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         });
         const yaw0 = yaw();
         placeStack(V(-0.62, 0, colZ + 0.05), V(1, 0, 0.3), 1.9, () => Math.abs(yaw() - yaw0) * 0.18);
+        break;
+      }
+      case 'trapBar': {
+        const tb = add(trapBar(mats, Math.abs(gripPos(b, 'R').x)));
+        ups.push(() => {
+          tb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
+        });
+        add(shadow(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.02, 2.0), mats.base))).position.set(0, 0.01, s0.ankleC.z);
+        break;
+      }
+      case 'rearBench': {
+        // Flachbank hinter dem Körper: hinterer (linker) Fuß liegt mit dem Spann darauf
+        const a = W(b, 'ankleL');
+        const top = Math.max(0.2, a.y - 0.07);
+        const zc = a.z - 0.2;
+        add(cushion(V(0.05, top - 0.04, zc - 0.32), V(0.05, top - 0.04, zc + 0.22), 0.3, 0.08, mats));
+        add(tube(V(0.05, top - 0.09, zc - 0.25), V(0.05, top - 0.09, zc + 0.14), mats, 0.06));
+        for (const dz of [-0.25, 0.14]) {
+          add(tube(V(0.05, top - 0.09, zc + dz), V(0.05, 0.04, zc + dz), mats, 0.06));
+          add(footRail(V(-0.17, 0, zc + dz), V(0.27, 0, zc + dz), mats));
+        }
+        break;
+      }
+      case 'kettlebell': {
+        // hängt in Verlängerung der Arme (Schultermitte → Hände)
+        const kb = add(kettlebell(mats));
+        const sh = () => mid(W(b, 'shoulderR'), W(b, 'shoulderL'));
+        ups.push(() => {
+          const g = mid(gripPos(b, 'R'), gripPos(b, 'L'));
+          const dir = g.clone().sub(sh()).normalize();
+          kb.position.copy(g);
+          kb.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+        });
         break;
       }
       case 'mat': {

@@ -144,7 +144,7 @@ test('Tab Übungen: Muskelgruppen als Kacheln, antippen zeigt die Übungen, Such
   await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toBeVisible();
   await page.getByPlaceholder('Übung oder Muskel suchen').fill('curl');
   await expect(page.getByRole('heading', { name: 'Muskelgruppen' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Hammercurl/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Hammercurl/ }).first()).toBeVisible();
 });
 
 test('Profil oben rechts: von jeder Hauptseite erreichbar, zurück führt dorthin', async ({ page }) => {

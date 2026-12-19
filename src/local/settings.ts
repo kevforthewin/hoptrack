@@ -11,6 +11,8 @@ export const TOGGLES = {
   keepAwake: false,
   /** Startseite erinnert an eine Sicherung, solange kein Konto angemeldet ist */
   backupReminder: true,
+  /** im Set-Editor fragen, wie viele Reps noch drin gewesen wären (für die Steigerung) */
+  effortInput: false,
 } as const;
 export type Toggle = keyof typeof TOGGLES;
 

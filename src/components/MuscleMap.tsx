@@ -44,6 +44,18 @@ function load() {
   return cache;
 }
 
+/** eingefärbte Figuren (vorne, hinten) als Pixel – z. B. fürs Teilen-Bild */
+export async function muscleFigures(roles: Roles): Promise<Record<View, ImageData>> {
+  const layers = await load();
+  const paint = (v: View) => {
+    const L = layers[v];
+    const out = new ImageData(new Uint8ClampedArray(L.base.data), L.w, L.h);
+    tint(out.data, L.labels, roles);
+    return out;
+  };
+  return { front: paint('front'), back: paint('back') };
+}
+
 function Figure({ view, roles, label }: { view: View; roles: Roles; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = `${roles.primary.join()}|${roles.secondary.join()}`;
