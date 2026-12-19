@@ -33,6 +33,9 @@ export function RestTimer({ lastSetAt, enabled, compound }: { lastSetAt?: number
   const [skipped, setSkipped] = useState(0);
   const buzzed = useRef(0);
   const sound = useToggle('restSound');
+  // iOS: ändert sich ein fixierter Balken unten, während die Tastatur offen ist, springt die Seite ans Ende –
+  // beim Eintippen deshalb ausblenden (liegt dann ohnehin hinter der Tastatur); Signal und Vibration laufen weiter
+  const typing = useTyping();
   // iOS: Ton erst nach einer Berührung möglich – bei jedem Tippen im Training freischalten
   useEffect(() => {
     if (!sound) return;
@@ -67,7 +70,8 @@ export function RestTimer({ lastSetAt, enabled, compound }: { lastSetAt?: number
     }
   }, [visible, left, lastSetAt, sound]);
 
-  if (!visible || !lastSetAt) return null;
+  // Platzhalter immer gleich hoch: kein Höhensprung der Seite, wenn die Pause beginnt oder endet
+  if (!visible || !lastSetAt || typing) return <div className="h-28" aria-hidden />;
   const done = left === 0;
   const pct = Math.min(1, (now - lastSetAt) / ((restSec + add) * 1000));
   const shift = (d: number) => setExtra({ for: lastSetAt, sec: Math.max(-restSec + 15, add + d) });
@@ -140,4 +144,24 @@ export function RestTimer({ lastSetAt, enabled, compound }: { lastSetAt?: number
       )}
     </>
   );
+}
+
+/** true, solange ein Eingabefeld den Fokus hat (Bildschirmtastatur offen) */
+export function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const el = document.activeElement;
+      setTyping(!!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !(el as HTMLInputElement).readOnly);
+    };
+    // focusout feuert vor dem Fokuswechsel – erst danach nachsehen
+    const later = () => setTimeout(check, 0);
+    document.addEventListener('focusin', check);
+    document.addEventListener('focusout', later);
+    return () => {
+      document.removeEventListener('focusin', check);
+      document.removeEventListener('focusout', later);
+    };
+  }, []);
+  return typing;
 }

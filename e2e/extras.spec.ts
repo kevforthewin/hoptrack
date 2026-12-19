@@ -168,3 +168,19 @@ test('Unterwegs (einmalig): Training ohne Gym, Geräte ohne Vergleich, danach wi
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');
   await expect(card.getByTestId('origin')).toContainText('Orientierung 10 kg');
 });
+
+test('Pausen-Timer: beim Eintippen ausgeblendet (iOS springt sonst ans Seitenende), Seitenhöhe bleibt gleich', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  const height = await page.evaluate(() => document.body.scrollHeight);
+  const reps = page.getByRole('textbox', { name: 'Reps' });
+  await reps.click();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.scrollHeight)).toBe(height);
+  await page.keyboard.type('12');
+  await reps.blur();
+  await expect(page.getByRole('timer')).toBeVisible();
+});

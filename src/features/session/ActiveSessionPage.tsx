@@ -72,6 +72,9 @@ export function ActiveSessionPage() {
   const travelSession = isTravel(data?.session.gymId);
   const baseGym = useLiveQuery(async () => (travelSession && data ? travelBaseGym(data.session.startedAt) : ''), [travelSession, data?.session.startedAt]);
   const planGym = travelSession ? baseGym : data?.session.gymId;
+  // erst zeigen, wenn klar ist, welche Übungen weggelassen sind (sonst blitzen kurz alle auf) – danach nie wieder ausblenden
+  const planReady = useRef(false);
+  if (planGym !== undefined) planReady.current = true;
   const [picking, setPicking] = useState<Unit | null>(null);
   // „In Gym X weglassen“ ergibt nur Sinn, wenn du in mehr als einem Gym trainierst
   const gymCount = useLiveQuery(async () => (await myGyms()).length, []);
@@ -173,7 +176,7 @@ export function ActiveSessionPage() {
     }
   }, [!!data, newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (data === undefined || planGym === undefined) return null;
+  if (data === undefined || !planReady.current) return null;
   if (data === null)
     return (
       <>
@@ -736,6 +739,9 @@ function ScrollToFocus({ focusKey }: { focusKey?: string }) {
     }
     if (!focusKey) return;
     const t = setTimeout(() => {
+      // nie mitten im Eintippen scrollen (iOS-Tastatur)
+      const a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
       const el = document.querySelector<HTMLElement>(`[data-flip="${CSS.escape(focusKey)}"]`);
       if (!el) return;
       const r = el.getBoundingClientRect();
