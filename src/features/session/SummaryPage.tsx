@@ -1,8 +1,9 @@
 import { tn, tr, trName } from '../../i18n';
+import { gymDisplayName, isTravel, travelName } from '../../domain/travel';
 import { defaultReps } from '../../domain/slots';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookmarkPlus, Check, Equal, Share, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { BookmarkPlus, Check, Equal, MapPin, Share, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, save } from '../../local/db';
@@ -50,7 +51,8 @@ export function SummaryPage() {
         const exercise = await db.exercises.get(first.exerciseId);
         const machine = first.machineId ? await db.gymMachines.get(first.machineId) : undefined;
         const hist = await exerciseHistSets(first.exerciseId);
-        const free = !!exercise?.freeWeight || !machine;
+        const travel = isTravel(session.gymId);
+        const free = !!exercise?.freeWeight || (!machine && !travel);
         const levels = historyLevels(
           { machine, exerciseId: first.exerciseId, freeWeight: free },
           hist.filter((h) => h.date < session.startedAt),
@@ -69,6 +71,7 @@ export function SummaryPage() {
           type: exercise?.type ?? 'weight_reps',
           sets: list.sort((a, b) => a.setIndex - b.setIndex).map(toWork),
           history: used?.sessions.map((s) => s.sets) ?? [],
+          noCompare: travel && !exercise?.freeWeight,
         } as const;
       }),
     );
@@ -94,8 +97,8 @@ export function SummaryPage() {
       planCount,
       planDayId: day?.id,
       session,
-      gymName: gym?.name ?? '',
-      gymShort: gym ? shortGymName(gym) : '',
+      gymName: gymDisplayName(session.gymId, gym?.name),
+      gymShort: isTravel(session.gymId) ? travelName() : gym ? shortGymName(gym) : '',
       dayName: day?.name ?? importedTitle(session) ?? tr('Freies Training'),
       summary: summarizeSession(items),
       roles: workoutRoles(items.flatMap((i) => (i.exercise ? [i.exercise] : []))),
@@ -171,6 +174,7 @@ export function SummaryPage() {
         <Group icon={<Equal size={16} className="text-slate-500" />} title={tr('Wie letztes Mal')} items={s.same} accent="text-slate-500" />
         <Group icon={<TrendingDown size={16} className="text-red-400" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-red-400" />
         <Group icon={<Sparkles size={16} className="text-slate-400" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-slate-500" />
+        <Group icon={<MapPin size={16} className="text-slate-400" />} title={tr('Unterwegs an Geräten – ohne Vergleich')} items={s.other} accent="text-slate-500" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}

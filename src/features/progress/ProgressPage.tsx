@@ -1,4 +1,5 @@
 import { tr, trName } from '../../i18n';
+import { isTravel, travelName } from '../../domain/travel';
 import { LOCALE } from '../../i18n';
 import { SERIES, TOOLTIP_STYLE } from '../../domain/palette';
 import { useEffect, useMemo, useState } from 'react';
@@ -174,7 +175,8 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
           : Math.max(...list.map((s) => e1rm(s.weightKg ?? 0, s.reps ?? 0)));
     const bySeries = new Map<string, typeof sets>();
     for (const s of sets) {
-      const k = exercise.freeWeight ? 'free' : (s.machineId ?? 'free');
+      // unterwegs an fremden Geräten: eigene Kurve, nicht mit Free Weights oder dem Gerät zuhause vermischt
+      const k = exercise.freeWeight ? 'free' : (s.machineId ?? (s.travel ? 'travel' : 'free'));
       bySeries.set(k, [...(bySeries.get(k) ?? []), s]);
     }
     const recent: RecentSession[] = [];
@@ -190,7 +192,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
           id,
           key: k,
           date: l[0].date,
-          gym: gymShort.get(sessionGym.get(id) ?? '') ?? '',
+          gym: isTravel(sessionGym.get(id)) ? travelName() : (gymShort.get(sessionGym.get(id) ?? '') ?? ''),
           sets: [...l].sort((a, b) => a.setIndex - b.setIndex || (a.side ?? '').localeCompare(b.side ?? '')),
           pr: best > -Infinity && v > best + 1e-9,
         });
@@ -199,7 +201,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
       return {
         key: k,
         gymId: m?.gymId,
-        label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : tr('Free Weights · alle Gyms'),
+        label: m ? `${gyms.get(m.gymId) ?? ''} · ${m.label}` : k === 'travel' ? tr('Unterwegs · andere Geräte') : tr('Free Weights · alle Gyms'),
         sub: m && m.exercise && m.exercise.name.toLowerCase() !== m.label.toLowerCase() ? trName(m.exercise.name) : '',
         modelId: m ? keys.get(m.id) : undefined,
         points: [...bySession.values()]

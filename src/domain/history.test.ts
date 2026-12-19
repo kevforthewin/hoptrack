@@ -19,6 +19,22 @@ const set = (sessionId: string, machineId: string | undefined, date: number, wei
 const sets: HistSet[] = [set('s1', 'a1', 1, 50), set('s1', 'a1', 1, 50, 2), set('s2', 'b1', 2, 55), set('s3', 'c1', 3, 70), set('s4', 'c2', 4, 30)];
 
 describe('historyLevels', () => {
+  it('Unterwegs: fremde Geräte sind nie „dieses Gerät“ – nur Orientierung; Free Weights zählen normal', () => {
+    const trip = { ...set('t1', undefined, 6, 90), travel: true };
+    // zuhause neues Gerät ohne eigene Sätze: Unterwegs-Satz zählt nicht als Verlauf
+    const home = historyLevels({ machine: { id: 'a9', gymId: 'A', exerciseId: 'bp' }, exerciseId: 'bp' }, [trip], machines);
+    expect(home.machine.sessions).toHaveLength(0);
+    expect(bestLevel(home)).toBeNull();
+    expect(home.exercise.sessions.map((x) => x.sessionId)).toEqual(['t1']);
+    // im Unterwegs-Training: kein Vergleich, auch nicht mit Sätzen ohne Gerät von früher
+    const away = historyLevels({ exerciseId: 'bp', travel: true }, [...sets, set('old', undefined, 0, 40)], machines);
+    expect(bestLevel(away)).toBeNull();
+    expect(away.exercise.sessions).toHaveLength(5);
+    // Free Weights: der Unterwegs-Satz zählt wie überall
+    const free = historyLevels({ exerciseId: 'bp', freeWeight: true }, [trip], machines);
+    expect(bestLevel(free, true)?.sessions.map((x) => x.sessionId)).toEqual(['t1']);
+  });
+
   it('trennt Gerät, gleiches Modell und Übung', () => {
     const l = historyLevels({ machine: machines[0], exerciseId: 'bp' }, sets, machines);
     expect(l.machine.sessions.map((s) => s.sessionId)).toEqual(['s1']);

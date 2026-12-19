@@ -28,6 +28,8 @@ export interface HistSet extends WorkSet {
   date: number;
   setIndex: number;
   side?: 'links' | 'rechts';
+  /** aus einem Training „Unterwegs“: Geräte-Werte nicht vergleichbar */
+  travel?: boolean;
   /** Aufwärm- und „zählt nicht“-Sätze werden vorher herausgefiltert */
 }
 
@@ -76,7 +78,7 @@ function group(sets: HistSet[], machines: Map<string, HistMachine>): LeveledHist
  * `sets` = alle gewerteten Arbeitssätze des Nutzers (ggf. vorgefiltert auf die Übung).
  */
 export function historyLevels(
-  target: { machine?: HistMachine; exerciseId: string; freeWeight?: boolean },
+  target: { machine?: HistMachine; exerciseId: string; freeWeight?: boolean; travel?: boolean },
   sets: HistSet[],
   machines: HistMachine[],
   excludeSessionId?: string,
@@ -85,15 +87,18 @@ export function historyLevels(
   const relevant = sets.filter((s) => s.exerciseId === target.exerciseId && s.sessionId !== excludeSessionId);
   const machine = target.machine;
   // ohne Gerät (Geräteübung, hier noch nichts angelegt): nur Sätze, die ebenfalls ohne Gerät erfasst wurden
-  const unassigned = relevant.filter((s) => !s.machineId);
+  // unterwegs an fremden Geräten erfasst: nie „dieses Gerät“ (nur Übung allgemein)
+  const unassigned = relevant.filter((s) => !s.machineId && !s.travel);
   const own = machine ? relevant.filter((s) => s.machineId === machine.id) : [];
   // Gerät gerade erst angelegt (z. B. beim ersten Satz): bisher ohne Gerät erfasste Sätze zählen weiter als „dieses Gerät“ –
   // sonst verschwindet „Vorher“ mitten in der Übung und die Zusammenfassung meldet fälschlich „Zum ersten Mal“
-  const sameMachine = machine ? (own.length ? own : unassigned) : target.freeWeight ? [] : unassigned;
+  // unterwegs: Geräteübung ohne Vergleich (nur Orientierung)
+  const sameMachine = target.travel && !target.freeWeight ? [] : machine ? (own.length ? own : unassigned) : target.freeWeight ? [] : unassigned;
   const key = machine ? (mMap.get(machine.id)?.deviceKey ?? deviceKeyOf(machine)) : undefined;
-  const sameModel = key
-    ? relevant.filter((s) => s.machineId && s.machineId !== machine!.id && (mMap.get(s.machineId)?.deviceKey ?? deviceKeyOf(mMap.get(s.machineId))) === key)
-    : [];
+  const sameModel =
+    key && !target.travel
+      ? relevant.filter((s) => s.machineId && s.machineId !== machine!.id && (mMap.get(s.machineId)?.deviceKey ?? deviceKeyOf(mMap.get(s.machineId))) === key)
+      : [];
   return {
     machine: { level: 'machine', sessions: group(sameMachine, mMap) },
     model: { level: 'model', sessions: group(sameModel, mMap) },

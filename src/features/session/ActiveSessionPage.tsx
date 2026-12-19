@@ -1,4 +1,5 @@
 import { tr, trName } from '../../i18n';
+import { gymDisplayName, isTravel } from '../../domain/travel';
 import { useToggle } from '../../local/settings';
 import { useWakeLock } from '../../local/wakeLock';
 import { splitOfDayName } from '../../domain/exerciseGroups';
@@ -178,6 +179,9 @@ export function ActiveSessionPage() {
     );
 
   const { session, gym, day, sets, machines } = data;
+  // „Unterwegs“: kein Gym-Eintrag, keine Geräte anlegen, nichts fürs Gym merken
+  const travel = isTravel(session.gymId);
+  const gymLabel = gymDisplayName(session.gymId, gym?.name);
   const mf = session.machineFor ?? {};
   const machineOf = (u: Unit) => machines.find((m) => m.id === mf[u.key]);
   const setsOf = (u: Unit): SetEntry[] => {
@@ -370,10 +374,11 @@ export function ActiveSessionPage() {
       key={`${u.key}${side ?? ''}`}
       pair={pair}
       side={side}
-      hideNewHere={pair === 'second'}
+      hideNewHere={pair === 'second' || travel}
+      travel={travel}
       onCollapse={pair === 'second' ? undefined : () => collapse(group[0].key)}
       decideAlso={
-        pair === 'first' && group[1] && !group[1].exercise.freeWeight
+        pair === 'first' && group[1] && !group[1].exercise.freeWeight && !travel
           ? async (same) => {
               const other = machineOf(group[1]) ?? (await createMachine(group[1]));
               await decideNewHere(group[1].exercise.id, session.gymId, other, same);
@@ -390,14 +395,14 @@ export function ActiveSessionPage() {
       alternatives={machinesFor(u)}
       prescription={prescriptionOf(u.pde)}
       sets={side ? setsOf(u).filter((x) => (x.side ?? 'links') === side) : setsOf(u)}
-      onPickMachine={() => setPicking(u)}
-      ensureMachine={u.exercise.freeWeight ? undefined : () => createMachine(u)}
+      onPickMachine={() => !travel && setPicking(u)}
+      ensureMachine={u.exercise.freeWeight || travel ? undefined : () => createMachine(u)}
       plan={
         day
           ? {
               gymName: gym?.name ?? tr('diesem Gym'),
               dayName: day.name,
-              onExcludeGym: u.pde && (gymCount ?? 0) > 1 ? () => group.forEach((x) => excludeInGym(x)) : undefined,
+              onExcludeGym: u.pde && !travel && (gymCount ?? 0) > 1 ? () => group.forEach((x) => excludeInGym(x)) : undefined,
               onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
               onAdd: u.pde ? undefined : () => group.forEach((x) => addToPlan(x)),
             }
@@ -432,7 +437,7 @@ export function ActiveSessionPage() {
       <ProgressBar
         title={day?.name ?? tr('Freies Training')}
         onBack={() => (session.finishedAt && canGoBack() ? nav(-1) : nav('/'))}
-        gymName={gym?.name ?? ''}
+        gymName={gymLabel}
         done={doneSets}
         planned={plannedSets}
         action={
@@ -603,6 +608,7 @@ export function ActiveSessionPage() {
           planned={data.exercises.get(replacing.pde.exerciseId) ?? replacing.exercise}
           current={replacing.exercise}
           gymName={gym?.name ?? tr('diesem Gym')}
+          noRemember={travel}
           options={alternativesFor(replacing.pde.exerciseId)
             .map((id) => data.exercises.get(id))
             .filter((e): e is Exercise => !!e)

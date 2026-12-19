@@ -28,6 +28,7 @@ export function shareHighlights(s: SessionSummary, max: number): (ExerciseSummar
     ...s.up.map((x) => ({ ...x, tag: x.detail, color: C.up })),
     ...s.same.map((x) => ({ ...x, tag: '=', color: C.muted })),
     ...s.first.map((x) => ({ ...x, tag: tr('neu'), color: C.muted })),
+    ...s.other.map((x) => ({ ...x, tag: '', color: C.muted })),
     ...s.down.map((x) => ({ ...x, tag: x.detail, color: C.down })),
   ].slice(0, max);
 }

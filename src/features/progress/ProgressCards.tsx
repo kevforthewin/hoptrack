@@ -1,4 +1,5 @@
 import { shortGymName } from '../../domain/gymName';
+import { isTravel } from '../../domain/travel';
 import { tr, trName } from '../../i18n';
 import { BRAND } from '../../domain/palette';
 /** Angeheftete Fortschritts-Karten: bester Satz, Veränderung seit dem ersten Training, Mini-Chart mit Bestwerten. */
@@ -50,7 +51,9 @@ async function buildCards(gymId?: string): Promise<{
     const g = m && !gymId && several ? gymById.get(m.gymId) : undefined;
     return [g ? shortGymName(g) : '', m && m.label.trim().toLowerCase() !== name.toLowerCase() ? m.label : ''].filter(Boolean);
   };
-  const work = sets.filter((s) => counted(s) && start.has(s.sessionId));
+  // unterwegs an fremden Geräten: nicht vergleichbar → keine Kurve (Free Weights zählen normal)
+  const travelSessions = new Set(sessions.filter((s) => isTravel(s.gymId)).map((s) => s.id));
+  const work = sets.filter((s) => counted(s) && start.has(s.sessionId) && !(travelSessions.has(s.sessionId) && !ex.get(s.exerciseId)?.freeWeight));
   const byEx = new Map<string, typeof work>();
   for (const s of work) byEx.set(s.exerciseId, [...(byEx.get(s.exerciseId) ?? []), s]);
   const available = [...byEx.keys()].map((id) => ex.get(id)).filter((e): e is Exercise => !!e && e.type !== 'time_distance');

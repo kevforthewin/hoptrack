@@ -26,6 +26,7 @@ export function ReplaceExerciseModal({
   onPick,
   onReset,
   onClose,
+  noRemember,
 }: {
   /** Übung laut Plan */
   planned: Exercise;
@@ -39,8 +40,10 @@ export function ReplaceExerciseModal({
   onPick: (exerciseId: string, remember: boolean) => void;
   onReset: () => void;
   onClose: () => void;
+  /** unterwegs: Ersatz gilt nur heute (kein Gym zum Merken) */
+  noRemember?: boolean;
 }) {
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(!noRemember);
   const [browse, setBrowse] = useState(false);
   const pick = (id: string) => {
     onPick(id, remember);
@@ -92,21 +95,23 @@ export function ReplaceExerciseModal({
           create
         />
       )}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={remember}
-        className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-slate-800/60 px-4 py-3 text-left text-sm"
-        onClick={() => setRemember(!remember)}
-      >
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${remember ? 'bg-white text-black' : 'border border-slate-600'}`}>
-          {remember && <Check size={14} strokeWidth={3} />}
-        </span>
-        <span className="flex-1">
-          {tr('Für {0} merken', [gymName])}
-          <span className="block text-xs text-slate-500">{remember ? tr('Beim nächsten Training hier steht der Ersatz direkt da.') : tr('Nur für heute.')}</span>
-        </span>
-      </button>
+      {!noRemember && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={remember}
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-slate-800/60 px-4 py-3 text-left text-sm"
+          onClick={() => setRemember(!remember)}
+        >
+          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${remember ? 'bg-white text-black' : 'border border-slate-600'}`}>
+            {remember && <Check size={14} strokeWidth={3} />}
+          </span>
+          <span className="flex-1">
+            {tr('Für {0} merken', [gymName])}
+            <span className="block text-xs text-slate-500">{remember ? tr('Beim nächsten Training hier steht der Ersatz direkt da.') : tr('Nur für heute.')}</span>
+          </span>
+        </button>
+      )}
     </Modal>
   );
 }

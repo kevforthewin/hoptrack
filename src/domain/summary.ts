@@ -14,9 +14,11 @@ export interface SummaryExerciseInput {
   sets: WorkSet[];
   /** frühere Trainings an diesem Gerät (bei Freihantel: alle Gyms), älteste zuerst, gewertete Arbeitssätze */
   history: WorkSet[][];
+  /** unterwegs an einem fremden Gerät: nicht vergleichen (kein PR, kein „Zum ersten Mal“) */
+  noCompare?: boolean;
 }
 
-export type Change = 'pr' | 'up' | 'same' | 'down' | 'first';
+export type Change = 'pr' | 'up' | 'same' | 'down' | 'first' | 'other';
 
 export interface ExerciseSummary {
   stationId: string;
@@ -38,6 +40,8 @@ export interface SessionSummary {
   same: ExerciseSummary[];
   down: ExerciseSummary[];
   first: ExerciseSummary[];
+  /** unterwegs an fremden Geräten – ohne Vergleich */
+  other: ExerciseSummary[];
 }
 
 const fmt = (n: number, d = 2) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
@@ -86,7 +90,7 @@ function compareToLast(type: ExerciseType, today: WorkSet[], last: WorkSet[]): {
 }
 
 export function summarizeSession(items: SummaryExerciseInput[]): SessionSummary {
-  const res: SessionSummary = { exercises: 0, workSets: 0, volumeKg: 0, totalReps: 0, prs: [], up: [], same: [], down: [], first: [] };
+  const res: SessionSummary = { exercises: 0, workSets: 0, volumeKg: 0, totalReps: 0, prs: [], up: [], same: [], down: [], first: [], other: [] };
   for (const it of items) {
     if (!it.sets.length) continue;
     res.exercises++;
@@ -96,6 +100,10 @@ export function summarizeSession(items: SummaryExerciseInput[]): SessionSummary 
       res.totalReps += s.reps ?? 0;
     }
     const best = bestSetLabel(it.type, it.sets);
+    if (it.noCompare) {
+      res.other.push({ stationId: it.stationId, label: it.label, change: 'other', detail: '', best });
+      continue;
+    }
     const prev = it.history.filter((h) => h.length);
     if (!prev.length) {
       res.first.push({ stationId: it.stationId, label: it.label, change: 'first', detail: '', best });

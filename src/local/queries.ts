@@ -1,4 +1,5 @@
 /** Lese-Abfragen für die Oberfläche (alle lokal, offline-fähig). */
+import { isTravel } from '../domain/travel';
 import { modelTitle } from '../catalog/catalog';
 import { loadStep } from '../domain/loadStep';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
@@ -107,6 +108,7 @@ export async function exerciseHistSets(exerciseId: string, skipDeload = false): 
       exerciseId: s.exerciseId,
       setIndex: s.setIndex,
       side: s.side,
+      travel: isTravel(sessions.get(s.sessionId)!.gymId) || undefined,
       date: sessions.get(s.sessionId)!.startedAt,
       weightKg: s.weightKg,
       reps: s.reps,
@@ -170,10 +172,17 @@ export async function targetFor(args: {
   startWeightKg?: number;
   /** einseitige Übung: nur Sätze dieser Seite (ältere ohne Seite zählen für beide) */
   side?: 'links' | 'rechts';
+  /** Training „Unterwegs“: Geräteübungen ohne Vergleich */
+  travel?: boolean;
 }): Promise<TargetInfo> {
   const [allSets, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
   const sets = args.side ? allSets.filter((s) => !s.side || s.side === args.side) : allSets;
-  const levels = historyLevels({ machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight }, sets, machines, args.excludeSessionId);
+  const levels = historyLevels(
+    { machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight, travel: args.travel },
+    sets,
+    machines,
+    args.excludeSessionId,
+  );
   const used = bestLevel(levels, args.exercise.freeWeight);
   const estimate = args.startWeightKg === undefined && !allSets.length ? await startEstimate(args.exercise, args.prescription) : undefined;
   const target = computeTarget({

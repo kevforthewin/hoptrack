@@ -1,4 +1,5 @@
 import { shortGymName } from '../../domain/gymName';
+import { gymDisplayName, isTravel } from '../../domain/travel';
 import { tr } from '../../i18n';
 import { BRAND, CARDIO, GREY, PEACH, SERIES, WHITE } from '../../domain/palette';
 /**
@@ -91,9 +92,14 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
         split = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'other';
       }
       sessions.push({ id: s.id, gymId: s.gymId, split, startedAt: s.startedAt });
-      sessionInfo.set(s.id, { dayName: (s.planDayId && dayName.get(s.planDayId)) || importedTitle(s) || tr('Freies Training'), gymName: gymName.get(s.gymId) ?? '' });
+      sessionInfo.set(s.id, {
+        dayName: (s.planDayId && dayName.get(s.planDayId)) || importedTitle(s) || tr('Freies Training'),
+        gymName: gymDisplayName(s.gymId, gymName.get(s.gymId)),
+      });
     }
     const started = new Map(sessions.map((s) => [s.id, s.startedAt]));
+    // unterwegs an fremden Geräten: zählt für Sets/Balance, aber nicht für Kraft-Verläufe (nicht vergleichbar); Free Weights zählen normal
+    const travelSessions = new Set(sessions.filter((s) => isTravel(s.gymId)).map((s) => s.id));
 
     // Stationen: Gerät je Gym, Freihantel über alle Gyms
     const stationOf = (s: (typeof setsRaw)[number]) => {
@@ -121,7 +127,7 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
         weightKg: s.weightKg,
         reps: s.reps,
         isWarmup: s.isWarmup,
-        excluded: s.excluded,
+        excluded: s.excluded || (travelSessions.has(s.sessionId) && !exercises.get(s.exerciseId)?.freeWeight),
         setIndex: s.setIndex,
         createdAt: s.createdAt,
       });

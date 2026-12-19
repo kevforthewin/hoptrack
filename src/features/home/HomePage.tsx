@@ -1,9 +1,10 @@
 import { tr } from '../../i18n';
+import { isTravel, TRAVEL_GYM, travelName } from '../../domain/travel';
 import { LOCALE } from '../../i18n';
 import { HealthNotice } from '../legal/HealthNotice';
 import { BackupReminder } from './BackupReminder';
 import { useEffect, useState } from 'react';
-import { Footprints, HeartPulse, MapPin } from 'lucide-react';
+import { Footprints, HeartPulse, MapPin, Plane } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader, PickerBox } from '../../components/ui';
@@ -74,12 +75,14 @@ export function HomePage() {
   const active = sessions?.find((s) => !s.finishedAt && Date.now() - s.startedAt < 6 * 3600_000);
   // vorausgewählt: Gym des letzten Trainings (bis du selbst eins wählst)
   const lastGym = sessions?.find((x) => gyms?.some((g) => g.id === x.gymId))?.gymId;
-  const validGym = gyms?.some((g) => g.id === gymId) ? gymId : (lastGym ?? gyms?.[0]?.id ?? '');
+  // „Unterwegs“ nur auf ausdrückliche Wahl – danach ist wieder das letzte echte Gym vorausgewählt
+  const validGym = isTravel(gymId) || gyms?.some((g) => g.id === gymId) ? gymId : (lastGym ?? gyms?.[0]?.id ?? '');
+  const travel = isTravel(validGym);
 
   // Machine Matching: erstes Training in diesem Gym mit Übungen, die man woanders schon an Geräten gemacht hat → einmal gesammelt fragen
   const [matching, setMatching] = useState<MatchCandidate[] | null>(null);
   const start = async () => {
-    if (dayId && validGym && !(await getMeta<Record<string, boolean>>('matchLater'))?.[validGym]) {
+    if (dayId && validGym && !travel && !(await getMeta<Record<string, boolean>>('matchLater'))?.[validGym]) {
       const items = (await planDayForGym(dayId, validGym)).filter((i) => !i.skipped);
       const c = await matchCandidates(
         validGym,
@@ -95,13 +98,14 @@ export function HomePage() {
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
     const mapping = dayId ? await sessionMappingFor(dayId, validGym) : {};
     const s = await save('sessions', { gymId: validGym, planDayId: dayId || undefined, startedAt: Date.now(), deload: deload || undefined, ...mapping });
-    await setMeta('lastStart', { gymId: validGym, dayId });
+    // unterwegs: nicht als Standard-Gym merken
+    await setMeta('lastStart', { gymId: travel ? ((await getMeta<{ gymId: string }>('lastStart'))?.gymId ?? '') : validGym, dayId });
     nav(`/session/${s.id}`);
   };
 
   // Neues Gym (woanders schon trainiert, hier noch nie): Geräte unbekannt → frei starten, der Plan-Tag entsteht beim Trainieren.
   // Das allererste Gym nicht: dafür ist der Plan aus der Einrichtung gerade erst passend gebaut.
-  const newGym = !!validGym && !!sessions && !!worked && sessions.some((x) => worked.has(x.id)) && !sessions.some((x) => x.gymId === validGym && worked.has(x.id));
+  const newGym = !!validGym && !travel && !!sessions && !!worked && sessions.some((x) => worked.has(x.id)) && !sessions.some((x) => x.gymId === validGym && worked.has(x.id));
   const gymObj = gyms?.find((g) => g.id === validGym);
 
   if (firstRun && !tourDone && gyms?.length === 0) return <Tour onDone={() => setTourDone(true)} />;
@@ -165,8 +169,8 @@ export function HomePage() {
       ) : (
         <>
           <Card className="space-y-4">
-            {/* nur ein Gym: nichts zu wählen (der Name steht in der Vorschau) */}
-            {gyms && gyms.length > 1 && (
+            {/* auch mit nur einem Gym: „Unterwegs (einmalig)“ für Urlaub & Co. */}
+            {gyms && gyms.length > 0 && (
               <div>
                 <span className="label">{tr('Wo trainierst du heute?')}</span>
                 <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
@@ -205,7 +209,12 @@ export function HomePage() {
                 </PickerBox>
               </div>
             )}
-            {dayId && validGym && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
+            {travel && (
+              <p data-testid="travel-hint" className="-mt-2 text-sm text-slate-400">
+                {tr('Kein Gym nötig. Free Weights zählen wie immer, Geräte unterwegs nur zur Orientierung – deine Steigerung zuhause bleibt sauber.')}
+              </p>
+            )}
+            {dayId && validGym && !travel && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
             <Button className="w-full" disabled={!validGym} onClick={start}>
               {tr('Training starten')}
             </Button>
@@ -297,12 +306,19 @@ function GymPicker({ gyms, lastVisit, value, onChange }: { gyms: Gym[]; lastVisi
   // zuletzt besuchte Gyms zuerst, nie besuchte alphabetisch dahinter
   const sorted = [...gyms].sort((a, b) => (lastVisit.get(b.id) ?? 0) - (lastVisit.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'de'));
   return (
-    <PickerBox icon={<MapPin size={18} />} value={current ? shortGymName(current) : tr('Gym wählen')} label={tr('Gym wählen')} selected={value} onChange={onChange}>
+    <PickerBox
+      icon={isTravel(value) ? <Plane size={18} /> : <MapPin size={18} />}
+      value={isTravel(value) ? travelName() : current ? shortGymName(current) : tr('Gym wählen')}
+      label={tr('Gym wählen')}
+      selected={value}
+      onChange={onChange}
+    >
       {sorted.map((g) => (
         <option key={g.id} value={g.id}>
           {g.name}
         </option>
       ))}
+      <option value={TRAVEL_GYM}>{tr('Unterwegs (einmalig)')}</option>
     </PickerBox>
   );
 }

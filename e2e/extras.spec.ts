@@ -123,3 +123,46 @@ test('Einrichtung: „Schon Trainings in Hevy oder Strong?“ führt zum Import,
   await page.getByRole('button', { name: '1 Trainings übernehmen' }).click();
   await expect(page.getByText(/1 Trainings mit 2 Sets übernommen/)).toBeVisible();
 });
+
+test('Unterwegs (einmalig): Training ohne Gym, Geräte ohne Vergleich, danach wieder das eigene Gym', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByLabel('Gym wählen').selectOption({ label: 'Unterwegs (einmalig)' });
+  await expect(page.getByTestId('travel-hint')).toBeVisible();
+  await startTraining(page);
+  await expect(page.getByText('Unterwegs', { exact: true }).first()).toBeVisible();
+  // Gerät nicht wählbar, nichts wird angelegt
+  const first = page.locator('section').first();
+  await expect(first.getByText('Gerät unterwegs – zählt nicht für zuhause')).toBeVisible();
+  await expect(first.getByRole('button', { name: /Gerät wählen/ })).toHaveCount(0);
+  await expect(first.getByText('Gewicht nach Gefühl')).toBeVisible();
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  // Zusammenfassung: kein PR, kein „Zum ersten Mal“ – Gerät unterwegs ohne Vergleich
+  await expect(page.getByRole('heading', { name: /Unterwegs an Geräten – ohne Vergleich/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Zum ersten Mal/ })).toHaveCount(0);
+  await expect(page.getByText(/Unterwegs · /).first()).toBeVisible();
+  const machines = await page.evaluate(
+    () =>
+      new Promise<number>((ok) => {
+        const req = indexedDB.open('gym-tracker-pro');
+        req.onsuccess = () => {
+          const all = req.result.transaction('gymMachines').objectStore('gymMachines').getAll();
+          all.onsuccess = () => ok((all.result as unknown[]).length);
+        };
+      }),
+  );
+  expect(machines).toBe(0);
+  // zurück zuhause: das eigene Gym ist wieder vorausgewählt, der Unterwegs-Satz ist nur Orientierung
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page.getByLabel('Gym wählen')).toHaveValue(/.+/);
+  await expect(page.getByTestId('travel-hint')).toHaveCount(0);
+  // gleicher Tag wie unterwegs (sonst schlägt HopTrack den nächsten vor)
+  await page.getByLabel('Einheit wählen').selectOption({ label: 'Full Body A' });
+  await startTraining(page);
+  await expect(page.locator('section').first().getByText('Beinpresse')).toBeVisible();
+  const card = page.locator('section').first();
+  await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');
+  await expect(card.getByTestId('origin')).toContainText('Orientierung 10 kg');
+});

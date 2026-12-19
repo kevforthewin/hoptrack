@@ -80,6 +80,8 @@ interface Props {
   /** Karte zuklappen (Kopf antippen oder Pfeil) */
   onCollapse?: () => void;
   hideNewHere?: boolean;
+  /** Training „Unterwegs“: kein Gerät wählbar, Geräteübungen ohne Vergleich */
+  travel?: boolean;
 }
 
 const scoreOf = (type: Exercise['type'], s: WorkSet) =>
@@ -105,13 +107,14 @@ export function ExerciseCard({
   hideNewHere,
   onCollapse,
   side,
+  travel,
 }: Props) {
   const nav = useNavigate();
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
   const info = useLiveQuery(
-    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side }),
+    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side, travel }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side],
+    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side, travel],
   );
   const noteRow = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id) : undefined), [machine?.id]);
   const note = noteRow?.note || undefined;
@@ -144,7 +147,7 @@ export function ExerciseCard({
   const orientation = !used ? info?.levels.exercise.sessions.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
-    !hideNewHere && !exercise.freeWeight && !used && !noteRow?.linkKey
+    !hideNewHere && !travel && !exercise.freeWeight && !used && !noteRow?.linkKey
       ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1)
       : undefined;
   const elsewhereGym = useLiveQuery(async () => {
@@ -169,12 +172,15 @@ export function ExerciseCard({
   const goal = target?.sets[changeAt];
   const before = previous[changeAt] ?? previous.at(-1);
   const concrete = !!goal && (goal.weightKg !== undefined || exercise.type === 'bodyweight' || exercise.type === 'time_distance') && goal.reps !== undefined;
+  const travelMachine = !!travel && !exercise.freeWeight;
   const hint = !target
     ? ''
     : target.reason === 'first' && !info?.estimate
-      ? orientation
-        ? tr('Erstes Mal hier')
-        : tr('Erstes Mal')
+      ? travelMachine
+        ? tr('Gewicht nach Gefühl')
+        : orientation
+          ? tr('Erstes Mal hier')
+          : tr('Erstes Mal')
       : concrete
         ? tr(target.reason === 'deload' ? 'Deload: {0}' : info?.estimate && !used ? 'Heute etwa: {0}' : 'Heute: {0}', [fmtSet(exercise.type, goal!)])
         : target.reason === 'deload'
@@ -184,12 +190,21 @@ export function ExerciseCard({
   const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
   // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
-  const machineText = machine ? (sameName ? tr('Gerät ändern') : machine.label) : exercise.freeWeight ? freeLabel(exercise) : tr('Gerät wählen');
+  const machineText = machine
+    ? sameName
+      ? tr('Gerät ändern')
+      : machine.label
+    : exercise.freeWeight
+      ? freeLabel(exercise)
+      : travel
+        ? tr('Gerät unterwegs – zählt nicht für zuhause')
+        : tr('Gerät wählen');
   const subText = !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
   // Machine Matching: woher die Zahlen stammen – dieses Gerät, das baugleiche in einem anderen Gym, oder nur Orientierung
   const orientationKg = orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
-  const origin =
-    used?.level === 'machine'
+  const origin = travelMachine
+    ? { kind: 'new' as const, text: orientationKg ? tr('Unterwegs · zuletzt {0}', [fmtKg(orientationKg)]) : tr('Unterwegs') }
+    : used?.level === 'machine'
       ? { kind: 'same' as const, text: tr('Dieses Gerät · {0}', [fmtShortDate(used.sessions.at(-1)!.date)]) }
       : used?.level === 'model'
         ? { kind: 'match' as const, text: tr('Matched · {0}', [linkedGym ?? tr('anderes Gym')]) }
@@ -216,7 +231,12 @@ export function ExerciseCard({
   // ohne Gerät: Zeile trotzdem zeigen, wenn man die Übung hier ersetzen kann (Gerät gibt's hier nicht)
   const showMachineLine = true;
   const sideSplit = side ? { base: exercise.name, side } : pair ? splitSide(exercise.name) : undefined;
-  const machineButton = (
+  const machineButton = travel ? (
+    <span className="mt-0.5 block text-sm leading-snug text-slate-400">
+      {machineText}
+      {subText && <span className="text-slate-500"> · {subText}</span>}
+    </span>
+  ) : (
     <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
       <span className={`line-clamp-2 ${needsMachine ? 'font-semibold text-amber-300' : ''}`}>
         {machineText}
