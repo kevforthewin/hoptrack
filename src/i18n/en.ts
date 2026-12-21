@@ -1702,6 +1702,8 @@ export const en: Record<string, string> = {
   'Ton und Mitteilung – auch bei gesperrtem Handy.': 'Sound and notification – even when the phone is locked.',
   'Ton, solange HopTrack geöffnet ist.': 'Sound while HopTrack is open.',
   'Top-Set': 'best set',
+  'Top-Set im letzten Training · Prozent nur bei Free Weights – fremde Maschinen sind nicht vergleichbar.':
+    "Top set in your last workout · percent only for free weights – other gyms' machines aren't comparable.",
   'Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.':
     'Top set in your last workout · Percent: strength change over the last 12 weeks, same as in Overview.',
   Trainieren: 'Train',
@@ -1770,6 +1772,10 @@ export const en: Record<string, string> = {
   Unterwegs: 'Travel',
   'Unterwegs (einmalig)': 'Traveling (one-off)',
   'Unterwegs an Geräten – ohne Vergleich': 'Machines while traveling – not compared',
+  'Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.':
+    "No comparison for travel yet: other gyms' machines aren't comparable, free weights count from two workouts.",
+  'Unterwegs trainiert': 'Trained while travelling',
+  'Unterwegs zählen nur Free Weights – fremde Maschinen sind nicht vergleichbar.': "For travel only free weights count – other gyms' machines aren't comparable.",
   'Unterwegs · andere Geräte': 'Traveling · other machines',
   'Upper / Lower': 'Upper / Lower',
   'Upper A': 'Upper A',
@@ -1888,6 +1894,7 @@ export const en: Record<string, string> = {
   'Wochenziel erhöhen': 'Increase weekly goal',
   'Wochenziel verringern': 'Decrease weekly goal',
   'Working Sets je Muskel · Ziel: grau hinterlegt': 'Working sets per muscle · target: grey band',
+  'Working Sets je Muskel · ohne Bewertung, da nur einzelne Tage': 'Working sets per muscle · not rated, single days only',
   'Working Sets pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.':
     'Working sets per week. Good from {0}, small muscles (abs, calves …) from {1}. For more muscle growth: {2}–{3}. Assisting muscles count half.',
   'Y-Raises': 'Y-Raises',

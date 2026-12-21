@@ -169,6 +169,38 @@ test('Unterwegs (einmalig): Training ohne Gym, Geräte ohne Vergleich, danach wi
   await expect(card.getByTestId('origin')).toContainText('Orientierung 10 kg');
 });
 
+test('Fortschritt: Filter „Unterwegs“ zeigt Unterwegs-Trainings ohne Bewertung und ohne Maschinen-Vergleich', async ({ page }) => {
+  await setupNewUser(page);
+  // erst ein Training im eigenen Gym – sonst gibt es nichts zu filtern
+  await startTraining(page);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page).toHaveURL(/summary/);
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByLabel('Gym wählen').selectOption({ label: 'Unterwegs (einmalig)' });
+  await startTraining(page);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Unterwegs an Geräten – ohne Vergleich/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
+  const chips = page.getByRole('group', { name: 'Gym' });
+  await expect(chips.getByRole('button')).toHaveCount(3);
+  await chips.getByRole('button', { name: 'Unterwegs', exact: true }).click();
+  await expect(page.locator('#strength-card')).toContainText('Unterwegs noch kein Vergleich');
+  await expect(page.locator('#balance-card').getByText('Unterwegs trainiert')).toBeVisible();
+  await expect(page.locator('#balance-card').getByText(/Zu wenig/)).toHaveCount(0);
+  // Übungen: das Unterwegs-Training ist gelistet (ohne Prozent), keine angehefteten Karten
+  await page.getByRole('button', { name: 'Übungen', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Angeheftet' })).toHaveCount(0);
+  await expect(page.getByText('Zuletzt trainiert')).toBeVisible();
+  await expect(page.getByText(/1 Training · zuletzt/)).toBeVisible();
+});
+
 test('Pausen-Timer: beim Eintippen ausgeblendet (iOS springt sonst ans Seitenende), Seitenhöhe bleibt gleich', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);

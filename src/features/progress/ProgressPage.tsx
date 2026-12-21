@@ -1,10 +1,10 @@
 import { tr, trName } from '../../i18n';
-import { isTravel, travelName } from '../../domain/travel';
+import { isTravel, TRAVEL_GYM, travelName } from '../../domain/travel';
 import { LOCALE } from '../../i18n';
 import { SERIES, TOOLTIP_STYLE } from '../../domain/palette';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Trophy } from 'lucide-react';
+import { ChevronRight, Plane, Trophy } from 'lucide-react';
 import { OverviewTab } from './OverviewTab';
 import { ExercisesTab } from './ExercisesTab';
 import { HistoryPage } from '../history/HistoryPage';
@@ -92,9 +92,15 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
   const data = useProgressData(gym);
   // Gym ohne Trainings (gelöscht, andere Daten) → wieder alle
   useEffect(() => {
-    if (data && gym !== ALL_GYMS && !data.trainedGyms.some((g) => g.id === gym)) setGym(ALL_GYMS);
+    if (data && gym !== ALL_GYMS && !data.trainedGyms.some((g) => g.id === gym) && !(isTravel(gym) && data.travelTrained)) setGym(ALL_GYMS);
   }, [data, gym, setGym]);
   const gymsTrained = data?.trainedGyms ?? [];
+  // Filter: alle, je Gym, „Unterwegs“ (ohne eigenes Gym)
+  const chips = [
+    { id: ALL_GYMS, label: tr('Alle Gyms') },
+    ...gymsTrained.map((g) => ({ id: g.id, label: shortGymName(g) })),
+    ...(data?.travelTrained ? [{ id: TRAVEL_GYM, label: travelName() }] : []),
+  ];
   return (
     <>
       <PageHeader title={tr('Fortschritt')} profile />
@@ -109,16 +115,17 @@ function ProgressHome({ onOpen }: { onOpen: (exerciseId: string) => void }) {
           ]}
         />
       </div>
-      {tab !== 'history' && gymsTrained.length > 1 && (
+      {tab !== 'history' && chips.length > 2 && (
         <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="group" aria-label={tr('Gym')}>
-          {[{ id: ALL_GYMS, label: tr('Alle Gyms') }, ...gymsTrained.map((g) => ({ id: g.id, label: shortGymName(g) }))].map((o) => (
+          {chips.map((o) => (
             <button
               key={o.id}
               type="button"
               aria-pressed={gym === o.id}
               onClick={() => setGym(o.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${gym === o.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ${gym === o.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
             >
+              {isTravel(o.id) && <Plane size={14} aria-hidden />}
               {o.label}
             </button>
           ))}

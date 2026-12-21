@@ -52,6 +52,8 @@ export interface DSet {
   reps?: number;
   isWarmup: boolean;
   excluded?: boolean;
+  /** unterwegs an fremden Geräten: zählt als Training, aber nicht für Kraft-Vergleiche */
+  noCompare?: boolean;
   setIndex: number;
   createdAt: number;
 }
@@ -221,7 +223,7 @@ function stationSessions(sessions: DSession[], sets: DSet[]): Map<string, Statio
   const sessTs = new Map(sessions.map((s) => [s.id, s.startedAt]));
   const tmp = new Map<string, Map<string, DSet[]>>();
   for (const s of sets) {
-    if (s.isWarmup || s.excluded || !sessTs.has(s.sessionId)) continue;
+    if (s.isWarmup || s.excluded || s.noCompare || !sessTs.has(s.sessionId)) continue;
     const st = tmp.get(s.stationId) ?? new Map<string, DSet[]>();
     st.set(s.sessionId, [...(st.get(s.sessionId) ?? []), s]);
     tmp.set(s.stationId, st);

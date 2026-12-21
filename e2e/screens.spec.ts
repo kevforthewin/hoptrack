@@ -207,6 +207,15 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
   await expect(page.getByText('Du siehst Beispieldaten – probier alles aus.')).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
 
+  // Cardio hat kein Gym: bei gewähltem Gym nur Cardio aus Trainings dort (freie Läufe fallen weg)
+  const cardioDays = page.getByRole('button', { name: /, Cardio$/ });
+  await expect(cardioDays.first()).toBeVisible();
+  const all = await cardioDays.count();
+  await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Beispiel-Gym Nord' }).click();
+  await expect.poll(() => cardioDays.count()).toBeLessThan(all);
+  await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Alle Gyms' }).click();
+  await expect.poll(() => cardioDays.count()).toBe(all);
+
   const kraft = page.locator('#strength-card');
   await expect(kraft.getByRole('heading', { name: 'Kraft' })).toBeVisible();
   await expect(kraft.getByText(/Übungen stärker geworden/)).toBeVisible();

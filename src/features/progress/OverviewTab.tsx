@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
+import { isTravel } from '../../domain/travel';
 import { consistency, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
 import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
 import { isMinor, MUSCLE_ORDER, rangeOf } from '../../domain/planVolume';
@@ -215,6 +216,7 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
   const gymsShown = [...new Set(tiles.flatMap((t) => t.series.map((s) => s.gymId)))];
   const multiGym = gymsShown.length > 1;
   const unit = (t: ExerciseTrend) => (t.unit === 'kg' ? 'kg' : tr('Reps'));
+  const travel = isTravel(data.filter);
 
   return (
     <Card id="strength-card">
@@ -223,7 +225,11 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
         <span className="text-xs text-slate-500">{tr('letzte {0} Wochen', [TREND_WEEKS])}</span>
       </div>
       {trend.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">{tr('Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.')}</p>
+        <p className="mt-2 text-sm text-slate-500">
+          {travel
+            ? tr('Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.')
+            : tr('Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.')}
+        </p>
       ) : (
         <>
           <p className="mt-2 text-[17px] font-semibold leading-snug">
@@ -308,9 +314,12 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
             })}
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500">
-        {tr('Prozent: bester Satz im ersten vs. letzten Training der 12 Wochen – Gewicht und Wiederholungen zusammen gerechnet. Darunter das schwerste Gewicht.')}
-      </p>
+      {travel && trend.length > 0 && <p className="mt-3 text-xs text-slate-500">{tr('Unterwegs zählen nur Free Weights – fremde Maschinen sind nicht vergleichbar.')}</p>}
+      {trend.length > 0 && (
+        <p className="mt-3 text-xs text-slate-500">
+          {tr('Prozent: bester Satz im ersten vs. letzten Training der 12 Wochen – Gewicht und Wiederholungen zusammen gerechnet. Darunter das schwerste Gewicht.')}
+        </p>
+      )}
     </Card>
   );
 }
@@ -329,15 +338,20 @@ function BalanceCard({ data }: { data: ProgressData }) {
   const [selected, setSelected] = useState<string>();
   const thisWeek = weekStart(Date.now());
   const sessionsIn = (w: number) => data.sessions.filter((s) => s.startedAt >= w && s.startedAt < addWeeks(w, 1)).length;
-  const current = sessionsIn(thisWeek) >= data.goal;
-  const shown = current ? thisWeek : addWeeks(thisWeek, -1);
+  // Filter „Unterwegs“: die Woche des letzten Trainings dort (meist einzelne Tage)
+  const lastTravel = isTravel(data.filter) ? weekStart(Math.max(0, ...data.sessions.map((s) => s.startedAt))) : undefined;
+  const current = lastTravel === undefined ? sessionsIn(thisWeek) >= data.goal : lastTravel === thisWeek;
+  const shown = lastTravel ?? (current ? thisWeek : addWeeks(thisWeek, -1));
   // Block 0 = gezeigte Woche, dann rückwärts
   const weeks = Array.from({ length: BLOCKS }, (_, i) => addWeeks(shown, -i));
   const val = (m: string, i = 0) => Math.round(data.volume.get(weeks[i])?.get(m) ?? 0);
+  // unterwegs: einzelne Tage – nicht gegen das Wochenziel bewerten, nur zeigen, was trainiert wurde
+  const neutral = lastTravel !== undefined;
   const tone = (m: string, v: number) => {
     const { min, max } = rangeOf(m);
     return v === 0 ? 'none' : v < min ? 'low' : v > max ? 'high' : 'ok';
   };
+  const colorOf = (m: string, v: number) => (neutral && v ? '#c7c7cc' : COLOR[tone(m, v)]);
   const muscles = MUSCLE_ORDER.filter((m) => weeks.some((_, i) => val(m, i) > 0));
   if (!muscles.length) return null;
   const trained = sessionsIn(shown);
@@ -349,10 +363,14 @@ function BalanceCard({ data }: { data: ProgressData }) {
     <Card id="balance-card">
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-bold">{tr('Muskel-Balance')}</h2>
-        <span className="text-xs text-slate-500">{current ? tr('diese Woche') : tr('letzte Woche · KW {0}', [isoWeek(shown)])}</span>
+        <span className="text-xs text-slate-500">
+          {current ? tr('diese Woche') : shown === addWeeks(thisWeek, -1) ? tr('letzte Woche · KW {0}', [isoWeek(shown)]) : tr('KW {0}', [isoWeek(shown)])}
+        </span>
       </div>
       <p className="mt-2 text-[17px] font-semibold leading-snug">
-        {trained === 0 ? (
+        {neutral ? (
+          tr('Unterwegs trainiert')
+        ) : trained === 0 ? (
           tr('Kein Training in dieser Woche')
         ) : low.length ? (
           <>
@@ -369,7 +387,9 @@ function BalanceCard({ data }: { data: ProgressData }) {
           <span className="text-emerald-400">{tr('Alle Muskeln im Zielbereich')}</span>
         )}
       </p>
-      <p className="text-sm text-slate-500">{tr('Working Sets je Muskel · Ziel: grau hinterlegt')}</p>
+      <p className="text-sm text-slate-500">
+        {neutral ? tr('Working Sets je Muskel · ohne Bewertung, da nur einzelne Tage') : tr('Working Sets je Muskel · Ziel: grau hinterlegt')}
+      </p>
 
       <ul className="mt-3 space-y-1.5">
         {muscles.map((m) => {
@@ -386,18 +406,19 @@ function BalanceCard({ data }: { data: ProgressData }) {
               >
                 <span className={`truncate ${open ? 'font-semibold text-white' : 'text-slate-300'}`}>{trName(m)}</span>
                 <span className="relative h-2.5 rounded-full bg-slate-800">
-                  <span className="absolute inset-y-0 rounded-full bg-slate-700" style={{ left: pct(min), width: `calc(${pct(max)} - ${pct(min)})` }} />
-                  <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(v), background: COLOR[tone(m, v)] }} />
+                  {!neutral && <span className="absolute inset-y-0 rounded-full bg-slate-700" style={{ left: pct(min), width: `calc(${pct(max)} - ${pct(min)})` }} />}
+                  <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(v), background: colorOf(m, v) }} />
                 </span>
                 <span className="text-right tabular-nums">{v || '–'}</span>
               </button>
               {open && (
                 <div className="mt-2 rounded-2xl bg-slate-800/60 px-3 py-2">
                   <p className="text-sm">
-                    <span className="font-semibold tabular-nums" style={{ color: COLOR[tone(m, v)] }}>
-                      {tn(v, '{0} Set', '{0} Sets')} · {tr(LABEL[tone(m, v)])}
+                    <span className="font-semibold tabular-nums" style={{ color: colorOf(m, v) }}>
+                      {tn(v, '{0} Set', '{0} Sets')}
+                      {!neutral && ` · ${tr(LABEL[tone(m, v)])}`}
                     </span>
-                    <span className="text-slate-400"> {tr('· Ziel {0}–{1} pro Woche', [min, max])}</span>
+                    {!neutral && <span className="text-slate-400"> {tr('· Ziel {0}–{1} pro Woche', [min, max])}</span>}
                   </p>
                   {/* Verlauf: 6 × 7 Tage, älteste links */}
                   <div className="mt-2 flex h-14 items-end gap-1.5">
@@ -405,7 +426,7 @@ function BalanceCard({ data }: { data: ProgressData }) {
                       const b = val(m, i);
                       return (
                         <div key={i} className="flex h-full flex-1 flex-col justify-end text-center">
-                          <div className="rounded-t" style={{ height: pct(b), minHeight: b ? 3 : 0, background: COLOR[tone(m, b)], opacity: i === 0 ? 1 : 0.55 }} />
+                          <div className="rounded-t" style={{ height: pct(b), minHeight: b ? 3 : 0, background: colorOf(m, b), opacity: i === 0 ? 1 : 0.55 }} />
                           <span className="mt-0.5 text-[10px] tabular-nums text-slate-500">KW{isoWeek(weeks[i])}</span>
                         </div>
                       );
@@ -417,19 +438,23 @@ function BalanceCard({ data }: { data: ProgressData }) {
           );
         })}
       </ul>
-      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
-        {(['low', 'ok', 'high'] as const).map((k) => (
-          <li key={k} className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />
-            {tr(LABEL[k])}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-slate-500">
-        {tr(
-          'Ziel pro Woche: große Muskeln 6–20 Sets, kleine (z. B. Bauch, Waden, Gesäß) ab 2 – sie arbeiten bei Grundübungen mit. Nebenmuskeln zählen halb. Antippen zeigt die Wochen davor.',
-        )}
-      </p>
+      {!neutral && (
+        <>
+          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
+            {(['low', 'ok', 'high'] as const).map((k) => (
+              <li key={k} className="flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />
+                {tr(LABEL[k])}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">
+            {tr(
+              'Ziel pro Woche: große Muskeln 6–20 Sets, kleine (z. B. Bauch, Waden, Gesäß) ab 2 – sie arbeiten bei Grundübungen mit. Nebenmuskeln zählen halb. Antippen zeigt die Wochen davor.',
+            )}
+          </p>
+        </>
+      )}
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { shortGymName } from '../../domain/gymName';
-import { gymDisplayName, isTravel } from '../../domain/travel';
+import { gymDisplayName, isTravel, TRAVEL_GYM } from '../../domain/travel';
 import { tr } from '../../i18n';
 import { BRAND, BRAND_SOFT, CARDIO, GREY, PEACH, SERIES, TRAINED, WHITE } from '../../domain/palette';
 import { fmtNumber } from '../../domain/units';
@@ -58,6 +58,8 @@ export interface ProgressData {
   /** Einzelne Volumen-Beiträge mit Zeitpunkt – für rollierende Zeiträume */
   volumeEntries: { ts: number; muscle: string; v: number }[];
   bodyweights: BodyweightEntry[];
+  /** gewählter Gym-Filter (ALL_GYMS, Gym-ID oder TRAVEL_GYM) */
+  filter: string;
   /** Kraft-Veränderung je Übung (12 Wochen) – dieselbe Zahl in Überblick, Übungsliste und angehefteten Karten */
   trend: ExerciseTrend[];
   trendOf: Map<string, ExerciseTrend>;
@@ -69,7 +71,7 @@ export const fmtTrendPct = (t: { pct: number; status: TrendStatus }) =>
   `${t.status === 'up' ? '+' : t.status === 'down' ? '−' : '±'}${fmtNumber(Math.abs(Math.round(t.pct * 100)), 0)} %`;
 
 /** `gymId`: nur Trainings in diesem Gym (Standard: alle). `trainedGyms` nennt immer alle Gyms mit Trainings – für die Auswahl. */
-export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { trainedGyms: Gym[] }) | undefined {
+export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { trainedGyms: Gym[]; travelTrained: boolean }) | undefined {
   return useLiveQuery(async () => {
     const [sessionsAll, setsRaw, machines, exercisesRaw, gyms, days, cardioRaw, bodyweights, goal] = await Promise.all([
       all('sessions'),
@@ -87,6 +89,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
     const lastVisit = new Map<string, number>();
     for (const s of sessionsAll) if (withSets.has(s.id)) lastVisit.set(s.gymId, Math.max(lastVisit.get(s.gymId) ?? 0, s.startedAt));
     const trainedGyms = gyms.filter((g) => lastVisit.has(g.id)).sort((a, b) => lastVisit.get(b.id)! - lastVisit.get(a.id)!);
+    // „Unterwegs“ hat kein Gym – eigener Filter, sobald es dort ein Training gibt
+    const travelTrained = lastVisit.has(TRAVEL_GYM);
     const sessionsRaw = gymId === ALL_GYMS ? sessionsAll : sessionsAll.filter((s) => s.gymId === gymId);
     const exercises = new Map(exercisesRaw.map((e) => [e.id, e as DExercise & Exercise]));
     const dayName = new Map(days.map((d) => [d.id, d.name]));
@@ -147,7 +151,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
         weightKg: s.weightKg,
         reps: s.reps,
         isWarmup: s.isWarmup,
-        excluded: s.excluded || (travelSessions.has(s.sessionId) && !exercises.get(s.exerciseId)?.freeWeight),
+        excluded: s.excluded,
+        noCompare: travelSessions.has(s.sessionId) && !exercises.get(s.exerciseId)?.freeWeight,
         setIndex: s.setIndex,
         createdAt: s.createdAt,
       });
@@ -178,6 +183,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
     const trend = strengthTrend(sessions, sets, stationList, exercises);
     return {
       trainedGyms,
+      travelTrained,
+      filter: gymId,
       sessions,
       sets,
       stations: stationList,
@@ -189,7 +196,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
         return id === ALL_GYMS ? 'alle Gyms' : g ? shortGymName(g) : '';
       },
       sessionInfo,
-      cardio: cardioRaw.map((c) => ({ date: c.date, durationMin: c.durationMin })),
+      // Cardio hat kein Gym: bei gewähltem Gym nur Cardio, das in einem Training dort eingetragen wurde
+      cardio: cardioRaw.filter((c) => gymId === ALL_GYMS || (c.sessionId && started.has(c.sessionId))).map((c) => ({ date: c.date, durationMin: c.durationMin })),
       goal: goal ?? 3,
       volume,
       volumeEntries,

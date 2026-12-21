@@ -13,6 +13,7 @@ import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { ProgressCards } from './ProgressCards';
 import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
 import type { ExerciseTrend } from '../../domain/dashboard';
+import { isTravel } from '../../domain/travel';
 
 interface Row {
   id: string;
@@ -31,12 +32,14 @@ interface Row {
 
 export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOpen: (exerciseId: string) => void; gymId?: string }) {
   const [q, setQ] = useState('');
+  const travel = isTravel(data.filter);
   const rows = useMemo(() => {
     const started = new Map(data.sessions.map((s) => [s.id, s.startedAt]));
     const exOfStation = new Map(data.stations.map((s) => [s.id, s.exerciseId]));
     const byEx = new Map<string, Map<string, { w?: number; r?: number }[]>>();
     for (const s of data.sets) {
-      if (s.isWarmup || s.excluded) continue;
+      // fremde Geräte unterwegs nur im Filter „Unterwegs“ (dort ohne Prozent) – sonst verfälschen sie „zuletzt“
+      if (s.isWarmup || s.excluded || (s.noCompare && !travel)) continue;
       const ex = exOfStation.get(s.stationId)!;
       const m = byEx.get(ex) ?? new Map();
       m.set(s.sessionId, [...(m.get(s.sessionId) ?? []), { w: s.weightKg, r: s.reps }]);
@@ -113,9 +116,9 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
 
   return (
     <>
-      <ProgressCards onOpen={onOpen} gymId={gymId} trendOf={data.trendOf} />
+      {!travel && <ProgressCards onOpen={onOpen} gymId={gymId} trendOf={data.trendOf} />}
 
-      <div className="mb-2 mt-6 flex items-center justify-between">
+      <div className={`mb-2 flex items-center justify-between ${travel ? '' : 'mt-6'}`}>
         <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
         <span className="text-xs text-slate-500">{rows.length}</span>
       </div>
@@ -155,7 +158,11 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
           />
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500">{tr('Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.')}</p>
+      <p className="mt-3 text-xs text-slate-500">
+        {travel
+          ? tr('Top-Set im letzten Training · Prozent nur bei Free Weights – fremde Maschinen sind nicht vergleichbar.')
+          : tr('Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.')}
+      </p>
     </>
   );
 }
