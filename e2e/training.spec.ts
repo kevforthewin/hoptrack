@@ -327,6 +327,21 @@ test('alte weggewischte Sets (Altbestand) zählen wieder voll, Karte lässt sich
   await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();
 });
 
+test('Technik als Videoschleife (Brustpresse): spielt ab, 3D bleibt als Reiter', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: '+ Übung' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('tab', { name: 'Brust' }).click();
+  await sheet.getByRole('button', { name: 'Technik: Brustpresse', exact: true }).click();
+  const video = page.getByRole('dialog', { name: 'Brustpresse' }).locator('video');
+  await expect(video).toHaveAttribute('src', /technik-video\/press\.mp4$/);
+  // läuft wirklich (Datei geladen, Zeit schreitet voran)
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10000 }).toBeGreaterThan(0.2);
+  await expect(page.getByRole('button', { name: '3D', exact: true })).toBeVisible();
+  await expect(page.getByText(/Ecorche/)).toBeVisible();
+});
+
 test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ zeigt Technik', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);

@@ -94,6 +94,7 @@ export const en: Record<string, string> = {
   Anders: 'Different',
   'Angaben gemäß § 5 DDG': 'Information pursuant to § 5 DDG',
   Angeheftet: 'Pinned',
+  Animation: 'Animation',
   'Animation: {0}': 'Animation: {0}',
   'Animation: {0} ({1})': 'Animation: {0} ({1})',
   Anlegen: 'Create',
