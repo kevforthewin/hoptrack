@@ -695,7 +695,7 @@ export const en: Record<string, string> = {
   'Gerätenamen und Herstellerbezeichnungen sowie Namen von Studios und Studioketten sind Marken bzw. Namen ihrer Inhaber und dienen nur der Beschreibung. HopTrack steht mit ihnen in keiner Verbindung.':
     'Machine names, manufacturer names and names of gyms and gym chains are trademarks or names of their owners and are used for description only. HopTrack is not affiliated with them.',
   'Geräte|Anzahl': 'machines',
-  Geschafft: 'Done',
+  'Geschafft, gut gemacht!': 'Done – great job!',
   'Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Set.':
     'Estimated from {0} (max strength ≈ {1} kg), with a safety margin. If it feels too light, increase on the next set.',
   'Geschätztes Maximalgewicht (kg)': 'Estimated max weight (kg)',
@@ -1482,6 +1482,7 @@ export const en: Record<string, string> = {
   'Reverse Hyperextension': 'Reverse Hyperextension',
   'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)': 'Red: target muscle · Blue: synergist (trained indirectly)',
   'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}': 'Red: target muscle · Blue: synergist (trained indirectly){0}',
+  'Rot: trainierte Muskeln': 'Red: trained muscles',
   Rotationsmaschine: 'Rotary torso machine',
   Rotatorenmanschette: 'Rotator cuff',
   Rudergerät: 'Rowing machine',

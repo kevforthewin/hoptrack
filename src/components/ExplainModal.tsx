@@ -13,11 +13,20 @@ import { tipsFor } from '../domain/exerciseTips';
 const Exercise3D = lazy(() => import('./Exercise3D'));
 
 /**
- * Vorab gerenderte Videoschleifen der 3D-Figur (scripts/render-technik-video.cjs) – Prototyp für erste Übungen.
- * Schlüssel: erste 2D-Ansicht der Übung.
+ * Videoschleifen statt 3D-Figur. Schlüssel: eine der Ansichten der Übung.
+ * Eigene Renderings der Galan-Figur (scripts/render-technik-video.cjs) bzw. lizenzierte MoveKit-Clips (public/technik-video/movekit/LICENSE.txt).
  */
-const VIDEOS = new Set(['press', 'pulldown-back', 'squat']);
-export const videoFor = (views: AnyMovement[]) => (views[0] && VIDEOS.has(views[0].id) ? `${import.meta.env.BASE_URL}technik-video/${views[0].id}.mp4` : undefined);
+type Video = { src: string; movekit?: boolean };
+const OWN = ['press', 'pulldown-back', 'squat'];
+const MOVEKIT: Record<string, string> = { 'db-fly': 'dumbbell-chest-fly', pullup: 'pull-ups', 'pullup-back': 'pull-ups' };
+export const videoFor = (views: AnyMovement[]): Video | undefined => {
+  const base = `${import.meta.env.BASE_URL}technik-video/`;
+  for (const v of views) {
+    if (MOVEKIT[v.id]) return { src: `${base}movekit/${MOVEKIT[v.id]}.mp4`, movekit: true };
+    if (OWN.includes(v.id)) return { src: `${base}${v.id}.mp4` };
+  }
+  return undefined;
+};
 const CREDIT = 'Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)';
 
 /** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
@@ -44,13 +53,13 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       <div className={`overflow-hidden rounded-2xl ${isVideo ? '' : 'bg-black/60 py-2'}`}>
         {isVideo ? (
           <video
-            src={video}
+            src={video!.src}
             autoPlay
             loop
             muted
             playsInline
             preload="auto"
-            className="block aspect-[9/10] w-full bg-[#161618]"
+            className={`block w-full ${video!.movekit ? 'aspect-square bg-[#ECECE9]' : 'aspect-[9/10] bg-[#161618]'}`}
             aria-label={tr('Animation: {0}', [trName(title)])}
           />
         ) : is3d ? (
@@ -67,12 +76,14 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
           <span className="block text-xs text-slate-500">{tr(CREDIT)}</span>
         </p>
       )}
-      {isVideo && <p className="mt-1 text-center text-xs text-slate-500">{tr(CREDIT)}</p>}
+      {isVideo && !video!.movekit && <p className="mt-1 text-center text-xs text-slate-500">{tr(CREDIT)}</p>}
       {!is3d && !isVideo && views.length === 1 && movement.view && movement.view !== 'side' && (
         <p className="mt-1 text-center text-xs font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
       )}
       <p className="mt-1 text-center text-xs text-slate-500">
-        {tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}', [is3d || isVideo ? '' : ` · ${tr('Schatten: Startposition')}`])}
+        {isVideo && video!.movekit
+          ? tr('Rot: trainierte Muskeln')
+          : tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}', [is3d || isVideo ? '' : ` · ${tr('Schatten: Startposition')}`])}
       </p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">

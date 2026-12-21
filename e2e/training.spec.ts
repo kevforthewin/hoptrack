@@ -342,6 +342,20 @@ test('Technik als Videoschleife (Brustpresse): spielt ab, 3D bleibt als Reiter',
   await expect(page.getByText(/Ecorche/)).toBeVisible();
 });
 
+test('Technik als MoveKit-Clip (Klimmzüge): spielt ab, ohne Figur-Lizenzzeile', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: '+ Übung' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('tab', { name: 'Rücken' }).click();
+  await sheet.getByRole('button', { name: 'Technik: Klimmzüge', exact: true }).click();
+  const video = page.getByRole('dialog', { name: 'Klimmzüge' }).locator('video');
+  await expect(video).toHaveAttribute('src', /technik-video\/movekit\/pull-ups\.mp4$/);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10000 }).toBeGreaterThan(0.2);
+  await expect(page.getByText('Rot: trainierte Muskeln')).toBeVisible();
+  await expect(page.getByText(/Ecorche/)).toHaveCount(0);
+});
+
 test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ zeigt Technik', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
