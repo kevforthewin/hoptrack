@@ -175,5 +175,23 @@ describe('strengthTrend', () => {
     const [b] = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
     expect(b.status).toBe('flat');
     expect(b.sessions).toBe(2);
+    // Bestwert 60 im 2. Training, danach eins ohne neuen Bestwert
+    expect(b.sinceBest).toBe(1);
+    expect(b.lastTs).toBe(day(16));
+  });
+
+  it('Trainings seit dem letzten Bestwert: über alle Geräte gezählt', () => {
+    const { sessions, sets } = build([
+      ['a1', 'bank-evo', day(2), [[60, 8]]],
+      ['a2', 'bank-evo', day(5), [[62.5, 8]]],
+      ['a3', 'bank-evo', day(9), [[62.5, 8]]],
+      ['a4', 'bank-evo', day(12), [[60, 9]]],
+      ['a5', 'bank-evo', day(16), [[60, 8]]],
+      ['b1', 'bank-iron', day(3), [[70, 6]]],
+      ['b2', 'bank-iron', day(10), [[72.5, 6]]],
+    ]);
+    const [b] = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
+    // letzter Bestwert: Iron am 10. – danach zwei Trainings bei Evo ohne neuen Bestwert
+    expect(b.sinceBest).toBe(2);
   });
 });

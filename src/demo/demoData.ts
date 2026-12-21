@@ -104,10 +104,13 @@ export async function loadDemo(now = Date.now()) {
       for (const { d, ex, slot } of dayEx) {
         if (d !== dayIdx) continue;
         const machine = machines.find((x) => x.gymId === gymId && x.exerciseId === ex)!;
-        const weight = (base[ex] ?? 20) + Math.floor(w / 2) * machine.weightStepKg!;
+        // realistisch: Schulterdrücken hängt ab Woche 3 fest, High Row wird in den letzten zwei Wochen schwächer
+        const wk = ex === 'shoulder-press' ? Math.min(w, 1) : ex === 'high-row' && w >= 6 ? 0 : w;
+        const dip = ex === 'high-row' && w >= 6 ? machine.weightStepKg! : 0;
+        const weight = (base[ex] ?? 20) + Math.floor(wk / 2) * machine.weightStepKg! - dip;
         // im Wdh.-Bereich der Übung: jede zweite Woche zwei mehr, dann steigt das Gewicht
         const { repMin } = repsFor(slotById(slot)!);
-        const reps = [repMin + 1 + (w % 2) * 2, repMin + 1 + (w % 2) * 2, repMin + (w % 2) * 2];
+        const reps = [repMin + 1 + (wk % 2) * 2, repMin + 1 + (wk % 2) * 2, repMin + (wk % 2) * 2];
         reps.forEach((r, i) =>
           sets.push({
             id: `${sid}-${ex}-${i}`,

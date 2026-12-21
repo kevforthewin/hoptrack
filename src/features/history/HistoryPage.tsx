@@ -17,6 +17,7 @@ import { askConfirm } from '../../components/confirm';
 import { deleteSession } from '../../local/sessions';
 
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+const MONTH_ONLY = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function dayLabel(ts: number) {
@@ -73,6 +74,15 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
     if (await askConfirm(tr('Das Training und alle Sets werden gelöscht.'), { ok: tr('Löschen') })) await deleteSession(id);
   };
   const cardioMin = Math.round(cardioMonth.reduce((a, c) => a + c.durationMin, 0));
+  // Vergleich mit dem Vormonat – im laufenden Monat nur bis zum selben Tag, sonst wäre der Vormonat immer vorn
+  const prevFrom = new Date(month.y, month.m - 1, 1).getTime();
+  const prevDays = new Date(month.y, month.m, 0).getDate();
+  const prevTo = today ? Math.min(new Date(month.y, month.m - 1, today + 1).getTime(), from) : from;
+  const inPrev = (stats ?? []).filter((s) => s.startedAt >= prevFrom && s.startedAt < prevTo);
+  const compare = (stats ?? []).some((s) => s.startedAt < prevTo) && inMonth.length + inPrev.length > 0;
+  const sum = (list: SessionStat[], f: (s: SessionStat) => number) => list.reduce((a, s) => a + f(s), 0);
+  const delta = (f: (s: SessionStat) => number) => (compare ? sum(inMonth, f) - sum(inPrev, f) : undefined);
+  const prevName = MONTH_ONLY.format(prevFrom);
 
   return (
     <>
@@ -89,11 +99,16 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
 
       <section className="rounded-card bg-slate-900">
         <dl className="grid grid-cols-3 divide-x divide-slate-800 border-b border-slate-800">
-          <Stat label={tr('Trainings')} value={String(inMonth.length)} />
-          <Stat label={tr('Sets')} value={String(inMonth.reduce((a, s) => a + s.sets, 0))} />
-          <Stat label={tr('PRs')} value={String(inMonth.reduce((a, s) => a + s.prs, 0))} />
+          <Stat label={tr('Trainings')} value={String(inMonth.length)} delta={delta(() => 1)} />
+          <Stat label={tr('Sets')} value={String(sum(inMonth, (s) => s.sets))} delta={delta((s) => s.sets)} />
+          <Stat label={tr('PRs')} value={String(sum(inMonth, (s) => s.prs))} delta={delta((s) => s.prs)} />
         </dl>
         <div className="px-4 py-3">
+          {compare && (
+            <p className="mb-2 text-xs text-slate-500">
+              {today && today < prevDays ? tr('Im Vergleich zu {0} (jeweils 1.–{1}.)', [prevName, today]) : tr('Im Vergleich zu {0}', [prevName])}
+            </p>
+          )}
           <div className="flex gap-[3px]">
             {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
               <span
@@ -173,12 +188,15 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
+function Stat({ label, value, unit, delta }: { label: string; value: string; unit?: string; delta?: number }) {
   return (
     <div className="px-4 py-3">
       <dd className="text-2xl font-bold tabular-nums">
         {value}
         {unit && <span className="ml-0.5 text-sm font-normal text-slate-500">{unit}</span>}
+        {delta !== undefined && (
+          <span className={`ml-1.5 text-sm font-semibold ${delta > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0'}</span>
+        )}
       </dd>
       <dt className="text-xs text-slate-500">{label}</dt>
     </div>

@@ -193,7 +193,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
       gymColor: (id: string) => (id === ALL_GYMS ? WHITE : GYM_COLORS[Math.max(0, myGymIds.indexOf(id)) % GYM_COLORS.length]),
       gymLabel: (id: string) => {
         const g = gyms.find((x) => x.id === id);
-        return id === ALL_GYMS ? 'alle Gyms' : g ? shortGymName(g) : '';
+        // ALL_GYMS steht in den Kraft-Linien für Free Weights (gym-übergreifend)
+        return id === ALL_GYMS ? tr('Free Weights') : g ? shortGymName(g) : '';
       },
       sessionInfo,
       // Cardio hat kein Gym: bei gewähltem Gym nur Cardio, das in einem Training dort eingetragen wurde

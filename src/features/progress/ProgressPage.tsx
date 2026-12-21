@@ -8,10 +8,12 @@ import { ChevronRight, Plane, Trophy } from 'lucide-react';
 import { OverviewTab } from './OverviewTab';
 import { ExercisesTab } from './ExercisesTab';
 import { HistoryPage } from '../history/HistoryPage';
-import { ALL_GYMS, useProgressData } from './progressData';
+import { ALL_GYMS, fmtTrendPct, TREND_COLOR, useProgressData } from './progressData';
+import { ExerciseDetailInfo } from './infoTexts';
+import { STALL_SESSIONS, TREND_WEEKS } from '../../domain/dashboard';
 import { shortGymName } from '../../domain/gymName';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, Card, PageHeader, Segmented } from '../../components/ui';
 import { all, db } from '../../local/db';
 import { deviceKeys, exerciseHistSets, machineViews } from '../../local/queries';
@@ -227,6 +229,10 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
   const [focusPick, setFocus] = useState<string | null>(null);
   // Gym-Filter aus dem Fortschritt: dessen Gerät vorauswählen (gematchte Geräte anderer Gyms erscheinen gestrichelt)
   const [gym] = useGymFilter();
+  // dieselbe 12-Wochen-Zahl wie in der Kachel „Kraft“ und der Übungsliste (gleicher Gym-Filter)
+  const progress = useProgressData(gym);
+  const trend = progress?.trendOf.get(exercise.id);
+  const windowFrom = useMemo(() => Date.now() - TREND_WEEKS * 7 * 86400000, []);
   const focus = focusPick ?? (series?.length && series.length > 1 ? (series.find((s) => s.gymId === gym)?.key ?? 'all') : 'all');
   const unit = exercise.type === 'time_distance' ? '' : exercise.type === 'bodyweight' ? tr('Reps') : 'kg';
   const metric = exercise.type === 'time_distance' ? tr('PR (km bzw. min)') : exercise.type === 'bodyweight' ? tr('Max. Reps') : tr('Geschätztes Maximalgewicht (kg)');
@@ -243,15 +249,39 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
   const recent = data.recent.filter((r) => keys.has(r.key));
   const shown = showAll ? recent : recent.slice(0, 6);
   const color = (k: string) => COLORS[series.findIndex((s) => s.key === k) % COLORS.length];
+  const dates = visible.flatMap((s) => s.points.map((p) => p.date));
+  // 12-Wochen-Fenster markieren, wenn die Kurve weiter zurückreicht
+  const showWindow = dates.length > 1 && Math.min(...dates) < windowFrom && Math.max(...dates) > windowFrom;
 
   return (
     <>
       <Card>
-        <h2 className="mb-1 text-sm font-semibold">{metric}</h2>
+        <div className="flex items-center gap-0.5">
+          <h2 className="text-sm font-semibold">{metric}</h2>
+          <ExerciseDetailInfo bodyweight={exercise.type === 'bodyweight'} />
+        </div>
+        {trend && (
+          <>
+            <p className="text-[17px] font-semibold leading-snug">
+              <span style={{ color: TREND_COLOR[trend.status] }}>{fmtTrendPct(trend)}</span> {tr('in {0} Wochen', [TREND_WEEKS])}
+            </p>
+            {trend.sinceBest >= STALL_SESSIONS && <p className="text-sm text-slate-500">{tr('seit {0} Trainings kein neuer Bestwert', [trend.sinceBest])}</p>}
+          </>
+        )}
         <div className="h-64 w-full">
           <ResponsiveContainer>
             <LineChart margin={{ top: 10, right: 12, bottom: 0, left: -8 }}>
               <CartesianGrid stroke="currentColor" strokeOpacity={0.1} vertical={false} />
+              {showWindow && (
+                <ReferenceArea
+                  x1={windowFrom}
+                  x2={Math.max(...dates)}
+                  fill="currentColor"
+                  fillOpacity={0.07}
+                  ifOverflow="extendDomain"
+                  label={{ value: tr('{0} Wochen', [TREND_WEEKS]), position: 'insideTopLeft', fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
+                />
+              )}
               <XAxis
                 dataKey="date"
                 type="number"
@@ -266,6 +296,7 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
               />
               <YAxis
                 tickFormatter={(v: number) => fmtNumber(v, 0)}
+                allowDecimals={false}
                 tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
                 stroke="currentColor"
                 strokeOpacity={0.2}
@@ -320,7 +351,6 @@ function ExerciseProgress({ exercise }: { exercise: Exercise }) {
             </li>
           ))}
         </ul>
-        {focus !== 'all' && visible.length > 1 && <p className="mt-2 text-xs text-slate-500">{tr('Gestrichelt: Matched – dieselbe Maschine in anderen Gyms.')}</p>}
       </Card>
       {recent.length > 0 && (
         <section className="mt-4" aria-label={tr('Letzte Trainings')}>

@@ -326,6 +326,9 @@ export interface TrendSeries {
   /** schwerster Satz (kg) bzw. meiste Wdh. im ersten und letzten Training des Zeitraums – zum Anzeigen („60 → 80 kg“) */
   firstTop: number;
   lastTop: number;
+  /** letzter neuer Bestwert an diesem Gerät (gesamter Verlauf) und alle Trainings dort – für „kein neuer Bestwert seit …“ */
+  lastBestTs: number;
+  allTs: number[];
 }
 export type TrendStatus = 'up' | 'flat' | 'down';
 export interface ExerciseTrend {
@@ -337,7 +340,14 @@ export interface ExerciseTrend {
   pct: number;
   status: TrendStatus;
   series: TrendSeries[];
+  /** Trainings (alle Geräte, gesamter Verlauf) seit dem letzten neuen Bestwert an irgendeinem Gerät; 0 = zuletzt Bestwert */
+  sinceBest: number;
+  /** letztes Training im Zeitraum */
+  lastTs: number;
 }
+
+/** Ab so vielen Trainings ohne neuen Bestwert gilt eine Übung als stagniert */
+export const STALL_SESSIONS = 3;
 
 export const trendStatus = (pct: number): TrendStatus => (pct > TREND_THRESHOLD ? 'up' : pct < -TREND_THRESHOLD ? 'down' : 'flat');
 
@@ -357,7 +367,8 @@ export function strengthTrend(
   for (const st of stations) {
     const ex = exercises.get(st.exerciseId);
     if (!ex || ex.type === 'time_distance' || splitSide(ex.name).side) continue;
-    const hist = (per.get(st.id) ?? []).filter((h) => h.ts >= from && h.ts <= now);
+    const full = (per.get(st.id) ?? []).filter((h) => h.ts <= now);
+    const hist = full.filter((h) => h.ts >= from);
     count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
     if (hist.length < 2) continue;
     const scored = hist.map((h) => ({ ts: h.ts, ...sessionScore(ex.type, h.sets) }));
@@ -368,15 +379,50 @@ export function strengthTrend(
     const last = points[points.length - 1].v;
     const top = (sets: { weightKg?: number; reps?: number }[]) => Math.max(0, ...sets.map((x) => (unit === 'kg' ? (x.weightKg ?? 0) : (x.reps ?? 0))));
     const withUnit = hist.filter((_, i) => scored[i].v > 0 && scored[i].unit === unit);
+    // Trainings seit dem letzten Bestwert – über den ganzen Verlauf, nicht nur den Zeitraum
+    let best = -Infinity;
+    let lastBestTs = 0;
+    const allTs: number[] = [];
+    for (const h of full) {
+      const sc = sessionScore(ex.type, h.sets);
+      if (sc.unit !== unit || sc.v <= 0) continue;
+      allTs.push(h.ts);
+      if (sc.v > best + 1e-9) ((best = sc.v), (lastBestTs = h.ts));
+    }
     byExercise.set(ex.id, [
       ...(byExercise.get(ex.id) ?? []),
-      { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first, firstTop: top(withUnit[0].sets), lastTop: top(withUnit.at(-1)!.sets) },
+      {
+        gymId: st.gymId,
+        unit,
+        stationId: st.id,
+        points,
+        first,
+        last,
+        pct: (last - first) / first,
+        firstTop: top(withUnit[0].sets),
+        lastTop: top(withUnit.at(-1)!.sets),
+        lastBestTs,
+        allTs,
+      },
     ]);
   }
   return [...byExercise]
     .map(([exerciseId, series]) => {
       const pct = series.reduce((a, x) => a + x.pct, 0) / series.length;
-      return { exerciseId, name: exercises.get(exerciseId)!.name, unit: series[0].unit, sessions: count.get(exerciseId) ?? 0, pct, status: trendStatus(pct), series };
+      return {
+        exerciseId,
+        name: exercises.get(exerciseId)!.name,
+        unit: series[0].unit,
+        sessions: count.get(exerciseId) ?? 0,
+        pct,
+        status: trendStatus(pct),
+        series,
+        sinceBest: (() => {
+          const lastBest = Math.max(...series.map((x) => x.lastBestTs));
+          return series.reduce((a, x) => a + x.allTs.filter((ts) => ts > lastBest).length, 0);
+        })(),
+        lastTs: Math.max(...series.map((x) => x.points.at(-1)!.ts)),
+      };
     })
     .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
 }

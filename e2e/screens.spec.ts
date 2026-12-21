@@ -213,6 +213,9 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
   const all = await cardioDays.count();
   await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Beispiel-Gym Nord' }).click();
   await expect.poll(() => cardioDays.count()).toBeLessThan(all);
+  // ohne Serie: Schnitt der letzten 4 Wochen
+  await expect(page.getByText(/^Ø \d+(,\d)? Trainings pro Woche$/)).toBeVisible();
+  await expect(page.getByText(/^letzte 4 Wochen · diese Woche \d+ von 3$/)).toBeVisible();
   await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Alle Gyms' }).click();
   await expect.poll(() => cardioDays.count()).toBe(all);
 
@@ -226,6 +229,17 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(kraft.getByText(/Übungen stärker geworden/)).toBeVisible();
   await expect(kraft.getByText('letzte 12 Wochen')).toBeVisible();
+  // was Aufmerksamkeit braucht – antippbar, Detailseite mit derselben Zahl
+  await expect(kraft.getByText('Schwächer:')).toBeVisible();
+  await expect(kraft.getByText('Kein neuer Bestwert:')).toBeVisible();
+  await kraft.getByRole('button', { name: 'Schulterpresse', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Schulterpresse', level: 1 })).toBeVisible();
+  await expect(page.getByText(/^[+−±]\d+ % in 12 Wochen$/)).toBeVisible();
+  await expect(page.getByText(/^seit \d+ Trainings kein neuer Bestwert$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Info: Verlauf der Übung' }).click();
+  await expect(page.getByRole('dialog').getByText(/Machine Matching/)).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
+  await page.goBack();
   // alle Übungen nach stärker / gleich / schwächer, antippbar
   await kraft.getByRole('button', { name: /^Alle \d+ Übungen$/ }).click();
   const row = kraft.getByRole('button', { name: /^Butterfly [+−±]\d+ %$/ });
@@ -243,6 +257,10 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
   await page.getByRole('button', { name: 'Übungen', exact: true }).first().click();
   await page.getByPlaceholder('Übung suchen').fill('Butterfly');
   await expect(page.getByRole('button', { name: /^Butterfly/ }).getByText(pct, { exact: true })).toBeVisible();
+
+  // Verlauf: Monat im Vergleich zum Vormonat
+  await page.getByRole('button', { name: 'Verlauf', exact: true }).first().click();
+  await expect(page.getByText(/^Im Vergleich zu \p{L}+/u)).toBeVisible();
 });
 
 test('Sheet (Cardio): Seite dahinter scrollt nicht mit, Sheet im sichtbaren Bereich, Datum nicht breiter als das Sheet', async ({ page }) => {

@@ -8,7 +8,7 @@ import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
 import { BalanceInfo, ConsistencyInfo, StrengthInfo } from './infoTexts';
 import { isTravel } from '../../domain/travel';
-import { consistency, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
+import { consistency, STALL_SESSIONS, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
 import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
 import { isMinor, MUSCLE_ORDER, rangeOf } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
@@ -84,17 +84,26 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
           {tr('Ziel')} <span className="font-bold text-white">{c.goal}</span> {tr('/ Woche')}
         </Link>
       </div>
-      {/* eine Aussage statt drei Kennzahlen */}
+      {/* eine Aussage statt drei Kennzahlen: Serie, sonst der Schnitt der letzten 4 Wochen (ab 4 Wochen Daten) */}
       <p className="mt-2 text-[17px] font-semibold leading-snug">
         {streak ? (
           <>
             <span className="text-emerald-400">{tn(c.inGoalWeeks, '{0} Woche', '{0} Wochen')}</span> {tr('in Folge dein Ziel geschafft')}
           </>
-        ) : (
+        ) : fresh ? (
           tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])
+        ) : (
+          <>
+            <span className={c.avg4w >= c.goal ? 'text-emerald-400' : undefined}>{tr('Ø {0}', [fmtNumber(c.avg4w, 1)])}</span> {tr('Trainings pro Woche')}
+          </>
         )}
       </p>
-      {streak && <p className="text-sm text-slate-500">{tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])}</p>}
+      {(streak || !fresh) && (
+        <p className="text-sm text-slate-500">
+          {!streak && `${tr('letzte 4 Wochen')} · `}
+          {tr(streak ? 'Diese Woche {0} von {1} Trainings' : 'diese Woche {0} von {1}', [thisWeek, c.goal])}
+        </p>
+      )}
 
       <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
         <span />
@@ -245,6 +254,8 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
             ))}
           </p>
 
+          <Attention data={data} onOpen={onOpen} />
+
           {multiGym && (
             <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400" aria-label={tr('Linien je Gym')}>
               {gymsShown.map((g) => (
@@ -312,6 +323,44 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
         </>
       )}
     </Card>
+  );
+}
+
+/** Was Aufmerksamkeit braucht: schwächer gewordene und stagnierende Übungen, direkt antippbar. */
+function Attention({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
+  const weaker = data.trend.filter((t) => t.status === 'down').sort((a, b) => a.pct - b.pct);
+  // stagniert: mehrere Trainings ohne neuen Bestwert – nur, was gerade noch trainiert wird
+  const recent = Date.now() - 28 * 86400000;
+  const stalled = data.trend.filter((t) => t.status !== 'down' && t.sinceBest >= STALL_SESSIONS && t.lastTs >= recent).sort((a, b) => b.sinceBest - a.sinceBest);
+  if (!weaker.length && !stalled.length) return null;
+  const MAX = 3;
+  const names = (list: ExerciseTrend[], extra?: (t: ExerciseTrend) => string) => (
+    <>
+      {list.slice(0, MAX).map((t, i) => (
+        <span key={t.exerciseId}>
+          {i > 0 && ', '}
+          <button type="button" onClick={() => onOpen(t.exerciseId)} className="font-semibold text-white underline decoration-slate-600 underline-offset-4">
+            {trName(t.name)}
+          </button>
+          {extra && <span className="whitespace-nowrap text-slate-500"> {extra(t)}</span>}
+        </span>
+      ))}
+      {list.length > MAX && <span className="text-slate-500"> {tr('+{0} weitere', [list.length - MAX])}</span>}
+    </>
+  );
+  return (
+    <div className="mt-3 space-y-1.5 rounded-2xl bg-slate-800/60 px-3 py-2.5 text-sm leading-6">
+      {weaker.length > 0 && (
+        <p>
+          <span style={{ color: TREND_COLOR.down }}>{tr('Schwächer:')}</span> {names(weaker, (t) => fmtTrendPct(t))}
+        </p>
+      )}
+      {stalled.length > 0 && (
+        <p>
+          <span className="text-slate-400">{tr('Kein neuer Bestwert:')}</span> {names(stalled, (t) => tr('seit {0} Trainings', [t.sinceBest]))}
+        </p>
+      )}
+    </div>
   );
 }
 

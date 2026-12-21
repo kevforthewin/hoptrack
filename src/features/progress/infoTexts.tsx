@@ -23,6 +23,11 @@ export function ConsistencyInfo() {
             'Sie zählt, wie viele Wochen am Stück du dein Ziel erreicht hast. Die aktuelle Woche kommt dazu, sobald du das Ziel geschafft hast. Solange sie noch läuft, geht die Serie nicht verloren.',
           )}
         </P>
+        <P>
+          {tr(
+            'Ohne Serie siehst du stattdessen, wie oft du im Schnitt der letzten 4 Wochen trainiert hast. Eine verpasste Woche fällt da weniger ins Gewicht, und du siehst trotzdem, ob du ungefähr im Plan bist.',
+          )}
+        </P>
       </InfoSection>
       <InfoSection title={tr('Warum ist das wichtig?')}>
         <P>
@@ -50,6 +55,18 @@ export function StrengthInfo() {
         <P>
           {tr(
             'Alle Übungen, die du in den letzten 12 Wochen mindestens zweimal gemacht hast. Verglichen wird dein erstes mit deinem letzten Training in dieser Zeit. Liegt der Unterschied unter 1 %, zählt die Übung als „gleich“. Darunter siehst du deine meisttrainierten Übungen mit ihrem Verlauf.',
+          )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('Schwächer und kein neuer Bestwert')}>
+        <P>
+          {tr(
+            '„Schwächer“ heißt: Dein letztes Training war schlechter als dein erstes in den 12 Wochen. „Kein neuer Bestwert“ heißt: Du hast die Übung zuletzt mindestens dreimal gemacht, ohne deinen bisher besten Wert zu schlagen. Das zeigen wir nur für Übungen, die du im letzten Monat noch trainiert hast. Tipp auf den Namen, dann siehst du den Verlauf.',
+          )}
+        </P>
+        <P>
+          {tr(
+            'Was dann hilft: eine Wiederholung mehr statt mehr Gewicht, ein Satz mehr pro Woche, längere Pausen oder eine Woche etwas leichter trainieren. Steckst du länger fest, kann auch eine andere Variante der Übung helfen.',
           )}
         </P>
       </InfoSection>
@@ -142,6 +159,39 @@ export function ExercisesInfo() {
       </InfoSection>
       <InfoSection title={tr('Unterwegs')}>
         <P>{tr('Übungen an fremden Maschinen siehst du nur im Filter „Unterwegs“, und zwar ohne Prozentzahl. Die Geräte lassen sich einfach nicht vergleichen.')}</P>
+      </InfoSection>
+    </InfoButton>
+  );
+}
+
+export function ExerciseDetailInfo({ bodyweight }: { bodyweight: boolean }) {
+  return (
+    <InfoButton title={tr('Verlauf der Übung')}>
+      <InfoSection title={tr('Was zeigt die Kurve?')}>
+        <P>
+          {bodyweight
+            ? tr('Jeder Punkt ist ein Training. Gezeigt werden deine meisten Wiederholungen in einem Satz.')
+            : tr(
+                'Jeder Punkt ist ein Training, gezeigt wird dein bester Satz als geschätztes Maximalgewicht für eine Wiederholung (Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30)). So zählen mehr Gewicht und mehr Wiederholungen beide als Fortschritt.',
+              )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('Und die Prozentzahl?')}>
+        <P>
+          {tr(
+            'Dein letztes Training im Vergleich zum ersten in den letzten 12 Wochen. Das ist dieselbe Zahl wie in der Kachel „Kraft“ und in der Übungsliste. Der hell hinterlegte Bereich in der Kurve sind genau diese 12 Wochen.',
+          )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('Mehrere Linien')}>
+        <P>
+          {tr(
+            'Jedes Gerät bekommt eine eigene Linie, weil sich Maschinen in verschiedenen Gyms nicht vergleichen lassen. Tippst du auf ein Gerät, siehst du gestrichelt dieselbe Maschine in deinen anderen Gyms (Machine Matching).',
+          )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('PR')}>
+        <P>{tr('Ein PR ist ein Training, das besser war als alle vorherigen an diesem Gerät.')}</P>
       </InfoSection>
     </InfoButton>
   );
