@@ -25,6 +25,12 @@
     @apply w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-50 outline-none
       placeholder:text-slate-500 focus:border-slate-400;
   }
+  /* iOS: Datums-/Zeitfelder haben sonst eine eigene Mindestbreite und ragen über den Rand */
+  input.input[type='date'],
+  input.input[type='time'] {
+    @apply block min-w-0 appearance-none;
+    min-height: 2.875rem;
+  }
   .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500; }
   .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
   /* iOS: unten fixierte Elemente nach dem Schließen der Tastatur wieder an den Rand (siehe local/viewportFix.ts) */

@@ -2,6 +2,7 @@ import { tr } from '../i18n';
 import { useAvatar } from '../local/avatar';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { velocityTracker } from './motion';
+import { lockScroll } from '../local/viewportFix';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronLeft, Plus, UserRound, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -160,7 +161,9 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
     modalStack.push(token);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && modalStack[modalStack.length - 1] === token && closeRef.current();
     window.addEventListener('keydown', onKey);
+    const unlock = lockScroll();
     return () => {
+      unlock();
       window.removeEventListener('keydown', onKey);
       modalStack.splice(modalStack.indexOf(token), 1);
     };
@@ -182,7 +185,12 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
 
   return createPortal(
     // beim Ausblenden nicht mehr bedienbar und für Screenreader/Tests unsichtbar
-    <div className={`vv-fix fixed inset-0 z-50 flex items-end justify-center sm:items-center ${closing ? 'pointer-events-none' : ''}`} aria-hidden={closing || undefined}>
+    // genau über dem sichtbaren Bereich (iOS: Tastatur, verschobener Layout-Bereich)
+    <div
+      className={`fixed inset-x-0 z-50 flex items-end justify-center sm:items-center ${closing ? 'pointer-events-none' : ''}`}
+      style={{ top: 'var(--vv-top, 0px)', height: 'var(--vv-h, 100dvh)' }}
+      aria-hidden={closing || undefined}
+    >
       <div
         ref={backdrop}
         className={`absolute inset-0 bg-black/70 ${closing ? (dragged.current ? '' : 'animate-backdrop-out') : 'animate-backdrop-in'}`}
@@ -194,7 +202,7 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
         role="dialog"
         aria-modal="true"
         aria-label={shown.title}
-        className={`relative max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[1.75rem] ${tall ? 'min-h-[85dvh]' : ''} bg-slate-900 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.75rem] ${
+        className={`relative max-h-[calc(var(--vv-h,100dvh)*0.9)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[1.75rem] ${tall ? 'min-h-[calc(var(--vv-h,100dvh)*0.85)]' : ''} bg-slate-900 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.75rem] ${
           closing ? (dragged.current ? '' : 'animate-sheet-down') : 'animate-sheet-up'
         }`}
       >

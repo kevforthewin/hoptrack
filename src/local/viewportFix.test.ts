@@ -39,6 +39,8 @@ describe('installViewportFix', () => {
     const w = fakeWindow(800, { height: 450, offsetTop: 0 });
     installViewportFix();
     expect(w.props.get('--vv-shift')).toBe('0px');
+    // Sheets sitzen genau im sichtbaren Bereich über der Tastatur
+    expect([w.props.get('--vv-top'), w.props.get('--vv-h')]).toEqual(['0px', '450px']);
   });
   it('nach dem Schließen hängengeblieben: wieder an den unteren Rand', () => {
     const w = fakeWindow(800, { height: 450, offsetTop: 0 });

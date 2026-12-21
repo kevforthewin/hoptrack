@@ -229,3 +229,29 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
   await page.getByPlaceholder('Übung suchen').fill('Butterfly');
   await expect(page.getByRole('button', { name: /^Butterfly/ }).getByText(pct, { exact: true })).toBeVisible();
 });
+
+test('Sheet (Cardio): Seite dahinter scrollt nicht mit, Sheet im sichtbaren Bereich, Datum nicht breiter als das Sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await setupNewUser(page);
+  await page.evaluate(() => window.scrollTo(0, 120));
+  const before = await page.evaluate(() => window.scrollY);
+  await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  // Hintergrund gesperrt: Mausrad über dem Abdunkel-Bereich bewegt die Seite nicht
+  await page.mouse.move(195, 40);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => getComputedStyle(document.body).position)).toBe('fixed');
+  // Sheet unten bündig im Bild, Datumsfeld innerhalb des Sheets
+  // nach der Einblend-Animation
+  await expect.poll(async () => Math.round((await dialog.boundingBox())!.y + (await dialog.boundingBox())!.height)).toBeLessThanOrEqual(700);
+  const box = (await dialog.boundingBox())!;
+  const date = (await dialog.locator('input[type="date"]').boundingBox())!;
+  expect(date.x + date.width).toBeLessThanOrEqual(box.x + box.width);
+  // schließen: Sperre weg, Scroll-Position wie vorher
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => getComputedStyle(document.body).position)).toBe('static');
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
