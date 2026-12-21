@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exerciseRoles, groupIndex, tint, workoutRoles } from './muscleMap';
+import { exerciseRoles, groupIndex, loadLevel, tint, workoutRoles } from './muscleMap';
 import { MUSCLE_ORDER } from './planVolume';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { isCardioExercise } from '../model/types';
@@ -38,6 +38,30 @@ describe('Muskelkarte', () => {
     ]);
     expect(r.primary).toEqual(['Brust', 'Trizeps']);
     expect(r.secondary).toEqual(['Schultern']);
+  });
+
+  it('Training mit Sätzen: Ziel 1, mithelfend ½; meiste Sätze zuerst; Stufen', () => {
+    const r = workoutRoles([
+      { id: 'bench-press', muscleGroup: 'Brust', sets: 4 },
+      { id: 'triceps-pushdown', muscleGroup: 'Trizeps', sets: 3 },
+      { id: 'butterfly', muscleGroup: 'Brust', sets: 3 },
+    ]);
+    expect(r.sets?.Brust).toBe(7);
+    expect(r.sets?.Trizeps).toBe(5);
+    expect(r.primary).toEqual(['Brust', 'Trizeps']);
+    expect([loadLevel(r.sets!.Brust), loadLevel(r.sets!.Trizeps), loadLevel(2)]).toEqual([3, 2, 1]);
+    // ohne Sätze bleibt alles wie bisher
+    expect(workoutRoles([{ id: 'bench-press', muscleGroup: 'Brust' }]).sets).toBeUndefined();
+  });
+
+  it('wenig Sätze: blasser als viele', () => {
+    const px = () => new Uint8ClampedArray([132, 132, 132, 255]);
+    const labels = new Uint8ClampedArray([16, 16, 16, 255]);
+    const few = px();
+    const many = px();
+    tint(few, labels, { primary: ['Brust'], secondary: [], sets: { Brust: 2 } });
+    tint(many, labels, { primary: ['Brust'], secondary: [], sets: { Brust: 9 } });
+    expect(many[0] - many[1]).toBeGreaterThan(few[0] - few[1]);
   });
 
   it('färbt nur Pixel der Gruppen und behält die Schattierung', () => {

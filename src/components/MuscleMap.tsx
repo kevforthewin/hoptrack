@@ -4,7 +4,7 @@ import { tr, trName } from '../i18n';
  * Figur: „Ecorche“ von Galan (CC BY 4.0, verändert), Hände MakeHuman (CC0), Muskelzuordnung BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
  */
 import { useEffect, useRef } from 'react';
-import { tint, type Roles } from '../domain/muscleMap';
+import { levelColor, loadLevel, tint, type Roles } from '../domain/muscleMap';
 
 type View = 'front' | 'back';
 type Layer = { w: number; h: number; base: ImageData; labels: Uint8ClampedArray };
@@ -58,7 +58,7 @@ export async function muscleFigures(roles: Roles): Promise<Record<View, ImageDat
 
 function Figure({ view, roles, label }: { view: View; roles: Roles; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const key = `${roles.primary.join()}|${roles.secondary.join()}`;
+  const key = `${roles.primary.join()}|${roles.secondary.join()}|${JSON.stringify(roles.sets ?? {})}`;
   useEffect(() => {
     let live = true;
     load()
@@ -99,20 +99,49 @@ export function MuscleMap({ roles, className = '' }: { roles: Roles; className?:
   );
 }
 
-/** Legende unter der Karte: Muskelnamen in ihren Farben */
+/** Legende unter der Karte: Muskelnamen in ihren Farben, mit Sätzen im Training */
 export function MuscleLegend({ roles }: { roles: Roles }) {
+  const n = (m: string) => (roles.sets ? <span className="ml-1 font-semibold tabular-nums opacity-80">{Math.round(roles.sets[m] ?? 0)}</span> : null);
   return (
     <div className="flex flex-wrap gap-1.5 text-xs">
       {roles.primary.map((m) => (
         <span key={m} className="chip bg-[#d9594a]/15 text-[#f0a093]">
           {trName(m)}
+          {n(m)}
         </span>
       ))}
       {roles.secondary.map((m) => (
         <span key={m} className="chip bg-[#6b86d8]/15 text-[#a9baf0]">
           {trName(m)}
+          {n(m)}
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Skala: wie kräftig ein Zielmuskel gefärbt ist (Sätze im Training), dazu Blau für „hilft nur mit“ */
+export function LoadScale({ roles }: { roles: Roles }) {
+  if (!roles.sets) return <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>;
+  const swatch = (c: string) => <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: c }} />;
+  const used = new Set(roles.primary.map((m) => loadLevel(roles.sets![m] ?? 0)));
+  return (
+    <div className="space-y-1 text-xs text-slate-500" aria-label={tr('Farbskala')}>
+      <p className="flex items-center gap-1.5">
+        {([1, 2, 3] as const).map((l) => (
+          <span key={l} className={`flex items-center gap-1 ${used.has(l) ? 'text-slate-300' : ''}`}>
+            {swatch(levelColor(l))}
+            {[tr('1–3'), tr('4–6'), tr('7+')][l - 1]}
+          </span>
+        ))}
+        <span>{tr('Sets')}</span>
+      </p>
+      {roles.secondary.length > 0 && (
+        <p className="flex items-center gap-1.5">
+          {swatch('#6b86d8')}
+          {tr('hilft nur mit')}
+        </p>
+      )}
     </div>
   );
 }

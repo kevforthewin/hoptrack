@@ -592,6 +592,7 @@ export const en: Record<string, string> = {
   'Falsche Angaben': 'Incorrect information',
   'Falsche, unangemessene oder rechtswidrige Angaben zu einem Gym oder Gerät kannst du direkt melden: auf der Gym-Seite unten über „Gym melden“ bzw. im Gerät über „Gerät melden“. Wir prüfen jede Meldung zeitnah und entfernen rechtswidrige Inhalte.':
     'You can report false, inappropriate or unlawful information about a gym or machine directly: at the bottom of the gym page via “Report gym” or in the machine via “Report machine”. We review every report promptly and remove unlawful content.',
+  Farbskala: 'Colour scale',
   'Feedback senden': 'Send feedback',
   'Feedback und Meldungen': 'Feedback and reports',
   'Feedback zu HopTrack': 'Feedback on HopTrack',
@@ -2048,6 +2049,7 @@ export const en: Record<string, string> = {
   'heute nicht': 'not today',
   'heute, z. B. {0}': 'today, e.g. {0}',
   'hilft mit: {0}': 'assists: {0}',
+  'hilft nur mit': 'only assists',
   hinten: 'back',
   'im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.': "in plan “{0}” – next time we'll suggest your weights.",
   'im Plan: {0}': 'in plan: {0}',

@@ -19,7 +19,8 @@ import { importedTitle } from '../progress/progressData';
 import { askConfirm } from '../../components/confirm';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { workoutRoles } from '../../domain/muscleMap';
-import { MuscleLegend, MuscleMap } from '../../components/MuscleMap';
+import { splitSide } from '../../domain/exerciseDefaults';
+import { LoadScale, MuscleLegend, MuscleMap } from '../../components/MuscleMap';
 import { LOCALE } from '../../i18n';
 import { shortGymName } from '../../domain/gymName';
 import { canvasBlob, renderShareCard, shareImage, type ShareCardInput } from './shareCard';
@@ -61,7 +62,11 @@ export function SummaryPage() {
         );
         const used = bestLevel(levels, free);
         return {
-          exercise: exercise && !isCardioExercise(exercise) && !list.every((x) => x.isWarmup) ? { id: exercise.id, muscleGroup: exercise.muscleGroup } : undefined,
+          exercise:
+            exercise && !isCardioExercise(exercise) && !list.every((x) => x.isWarmup)
+              ? // Arbeitssätze wie in der Muskel-Balance: einseitige Übungen (links/rechts getrennt) je Seite halb
+                { id: exercise.id, muscleGroup: exercise.muscleGroup, sets: list.filter((x) => !x.isWarmup).length * (splitSide(exercise.name).side ? 0.5 : 1) }
+              : undefined,
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:
             // Gerätename nur zeigen, wenn er mehr sagt als der Übungsname (nicht „Bankdrücken (Langhantel) · Bankdrücken“)
@@ -157,7 +162,7 @@ export function SummaryPage() {
             <div className="min-w-0 space-y-2">
               <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
               <MuscleLegend roles={data.roles} />
-              <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
+              <LoadScale roles={data.roles} />
             </div>
           </section>
         )}

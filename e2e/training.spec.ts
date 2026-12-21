@@ -33,6 +33,8 @@ test('neuer Nutzer: einrichten, ersten Set eintragen, Training beenden', async (
   const map = page.getByRole('region', { name: 'Trainierte Muskeln' }).getByTestId('muscle-map');
   await expect(map).toHaveAttribute('data-primary', /\S/);
   await expect(map.locator('canvas[data-ready="1"]')).toHaveCount(2);
+  // Farbstärke nach Sätzen im Training: Skala dazu
+  await expect(page.getByLabel('Farbskala')).toContainText('7+');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/summary-muscles.png`, fullPage: true });
 
   // Teilen ohne Feed: Story-Bild (1080 × 1920) als Vorschau, dann Teilen bzw. Speichern

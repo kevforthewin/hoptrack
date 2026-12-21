@@ -17,6 +17,23 @@ export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canon
 export interface Roles {
   primary: string[];
   secondary: string[];
+  /** Arbeitssätze je Muskel in einem Training (Ziel 1, mithelfend ½) – steuert, wie kräftig ein Zielmuskel gefärbt wird */
+  sets?: Record<string, number>;
+}
+
+/** Stufen für die Sätze eines Muskels in einem Training: 1–3, 4–6, ab 7 */
+export const LOAD_STEPS = [4, 7] as const;
+export const loadLevel = (sets: number): 1 | 2 | 3 => {
+  const n = Math.round(sets);
+  return n >= LOAD_STEPS[1] ? 3 : n >= LOAD_STEPS[0] ? 2 : 1;
+};
+/** je Stufe: Anteil der Figur, der durchscheint – wenig Sätze blass, viele kräftig */
+const LEVEL_SHOW_THROUGH = [0, 0.66, 0.42, 0.1] as const;
+/** Farbe einer Stufe auf dem Grauton der Figur – für Legenden */
+export function levelColor(level: 1 | 2 | 3): string {
+  const st = LEVEL_SHOW_THROUGH[level];
+  const [r, g, b] = MAP_COLORS.primary.map((c) => Math.round(c * (1 - st) + 132 * st));
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
 /** Muskeln einer Übung: Hauptmuskel + Nebenmuskeln aus dem Katalog */
@@ -29,17 +46,24 @@ export function exerciseRoles(ex: { id: string; muscleGroup?: string }): Roles {
   return { primary, secondary };
 }
 
-/** Muskeln eines ganzen Trainings: jeder Hauptmuskel ist Ziel, Nebenmuskeln nur, wenn sie nirgends Ziel waren */
-export function workoutRoles(exercises: { id: string; muscleGroup?: string }[]): Roles {
+/**
+ * Muskeln eines ganzen Trainings: jeder Hauptmuskel ist Ziel, Nebenmuskeln nur, wenn sie nirgends Ziel waren.
+ * Mit `sets` je Übung (Arbeitssätze) zählt jeder Muskel mit – wie in der Muskel-Balance: Ziel 1, mithelfend ½.
+ */
+export function workoutRoles(exercises: { id: string; muscleGroup?: string; sets?: number }[]): Roles {
   const primary = new Set<string>();
   const secondary = new Set<string>();
+  const sets: Record<string, number> = {};
+  const add = (m: string, n: number) => (sets[m] = (sets[m] ?? 0) + n);
   for (const e of exercises) {
     const r = exerciseRoles(e);
-    r.primary.forEach((m) => primary.add(m));
-    r.secondary.forEach((m) => secondary.add(m));
+    r.primary.forEach((m) => (primary.add(m), add(m, e.sets ?? 0)));
+    r.secondary.forEach((m) => (secondary.add(m), add(m, (e.sets ?? 0) / 2)));
   }
-  const order = (s: Iterable<string>) => [...s].filter((m) => groupIndex(m) > 0).sort((a, b) => groupIndex(a) - groupIndex(b));
-  return { primary: order(primary), secondary: order([...secondary].filter((m) => !primary.has(m))) };
+  const counted = exercises.some((e) => e.sets !== undefined);
+  // Ziel: meiste Sätze zuerst; ohne Sätze in Körper-Reihenfolge
+  const order = (s: Iterable<string>) => [...s].filter((m) => groupIndex(m) > 0).sort((a, b) => (counted ? (sets[b] ?? 0) - (sets[a] ?? 0) : 0) || groupIndex(a) - groupIndex(b));
+  return { primary: order(primary), secondary: order([...secondary].filter((m) => !primary.has(m))), ...(counted ? { sets } : {}) };
 }
 
 /**
@@ -48,18 +72,24 @@ export function workoutRoles(exercises: { id: string; muscleGroup?: string }[]):
  */
 export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: Roles) {
   const role = new Uint8Array(17);
+  const through = new Float32Array(17).fill(SHOW_THROUGH);
   for (const m of roles.secondary) role[groupIndex(m)] = 2;
-  for (const m of roles.primary) role[groupIndex(m)] = 1;
+  for (const m of roles.primary) {
+    role[groupIndex(m)] = 1;
+    if (roles.sets) through[groupIndex(m)] = LEVEL_SHOW_THROUGH[loadLevel(roles.sets[m] ?? 0)];
+  }
   const [pr, pg, pb] = MAP_COLORS.primary;
   const [sr, sg, sb] = MAP_COLORS.secondary;
   for (let i = 0; i < rgba.length; i += 4) {
-    const r = role[(labels[i] + 8) >> 4];
+    const gi = (labels[i] + 8) >> 4;
+    const r = role[gi];
     if (!r) continue;
+    const st = through[gi];
     const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 132; // Grauton der Figur ≈ 132
     const k = lum > 1.3 ? 1.3 : lum;
-    const g = rgba[i + 1] * SHOW_THROUGH;
-    rgba[i] = (r === 1 ? pr : sr) * k * (1 - SHOW_THROUGH) + g;
-    rgba[i + 1] = (r === 1 ? pg : sg) * k * (1 - SHOW_THROUGH) + g;
-    rgba[i + 2] = (r === 1 ? pb : sb) * k * (1 - SHOW_THROUGH) + g;
+    const g = rgba[i + 1] * st;
+    rgba[i] = (r === 1 ? pr : sr) * k * (1 - st) + g;
+    rgba[i + 1] = (r === 1 ? pg : sg) * k * (1 - st) + g;
+    rgba[i + 2] = (r === 1 ? pb : sb) * k * (1 - st) + g;
   }
 }
