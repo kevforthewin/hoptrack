@@ -266,9 +266,13 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
 test('Sheet (Cardio): Seite dahinter scrollt nicht mit, Sheet im sichtbaren Bereich, Datum nicht breiter als das Sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await setupNewUser(page);
+  // erst scrollen, wenn die Seite fertig aufgebaut und scrollbar ist (sonst bleibt scrollY je nach Timing 0)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(60);
   await page.evaluate(() => window.scrollTo(0, 120));
   const before = await page.evaluate(() => window.scrollY);
-  await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();
+  expect(before).toBeGreaterThan(0);
+  // ohne automatisches Hineinscrollen klicken (der Knopf liegt teils unter der Kopfzeile – Playwright würde sonst vorher scrollen)
+  await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).dispatchEvent('click');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   // Hintergrund gesperrt: Mausrad über dem Abdunkel-Bereich bewegt die Seite nicht

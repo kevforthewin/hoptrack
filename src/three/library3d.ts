@@ -335,7 +335,8 @@ const CFG: Record<string, Cfg> = {
   // Schulterblattebene: Arme ~25° vor der Körperebene
   'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, scap: 25, az: 20 },
   fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.9, armPole: [1, -0.1, -0.35], az: 30 },
-  'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 30 },
+  // Ellenbogen zeigen durchgehend nach außen, leicht nach unten/hinten (wie beim Butterfly)
+  'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, armPole: [1, -0.25, -0.35], az: 30 },
   'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 150 },
   shrug: { base: SIT_STAND, grip: 'neutral', fwd: 0.03, az: 160 },
   abductor: { base: SIT_BASE, grip: 'neutral', az: 20 },
@@ -581,7 +582,9 @@ function raiseArm(sx: number, theta: number, o: { phi: number; mode: 'straight' 
   const t = rad(theta);
   const ph = rad(o.phi);
   // Richtung des Oberarms (x nach außen, y hoch, z vorne); bei θ < 0 (Hand vor dem Körper) bleibt der Arm vorne
-  const dir = (tt: number): V3 => [Math.sin(tt) * Math.cos(ph), -Math.cos(tt), Math.abs(Math.sin(tt)) * Math.sin(ph) + (o.fwd0 ?? 0)];
+  // Start vor dem Körper (fwd0): |sin| ohne Knick bei θ = 0, sonst kippt dort die Beugerichtung und der Oberarm dreht ein
+  const fwdOf = (tt: number) => (o.fwd0 === undefined ? Math.abs(Math.sin(tt)) : Math.hypot(Math.sin(tt), 0.12) - 0.12);
+  const dir = (tt: number): V3 => [Math.sin(tt) * Math.cos(ph), -Math.cos(tt), fwdOf(tt) * Math.sin(ph) + (o.fwd0 ?? 0)];
   const ua = L.upperArm;
   const fore = L.arm - ua;
   const d = dir(t);
@@ -853,6 +856,56 @@ function pivotOnBall(frames: P3[]): P3[] {
   });
 }
 
+/**
+ * Ellenbogenrichtung über die Bewegung glätten: Bilder mit deutlich gebeugtem Arm bestimmen die Richtung, fast
+ * gestreckte übernehmen sie. Sonst ist die Richtung kurz vor dem Durchstrecken fast unbestimmt, schwenkt um und der
+ * Oberarm dreht sichtbar ein (Bankdrücken, Latzug, Trizeps über Kopf …). Nur für Hände relativ zur Schulter ohne festen Ellenbogen.
+ */
+function steadyElbows(frames: P3[], loop = false): P3[] {
+  const n = frames.length;
+  if (n < 3) return frames;
+  let out = frames;
+  for (const s of ['R', 'L'] as const) {
+    const arms = frames.map((f) => f[s].arm);
+    if (arms.some((a) => a.space && a.space !== 'shoulder')) continue;
+    const shX = (s === 'R' ? -1 : 1) * L.shoulderX;
+    const rel = (a: V3): V3 => [a[0] - shX, a[1], a[2]];
+    // Richtung + Gewicht je Bild: 1 = deutlich gebeugt, ~0 = fast gestreckt
+    const src = arms.map((a): { pole: V3; w: number } => {
+      const h = rel(a.hand);
+      if (!a.elbow) return { pole: a.pole, w: Math.min(1, Math.max(0.02, (1 - Math.hypot(...h) / L.arm) / 0.2)) };
+      // fester Ellenbogen: Richtung = Lage des Ellenbogens neben der Linie Schulter → Hand (statt der groben Vorgabe)
+      const e = rel(a.elbow);
+      const d = unit(...h);
+      const t = e[0] * d[0] + e[1] * d[1] + e[2] * d[2];
+      const p: V3 = [e[0] - d[0] * t, e[1] - d[1] * t, e[2] - d[2] * t];
+      const off = Math.hypot(...p);
+      return off < 1e-4 ? { pole: a.pole, w: 0.02 } : { pole: unit(...p), w: Math.min(1, Math.max(0.02, off / 0.08)) };
+    });
+    // Arm bleibt die ganze Zeit fast gestreckt (z. B. Kettlebell Swing): keine verlässliche Beugerichtung – unverändert lassen
+    if (Math.max(...src.map((x) => x.w)) < 0.3) continue;
+    const poles = arms.map((_, i) => {
+      const acc: V3 = [0, 0, 0];
+      let sum = 0;
+      for (let j = 0; j < n; j++) {
+        let dk = Math.abs(i - j) / (n - 1);
+        if (loop) dk = Math.min(dk, 1 - dk);
+        const g = src[j].w * Math.exp(-((dk / 0.22) ** 2));
+        for (let c = 0; c < 3; c++) acc[c] += src[j].pole[c] * g;
+        sum += g;
+      }
+      // Richtungen heben sich weitgehend auf: dann lieber die ursprüngliche behalten
+      if (Math.hypot(...acc) < 0.3 * sum) return src[i].pole;
+      // gebeugte Bilder behalten ihre eigene Richtung (gewollte Wechsel, z. B. Aufrechtes Rudern), fast gestreckte übernehmen die Umgebung
+      const sm = unit(...acc);
+      const own = src[i].w;
+      return unit(...([0, 1, 2].map((c) => own * arms[i].pole[c] + (1 - own) * sm[c]) as V3));
+    });
+    out = out.map((f, i) => ({ ...f, [s]: { ...f[s], arm: { ...f[s].arm, pole: poles[i] } } }));
+  }
+  return out;
+}
+
 const N = 9;
 const BY_ID = new Map(ALL_MOVEMENTS.map((m) => [m.id, m]));
 const cache = new Map<string, Spec3D>();
@@ -883,7 +936,8 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: ((fr: P3[]) => (cfg.hang !== undefined ? fr.map((f) => ({ ...f, anchor: { pose: fr[0], lift: cfg.hang! } })) : cfg.ballPivot ? pivotOnBall(fr) : fr))(
+      frames: ((fr: P3[]) =>
+        steadyElbows(cfg.hang !== undefined ? fr.map((f) => ({ ...f, anchor: { pose: fr[0], lift: cfg.hang! } })) : cfg.ballPivot ? pivotOnBall(fr) : fr, loop))(
         side2d.map((p, i) => ({ ...sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]), wristDev: cfg.wristDev !== false })),
       ),
       highlight: m.highlight,
@@ -899,7 +953,7 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: id === 'ext-rotation' ? ks.map(extRotation) : RAISES[id] ? ks.map(RAISES[id]) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i])),
+      frames: steadyElbows(id === 'ext-rotation' ? ks.map(extRotation) : RAISES[id] ? ks.map(RAISES[id]) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i]))),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,

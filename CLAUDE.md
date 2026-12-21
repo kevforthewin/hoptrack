@@ -22,6 +22,7 @@ npx tsc -b && npx vitest run && npm run build
 - Katalog: `src/catalog/catalog.ts`, danach `CATALOG_VERSION` in `src/local/db.ts` erhöhen, `npm run catalog:sql`, neue Migration in `supabase/migrations/` + an `supabase/setup_all.sql` anhängen. Der Nutzer führt das SQL im Supabase SQL Editor aus (geteilte Tabellen brauchen die Zeilen, sonst sind Geräte für andere unsichtbar).
 - Neue lokale Felder brauchen DB-Spalten (Sync mappt camelCase ↔ snake_case).
 - Übungen ohne 3D: `NO_ANIMATION_YET` in `src/domain/exerciseLibrary.ts`.
+- Regeln für 3D-Animationen (aus der Übungs-Durchsicht): `docs/animation-regeln.md` – vor Änderungen an Übungen lesen und neue Regeln dort ergänzen.
 - 3D-Figur ist auf 90 % Muskelmasse verschlankt (`SLIM = 0.9` in `src/three/galan.ts`, Muskeln rücken zur Knochenachse; Kopf/Hände/Füße nicht). Mögliche Fehlerquelle bei Darstellungsproblemen: Lücken zu Polstern/Bank, Griffe, Übergänge Hand/Fuß. Vergleich mit Originalmasse: Dev3D `?slim=1`.
 - Gym-übergreifende Geräte-Zuordnung heißt **„Machine Matching“** (Badge „Matched · <Gym>“, Sheet beim Training-Start in neuem Gym, Herkunfts-Badge auf jeder Übungskarte).
 - UI bleibt Deutsch, aber Fachbegriffe wie in der Community (Englisch): Sets, Reps, Rep-Range, PR, Warm-up, Rest Timer, Superset, Drop-Set, Weekly Volume, Full Body, Upper/Lower, Push/Pull/Legs, Compound/Isolation, Free Weights, Working Sets.
