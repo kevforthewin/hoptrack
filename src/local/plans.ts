@@ -6,7 +6,7 @@ import { pickTemplateDay } from '../domain/dayPlan';
 import { fixSlots } from '../domain/slotMigration';
 import { dayContext } from './dayPlan';
 import { planDuplicates } from '../domain/planDedupe';
-import { nextPlanDay } from '../domain/planRotation';
+import { dueDay } from '../domain/planRotation';
 import { all, db, getMeta, patch, remove, save, setMeta } from './db';
 import { isDeloadWeek, nextDeloadWeek, type DeloadOverride } from '../domain/deload';
 import { weekStart } from '../domain/insights';
@@ -61,14 +61,16 @@ export async function sessionsWithWork(): Promise<Set<string>> {
   return new Set([...sets.map((s) => s.sessionId), ...cardio.map((c) => c.sessionId).filter((x): x is string => !!x)]);
 }
 
-/** Nächster Trainingstag im aktiven Plan: Tag nach dem zuletzt dort trainierten Tag, ohne Verlauf der erste Tag. */
+/** Nächster Trainingstag im aktiven Plan: in Planreihenfolge, im laufenden Durchgang schon trainierte Tage übersprungen; ohne Verlauf der erste Tag. */
 export async function suggestNextDay(): Promise<string | undefined> {
   const [plan, sessions, days, worked] = await Promise.all([activePlan(), all('sessions'), all('planDays'), sessionsWithWork()]);
   if (!plan) return undefined;
   const planDays = days.filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
-  const last = sessions.filter((s) => worked.has(s.id) && planDays.some((d) => d.id === s.planDayId)).sort((a, b) => b.startedAt - a.startedAt)[0];
-  if (!last) return planDays[0]?.id;
-  return nextPlanDay(planDays, last.planDayId!)?.id;
+  const recent = sessions
+    .filter((s) => worked.has(s.id) && planDays.some((d) => d.id === s.planDayId))
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .map((s) => s.planDayId!);
+  return dueDay(planDays, recent)?.id;
 }
 
 /** Aktiver Plan: selbst gewählt, sonst Plan des zuletzt trainierten Plantags, sonst der erste Plan */

@@ -1,7 +1,7 @@
 import { tr } from '../../i18n';
 /**
- * Erklärungen zum Fortschritt – hinter dem ⓘ-Knopf je Kachel, damit die Kacheln selbst nur Daten zeigen.
- * Wissenschaftlich begründet, aber in Alltagssprache. Eigene Texte (keine übernommenen Inhalte).
+ * Erklärungen zum Fortschritt, hinter dem ⓘ-Knopf je Kachel – die Kacheln selbst zeigen nur Daten.
+ * Wissenschaftlich begründet, aber so geschrieben, wie man es einem Trainingspartner erklären würde. Eigene Texte.
  */
 import { InfoButton, InfoSection } from '../../components/ui';
 
@@ -10,32 +10,32 @@ const P = ({ children }: { children: string }) => <p>{children}</p>;
 export function ConsistencyInfo() {
   return (
     <InfoButton title={tr('Konsistenz')}>
-      <InfoSection title={tr('Was du siehst')}>
+      <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Jeder grüne Tag ist ein Krafttraining mit mindestens einem gespeicherten Satz, lila ist Cardio. Die Zahl rechts zählt deine Krafttrainings in der Woche – grün, wenn dein Wochenziel erreicht ist. Tippe auf einen Tag, um die Trainings zu sehen.',
+            'Grün sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl grün, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Die Serie')}>
+      <InfoSection title={tr('Wie zählt die Serie?')}>
         <P>
           {tr(
-            'Gezählt werden Wochen in Folge, in denen du dein Ziel geschafft hast. Die laufende Woche zählt mit, sobald das Ziel erreicht ist – solange sie noch läuft, bricht sie die Serie aber nicht ab.',
+            'Sie zählt, wie viele Wochen am Stück du dein Ziel erreicht hast. Die aktuelle Woche kommt dazu, sobald du das Ziel geschafft hast. Solange sie noch läuft, geht die Serie nicht verloren.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Warum Regelmäßigkeit zählt')}>
+      <InfoSection title={tr('Warum ist das wichtig?')}>
         <P>
           {tr(
-            'Muskeln und Kraft wachsen durch wiederholte Reize über Wochen und Monate – nicht durch einzelne harte Einheiten. Wer jeden Muskel etwa zweimal pro Woche trainiert, macht meist etwas mehr Fortschritt als mit einmal (Schoenfeld et al., 2016), vor allem, weil sich so mehr Sätze gut verteilen lassen.',
+            'Muskeln wachsen nicht von einem harten Training, sondern davon, dass du über Monate dranbleibst. Wer jeden Muskel etwa zweimal pro Woche trainiert, kommt meist etwas besser voran als mit einmal (Schoenfeld et al., 2016). Vor allem, weil so mehr Sätze in die Woche passen, ohne dass ein Training ewig dauert.',
           )}
         </P>
-        <P>{tr('Am Ende entscheidet, dass du dranbleibst: Ein Ziel, das du fast jede Woche schaffst, bringt mehr als ein ehrgeiziges, das du oft verpasst.')}</P>
+        <P>{tr('Setz dir lieber ein Ziel, das du fast jede Woche schaffst. Das bringt mehr als ein großes, das du ständig verpasst.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Ziel und Filter')}>
+      <InfoSection title={tr('Ziel ändern')}>
         <P>
           {tr(
-            'Tippe oben rechts auf „Ziel“, um es zu ändern. Cardio zählt nicht zum Ziel für Krafttraining. Mit einem Gym-Filter siehst du nur Trainings dort – und nur Cardio, das du in einem dieser Trainings eingetragen hast.',
+            'Tipp oben rechts auf „Ziel“. Cardio zählt nicht zum Wochenziel. Wenn du nach einem Gym filterst, siehst du nur die Trainings dort und nur das Cardio, das du in diesen Trainings eingetragen hast.',
           )}
         </P>
       </InfoSection>
@@ -46,38 +46,38 @@ export function ConsistencyInfo() {
 export function StrengthInfo() {
   return (
     <InfoButton title={tr('Kraft')}>
-      <InfoSection title={tr('Was du siehst')}>
+      <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Für jede Übung, die du in den letzten 12 Wochen mindestens zweimal gemacht hast, vergleicht HopTrack dein erstes mit deinem letzten Training in diesem Zeitraum. „Gleich“ heißt: weniger als 1 % Unterschied. Die Kacheln zeigen deine meisttrainierten Übungen mit Verlauf.',
+            'Alle Übungen, die du in den letzten 12 Wochen mindestens zweimal gemacht hast. Verglichen wird dein erstes mit deinem letzten Training in dieser Zeit. Liegt der Unterschied unter 1 %, zählt die Übung als „gleich“. Darunter siehst du deine meisttrainierten Übungen mit ihrem Verlauf.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Wie gerechnet wird')}>
+      <InfoSection title={tr('Wie wird gerechnet?')}>
         <P>
           {tr(
-            'Pro Training zählt dein bester Satz. Weil 60 kg × 10 und 65 kg × 8 schwer vergleichbar sind, rechnet HopTrack jeden Satz in ein geschätztes Maximalgewicht für eine Wiederholung um (Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30)). So zählen mehr Gewicht und mehr Wiederholungen gleichermaßen als Fortschritt.',
+            'Pro Training nehmen wir deinen besten Satz. Damit sich 60 kg × 10 und 65 kg × 8 vergleichen lassen, rechnen wir jeden Satz auf ein geschätztes Maximalgewicht für eine Wiederholung um. Dafür nutzen wir die Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30). Mehr Gewicht zählt also genauso als Fortschritt wie mehr Wiederholungen.',
           )}
         </P>
-        <P>{tr('Bei Übungen mit Körpergewicht ohne Zusatzgewicht zählen die Wiederholungen.')}</P>
+        <P>{tr('Bei Übungen nur mit Körpergewicht zählen einfach die Wiederholungen.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Die Kilos unter der Prozentzahl')}>
-        <P>{tr('Das schwerste Gewicht im ersten und im letzten Training – echte Kilos, keine Schätzung.')}</P>
+      <InfoSection title={tr('Und die Kilo-Angabe?')}>
+        <P>{tr('Das ist dein schwerstes Gewicht im ersten und im letzten Training. Echte Werte, nichts geschätzt.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Gyms und Geräte')}>
+      <InfoSection title={tr('Mehrere Gyms')}>
         <P>
           {tr(
-            '50 kg an einer Maschine sind nicht überall 50 kg. Deshalb wird jedes Gerät nur mit sich selbst verglichen; trainierst du eine Übung in mehreren Gyms, ist die Prozentzahl der Durchschnitt. Die Linien sind nach Gym eingefärbt. Free Weights werden über alle Gyms zusammen gerechnet, fremde Maschinen unterwegs gar nicht.',
+            '50 kg an der Beinpresse im einen Gym sind nicht 50 kg im anderen. Deshalb vergleichen wir jedes Gerät nur mit sich selbst. Machst du eine Übung in mehreren Gyms, ist die Prozentzahl der Mittelwert. Die Farbe der Linie zeigt das Gym. Kurz- und Langhanteln rechnen wir gym-übergreifend, fremde Maschinen auf Reisen gar nicht.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Einordnung')}>
+      <InfoSection title={tr('Gut zu wissen')}>
         <P>
           {tr(
-            'Die Schätzung ist bis etwa 10 Wiederholungen recht genau, darüber wird sie ungenauer – für den Vergleich mit dir selbst reicht sie gut. Einsteiger werden oft fast jedes Training stärker, Fortgeschrittene eher über Wochen bis Monate.',
+            'Bis etwa 10 Wiederholungen ist die Schätzung ziemlich genau, darüber weniger. Um dich mit dir selbst zu vergleichen, reicht das völlig. Am Anfang wirst du fast jedes Training stärker, später dauert es eher Wochen oder Monate.',
           )}
         </P>
-        <P>{tr('Ein „gleich“ oder „schwächer“ über ein paar Wochen ist normal: Schlaf, Stress, Ernährung und Deloads spielen mit.')}</P>
+        <P>{tr('Mal ein paar Wochen „gleich“ oder „schwächer“ ist normal. Schlaf, Stress, Essen und Deload-Wochen machen viel aus.')}</P>
       </InfoSection>
     </InfoButton>
   );
@@ -86,42 +86,42 @@ export function StrengthInfo() {
 export function BalanceInfo() {
   return (
     <InfoButton title={tr('Muskel-Balance')}>
-      <InfoSection title={tr('Was du siehst')}>
+      <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Deine Working Sets pro Muskel in einer Woche. Der graue Bereich ist das Ziel, die Farbe zeigt, wo du liegst: orange = zu wenig, grün = gut, weiß = viel. Tippe auf einen Muskel, um die Wochen davor zu sehen.',
+            'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Orange heißt zu wenig, grün passt, weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Welche Woche')}>
-        <P>{tr('Die letzte abgeschlossene Kalenderwoche – die laufende erst, sobald du dein Wochenziel erreicht hast. Sonst stünde am Montag alles auf „zu wenig“.')}</P>
+      <InfoSection title={tr('Welche Woche?')}>
+        <P>{tr('Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst wäre montags alles orange.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Was zählt')}>
+      <InfoSection title={tr('Was zählt als Satz?')}>
         <P>
           {tr(
-            'Working Sets sind Arbeitssätze ohne Aufwärmen. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, mittrainierte Muskeln einen halben – so passt die Zählung laut einer großen Auswertung vieler Studien am besten zum tatsächlichen Muskelwachstum (Pelland et al., 2024). Einseitige Übungen zählen je Seite halb.',
+            'Nur Arbeitssätze, keine Aufwärmsätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, Muskeln, die mitarbeiten, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Warum diese Ziele')}>
+      <InfoSection title={tr('Warum diese Ziele?')}>
         <P>
           {tr(
-            'Mehr Sätze pro Woche bringen bis zu einem gewissen Punkt mehr Muskelwachstum: In einer Meta-Analyse wuchsen Muskeln mit 10 oder mehr Sätzen pro Woche deutlich stärker als mit weniger als 5 (Schoenfeld et al., 2017).',
+            'Mehr Sätze bringen mehr Wachstum, aber nur bis zu einem gewissen Punkt. In einer Meta-Analyse sind Muskeln mit 10 oder mehr Sätzen pro Woche deutlich stärker gewachsen als mit unter 5 (Schoenfeld et al., 2017).',
           )}
         </P>
         <P>
           {tr(
-            'Ab etwa 6 Sätzen kommen gerade Einsteiger gut voran, 10–20 sind für mehr Muskelaufbau sinnvoll. Über 20 steigt der Nutzen kaum noch, die Erholung wird schwieriger. Kleine Muskeln wie Bauch, Waden oder Gesäß arbeiten bei Grundübungen viel mit – für sie reichen ab 2 direkte Sätze.',
+            'Als Einsteiger kommst du ab etwa 6 Sätzen gut voran. Willst du mehr Muskeln aufbauen, sind 10 bis 20 sinnvoll. Mehr als 20 bringt kaum noch etwas und macht die Erholung schwerer. Bauch, Waden oder Gesäß arbeiten bei Grundübungen sowieso viel mit, da reichen schon 2 eigene Sätze.',
           )}
         </P>
       </InfoSection>
       <InfoSection title={tr('Wichtig')}>
         <P>
           {tr(
-            'Die Sätze sollten fordernd sein, also nah am Muskelversagen: 1–3 Wiederholungen hättest du noch geschafft. Lockere Sätze zählen hier genauso mit, bringen aber weniger.',
+            'Die Sätze sollten anstrengend sein. Faustregel: Am Ende hättest du höchstens noch 1 bis 3 Wiederholungen geschafft. Lockere Sätze zählen hier zwar mit, bringen aber weniger.',
           )}
         </P>
-        <P>{tr('Mit dem Filter „Unterwegs“ gibt es keine Bewertung – einzelne Tage lassen sich nicht mit einem Wochenziel vergleichen.')}</P>
+        <P>{tr('Im Filter „Unterwegs“ gibt es keine Bewertung. Ein einzelner Tag lässt sich nicht mit einem Wochenziel vergleichen.')}</P>
       </InfoSection>
     </InfoButton>
   );
@@ -130,22 +130,18 @@ export function BalanceInfo() {
 export function ExercisesInfo() {
   return (
     <InfoButton title={tr('Übungen')}>
-      <InfoSection title={tr('Was du siehst')}>
+      <InfoSection title={tr('Was zeigt die Liste?')}>
         <P>
           {tr(
-            'Rechts steht dein bester Satz im letzten Training – echte Kilos × Wiederholungen. Die Prozentzahl darunter ist dieselbe wie in der Kachel „Kraft“: die Veränderung deiner Kraft in den letzten 12 Wochen. Tippe auf eine Übung für den kompletten Verlauf.',
+            'Rechts steht dein bester Satz aus dem letzten Training, in echten Kilo und Wiederholungen. Die Prozentzahl ist dieselbe wie in der Kachel „Kraft“, also wie viel stärker du in den letzten 12 Wochen geworden bist. Tipp auf eine Übung für den ganzen Verlauf.',
           )}
         </P>
       </InfoSection>
       <InfoSection title={tr('Angeheftet')}>
-        <P>
-          {tr(
-            'Oben kannst du Übungen anheften, die du besonders im Blick haben willst. Die Kurve zeigt dein geschätztes Maximalgewicht je Training, ✦ markiert einen neuen Bestwert.',
-          )}
-        </P>
+        <P>{tr('Oben kannst du Übungen anheften, die du im Blick behalten willst. Die Kurve zeigt dein geschätztes Maximalgewicht pro Training. Ein ✦ heißt neuer Bestwert.')}</P>
       </InfoSection>
       <InfoSection title={tr('Unterwegs')}>
-        <P>{tr('Übungen an fremden Maschinen stehen nur im Filter „Unterwegs“ und haben keine Prozentzahl – die Geräte sind nicht vergleichbar.')}</P>
+        <P>{tr('Übungen an fremden Maschinen siehst du nur im Filter „Unterwegs“, und zwar ohne Prozentzahl. Die Geräte lassen sich einfach nicht vergleichen.')}</P>
       </InfoSection>
     </InfoButton>
   );
@@ -154,17 +150,17 @@ export function ExercisesInfo() {
 export function CardioInfo() {
   return (
     <InfoButton title={tr('Cardio')}>
-      <InfoSection title={tr('Was du siehst')}>
+      <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Deine Cardio-Minuten pro Kalenderwoche, die laufende Woche in Gelb, daneben der Schnitt der vier Wochen davor. Cardio zählt nicht zum Wochenziel für Krafttraining.',
+            'Deine Cardio-Minuten pro Woche. Gelb ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Orientierung')}>
+      <InfoSection title={tr('Wie viel ist sinnvoll?')}>
         <P>
           {tr(
-            'Die WHO empfiehlt Erwachsenen pro Woche 150–300 Minuten moderate Ausdauer (du kannst dabei noch reden) oder 75–150 Minuten intensive (nur noch kurze Sätze) – zusätzlich zu Krafttraining an mindestens zwei Tagen (WHO, 2020).',
+            'Die WHO empfiehlt Erwachsenen pro Woche 150 bis 300 Minuten moderate Ausdauer (du kannst dabei noch reden) oder 75 bis 150 Minuten intensive (nur noch ein paar Worte am Stück). Dazu an mindestens zwei Tagen Krafttraining (WHO, 2020).',
           )}
         </P>
       </InfoSection>
