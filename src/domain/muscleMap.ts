@@ -6,7 +6,7 @@
 import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
 
-/** Zielmuskel (orange wie überall in der App) und mitarbeitende Muskeln (blau) */
+/** Zielmuskel (rot) und Synergisten – indirekt mittrainierte Muskeln (blau) */
 /** gedämpftes Korallrot und ruhiges Blau – deutlich, aber nicht grell (wie in Anatomie-Atlanten) */
 export const MAP_COLORS = { primary: [217, 89, 74], secondary: [107, 134, 216] } as const;
 /** Anteil der Figur-Schattierung, der durch die Farbe durchscheint (Muskelstruktur bleibt sichtbar) */
@@ -17,7 +17,7 @@ export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canon
 export interface Roles {
   primary: string[];
   secondary: string[];
-  /** Arbeitssätze je Muskel in einem Training (Ziel 1, mithelfend ½) – steuert, wie kräftig ein Zielmuskel gefärbt wird */
+  /** Arbeitssätze je Muskel in einem Training (Ziel 1, Synergist ½) – steuert, wie kräftig ein Zielmuskel gefärbt wird */
   sets?: Record<string, number>;
 }
 
@@ -48,7 +48,7 @@ export function exerciseRoles(ex: { id: string; muscleGroup?: string }): Roles {
 
 /**
  * Muskeln eines ganzen Trainings: jeder Hauptmuskel ist Ziel, Nebenmuskeln nur, wenn sie nirgends Ziel waren.
- * Mit `sets` je Übung (Arbeitssätze) zählt jeder Muskel mit – wie in der Muskel-Balance: Ziel 1, mithelfend ½.
+ * Mit `sets` je Übung (Arbeitssätze) zählt jeder Muskel mit – wie in der Muskel-Balance: Ziel 1, Synergist ½.
  */
 export function workoutRoles(exercises: { id: string; muscleGroup?: string; sets?: number }[]): Roles {
   const primary = new Set<string>();

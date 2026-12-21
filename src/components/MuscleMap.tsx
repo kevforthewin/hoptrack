@@ -1,10 +1,11 @@
 import { tr, trName } from '../i18n';
 /**
- * Muskelkarte: die 3D-Figur der App von vorne und hinten, Zielmuskeln orange, mitarbeitende blau.
+ * Muskelkarte: die 3D-Figur der App von vorne und hinten, Zielmuskeln rot, Synergisten (indirekt trainiert) blau.
  * Figur: „Ecorche“ von Galan (CC BY 4.0, verändert), Hände MakeHuman (CC0), Muskelzuordnung BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
  */
 import { useEffect, useRef } from 'react';
-import { levelColor, loadLevel, tint, type Roles } from '../domain/muscleMap';
+import { InfoButton, InfoSection } from './ui';
+import { levelColor, tint, type Roles } from '../domain/muscleMap';
 
 type View = 'front' | 'back';
 type Layer = { w: number; h: number; base: ImageData; labels: Uint8ClampedArray };
@@ -87,7 +88,7 @@ function Figure({ view, roles, label }: { view: View; roles: Roles; label: strin
 export function MuscleMap({ roles, className = '' }: { roles: Roles; className?: string }) {
   const desc = [
     roles.primary.length ? tr('Ziel: {0}', [roles.primary.map((m) => trName(m)).join(', ')]) : '',
-    roles.secondary.length ? tr('hilft mit: {0}', [roles.secondary.map((m) => trName(m)).join(', ')]) : '',
+    roles.secondary.length ? tr('Synergisten: {0}', [roles.secondary.map((m) => trName(m)).join(', ')]) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -120,29 +121,44 @@ export function MuscleLegend({ roles }: { roles: Roles }) {
   );
 }
 
-/** Skala: wie kräftig ein Zielmuskel gefärbt ist (Sätze im Training), dazu Blau für „hilft nur mit“ */
-export function LoadScale({ roles }: { roles: Roles }) {
-  if (!roles.sets) return <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>;
-  const swatch = (c: string) => <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: c }} />;
-  const used = new Set(roles.primary.map((m) => loadLevel(roles.sets![m] ?? 0)));
+/** Erklärung zur Muskelkarte nach dem Training – hinter ⓘ, damit die Karte selbst schlicht bleibt */
+export function MuscleMapInfo() {
+  const swatch = (c: string) => <span className="inline-block h-3 w-5 shrink-0 rounded-sm" style={{ background: c }} />;
   return (
-    <div className="space-y-1 text-xs text-slate-500" aria-label={tr('Farbskala')}>
-      <p className="flex items-center gap-1.5">
-        {([1, 2, 3] as const).map((l) => (
-          <span key={l} className={`flex items-center gap-1 ${used.has(l) ? 'text-slate-300' : ''}`}>
-            {swatch(levelColor(l))}
-            {[tr('1–3'), tr('4–6'), tr('7+')][l - 1]}
-          </span>
-        ))}
-        <span>{tr('Sets')}</span>
-      </p>
-      {roles.secondary.length > 0 && (
-        <p className="flex items-center gap-1.5">
-          {swatch('#6b86d8')}
-          {tr('hilft nur mit')}
+    <InfoButton title={tr('Trainierte Muskeln')}>
+      <InfoSection title={tr('Was zeigt die Figur?')}>
+        <p>
+          {tr(
+            'Die Muskeln, die du in diesem Training gearbeitet hast. Rot sind die Zielmuskeln deiner Übungen. Blau sind Synergisten: Muskeln, die bei einer Übung mitarbeiten und so indirekt mittrainiert werden, beim Bankdrücken zum Beispiel der Trizeps.',
+          )}
         </p>
-      )}
-    </div>
+      </InfoSection>
+      <InfoSection title={tr('Warum ist das Rot mal blass, mal kräftig?')}>
+        <p>{tr('Je mehr Sätze ein Muskel bekommen hat, desto kräftiger das Rot. Die Zahl neben dem Muskel sind seine Sätze.')}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1" aria-label={tr('Farbskala')}>
+          {([1, 2, 3] as const).map((l) => (
+            <span key={l} className="flex items-center gap-1.5">
+              {swatch(levelColor(l))}
+              {[tr('1–3 Sets'), tr('4–6 Sets'), tr('7+ Sets')][l - 1]}
+            </span>
+          ))}
+          <span className="flex items-center gap-1.5">
+            {swatch('#6b86d8')}
+            {tr('indirekt trainiert (Synergist)')}
+          </span>
+        </div>
+      </InfoSection>
+      <InfoSection title={tr('Wie wird gezählt?')}>
+        <p>
+          {tr(
+            'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnet auch die Muskel-Balance unter Fortschritt.',
+          )}
+        </p>
+      </InfoSection>
+      <InfoSection title={tr('Ist kräftig besser?')}>
+        <p>{tr('Nein, die Farbe bewertet nichts. Sie zeigt nur, wo der Schwerpunkt des Trainings lag. Ob die Woche insgesamt passt, siehst du in der Muskel-Balance.')}</p>
+      </InfoSection>
+    </InfoButton>
   );
 }
 

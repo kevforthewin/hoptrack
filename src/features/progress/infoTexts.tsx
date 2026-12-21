@@ -116,7 +116,7 @@ export function BalanceInfo() {
       <InfoSection title={tr('Was zählt als Satz?')}>
         <P>
           {tr(
-            'Nur Arbeitssätze, keine Aufwärmsätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, Muskeln, die mitarbeiten, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
+            'Nur Arbeitssätze, keine Aufwärmsätze. Der Zielmuskel einer Übung bekommt einen ganzen Satz, Synergisten, also Muskeln, die mitarbeiten und indirekt mittrainiert werden, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
           )}
         </P>
       </InfoSection>

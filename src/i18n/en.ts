@@ -23,10 +23,12 @@ export const en: Record<string, string> = {
     '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises – under a minute, the next set suffers.',
   '1–2 leichte Warm-up-Sets vor der ersten Übung. Pausen: 2–3 min bei Compound-, 1–2 min bei Isolation-Übungen.':
     '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises.',
+  '1–3 Sets': '1–3 sets',
   '3D wird geladen …': 'Loading 3D …',
   '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '45 min': '45 min',
+  '4–6 Sets': '4–6 sets',
   '5 Übungen à 3 Sets': '5 exercises × 3 sets',
   '50 kg an der Beinpresse im einen Gym sind nicht 50 kg im anderen. Deshalb vergleichen wir jedes Gerät nur mit sich selbst. Machst du eine Übung in mehreren Gyms, ist die Prozentzahl der Mittelwert. Die Farbe der Linie zeigt das Gym. Kurz- und Langhanteln rechnen wir gym-übergreifend, fremde Maschinen auf Reisen gar nicht.':
     "50 kg on the leg press in one gym isn't 50 kg in another. So we only compare each machine with itself. If you do an exercise in several gyms, the percentage is the average. The line colour shows the gym. Dumbbells and barbells are counted across gyms, other machines while travelling not at all.",
@@ -35,6 +37,7 @@ export const en: Record<string, string> = {
   '5–8 Übungen à 3 Sets, je nach Zeit': '5–8 exercises of 3 sets, depending on your time',
   '60 min': '60 min',
   '7 Übungen à 3 Sets – der Standard': '7 exercises × 3 sets – the standard',
+  '7+ Sets': '7+ sets',
   '75+ min': '75+ min',
   '8 Wochen: {0}{1}': '8 weeks: {0}{1}',
   '8 Übungen à 3 Sets': '8 exercises × 3 sets',
@@ -429,6 +432,8 @@ export const en: Record<string, string> = {
   'Die Hantel vom Körper weg kippen lassen und den Rücken runden.': 'Letting the dumbbell tip away from your body and rounding your back.',
   'Die Hüfte durchhängen lassen oder den Po in die Luft strecken.': 'Letting your hips sag or sticking your butt in the air.',
   'Die Kettlebell schwingt bis etwa Brusthöhe, nicht über den Kopf.': 'The kettlebell swings to about chest height, not overhead.',
+  'Die Muskeln, die du in diesem Training gearbeitet hast. Rot sind die Zielmuskeln deiner Übungen. Blau sind Synergisten: Muskeln, die bei einer Übung mitarbeiten und so indirekt mittrainiert werden, beim Bankdrücken zum Beispiel der Trizeps.':
+    'The muscles you worked in this session. Red are the target muscles of your exercises. Blue are synergists: muscles that work along in an exercise and so get trained indirectly, like the triceps in the bench press.',
   'Die Schultern nach vorne ziehen, damit es leichter wird.': 'Pulling the shoulders forward to make it easier.',
   'Die Sets hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.':
     'The sets aren’t tied to a specific machine: they count towards progress and history. Weight suggestions on machines start with your first workout there.',
@@ -895,7 +900,10 @@ export const en: Record<string, string> = {
   'Ins Hohlkreuz gehen, um mehr Gewicht zu bewegen.': 'Arching your lower back to move more weight.',
   'Ins Hohlkreuz gehen, wenn die Beine unten sind.': 'Arching your back when your legs are low.',
   'Ins Hohlkreuz überstrecken oder mit Schwung hochkommen.': 'Overarching your lower back or coming up with momentum.',
+  'Ist kräftig besser?': 'Is stronger better?',
   'Ja, dieselbe': 'Yes, same one',
+  'Je mehr Sätze ein Muskel bekommen hat, desto kräftiger das Rot. Die Zahl neben dem Muskel sind seine Sätze.':
+    'The more sets a muscle got, the stronger the red. The number next to the muscle is its sets.',
   'Jede {0}. Woche ab dem ersten Training mit diesem Plan.{1}': 'Every {0}th week from your first workout with this plan.{1}',
   'Jede Übung in 3D erklärt.': 'Every exercise explained in 3D.',
   'Jede Übung mehrmals pro Woche – so sitzt die Technik schnell': 'Every exercise several times a week – your technique clicks fast',
@@ -1235,6 +1243,8 @@ export const en: Record<string, string> = {
   Negativbank: 'Decline Bench',
   Nein: 'No',
   'Nein, andere': 'No, different',
+  'Nein, die Farbe bewertet nichts. Sie zeigt nur, wo der Schwerpunkt des Trainings lag. Ob die Woche insgesamt passt, siehst du in der Muskel-Balance.':
+    "No, the colour doesn't rate anything. It only shows where the focus of the session was. Whether your week as a whole adds up, you can see in Muscle balance.",
   Neu: 'New',
   'Neu hier? Konto erstellen': 'New here? Create account',
   'Neu im Krafttraining?': 'New to strength training?',
@@ -1279,8 +1289,10 @@ export const en: Record<string, string> = {
   Normal: 'Normal',
   'Normal trainieren': 'Train normally',
   'Notiz vorhanden': 'Has a note',
-  'Nur Arbeitssätze, keine Aufwärmsätze. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, Muskeln, die mitarbeiten, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.':
-    "Only working sets, no warm-ups. An exercise's main muscle gets a full set, muscles that help out get half. So for bench press: chest 1, shoulders and triceps ½ each. According to a large analysis of many studies, this way of counting matches real muscle growth best (Pelland et al., 2024). For one-sided exercises, each side counts half.",
+  'Nur Arbeitssätze, keine Aufwärmsätze. Der Zielmuskel einer Übung bekommt einen ganzen Satz, Synergisten, also Muskeln, die mitarbeiten und indirekt mittrainiert werden, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.':
+    "Working sets only, no warm-ups. An exercise's target muscle gets a full set, synergists, i.e. muscles that work along and get trained indirectly, get half. So for the bench press: chest 1, shoulders and triceps ½ each. According to a large analysis of many studies, this way of counting matches real muscle growth best (Pelland et al., 2024). For one-sided exercises each side counts half.",
+  'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnet auch die Muskel-Balance unter Fortschritt.':
+    'Working sets only, no warm-ups. A set counts fully for the target muscle and half for synergists. So for the bench press: chest 1, shoulders and triceps ½ each. For one-sided exercises each side counts half. Muscle balance under Progress counts the same way.',
   'Nur bis Schulterhöhe heben – höher übernimmt der Nacken.': 'Only raise to shoulder height – higher and your neck takes over.',
   'Nur bis Schulterhöhe heben.': 'Only raise to shoulder height.',
   'Nur bis Schulterhöhe – höher arbeitet vor allem der Nacken.': 'Only up to shoulder height – higher mainly works your traps.',
@@ -1467,8 +1479,8 @@ export const en: Record<string, string> = {
   'Reverse Flys (Kabel)': 'Reverse Flys (Cable)',
   'Reverse Flys (Kurzhantel)': 'Rear delt fly (Dumbbell)',
   'Reverse Hyperextension': 'Reverse Hyperextension',
-  'Rot: Zielmuskel · Blau: hilft mit': 'Red: target muscle · Blue: assists',
-  'Rot: Zielmuskel · Blau: hilft mit{0}': 'Red: target muscle · Blue: assisting{0}',
+  'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)': 'Red: target muscle · Blue: synergist (trained indirectly)',
+  'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}': 'Red: target muscle · Blue: synergist (trained indirectly){0}',
   Rotationsmaschine: 'Rotary torso machine',
   Rotatorenmanschette: 'Rotator cuff',
   Rudergerät: 'Rowing machine',
@@ -1525,6 +1537,7 @@ export const en: Record<string, string> = {
   Satzart: 'Set type',
   'Schaffst du in allen Sets das obere Ende (z. B. 12), nimm das nächste Gewicht. HopTrack schlägt es dir vor.':
     'Once you hit the top of the range (e.g. 12) in every set, go up a weight. HopTrack suggests it for you.',
+  'Schatten: Startposition': 'Shadow: starting position',
   'Schau dir die Bewegung vorher in 3D an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.':
     'Watch the movement in 3D first – with the muscles that work and the most common mistakes. So you feel confident while training.',
   Scheibenrechner: 'Plate calculator',
@@ -1742,6 +1755,7 @@ export const en: Record<string, string> = {
   'Superset mit der Übung darüber': 'Superset with the exercise above',
   'Superset – abwechselnd': 'Superset – alternate',
   'Synchronisiere …': 'Syncing …',
+  'Synergisten: {0}': 'Synergists: {0}',
   'T-Bar-Rudern': 'T-bar row',
   'Tag löschen': 'Delete day',
   'Tag {0}': 'Day {0}',
@@ -1900,6 +1914,7 @@ export const en: Record<string, string> = {
     'Warm-up sets don’t count. Drop sets and sets to failure count as normal and are just marked.',
   'Warum diese Ziele': 'Why these targets',
   'Warum diese Ziele?': 'Why these targets?',
+  'Warum ist das Rot mal blass, mal kräftig?': 'Why is the red sometimes pale, sometimes strong?',
   'Warum ist das wichtig?': 'Why does it matter?',
   'Was dann hilft: eine Wiederholung mehr statt mehr Gewicht, ein Satz mehr pro Woche, längere Pausen oder eine Woche etwas leichter trainieren. Steckst du länger fest, kann auch eine andere Variante der Übung helfen.':
     'What helps: one more rep instead of more weight, one more set per week, longer rests, or a slightly lighter week. If you stay stuck for longer, a different variation of the exercise can help too.',
@@ -1909,6 +1924,7 @@ export const en: Record<string, string> = {
   'Was stimmt nicht?': 'What’s wrong?',
   'Was trainierst du heute?': 'What are you training today?',
   'Was willst du erreichen?': 'What do you want to achieve?',
+  'Was zeigt die Figur?': 'What does the figure show?',
   'Was zeigt die Kachel?': 'What does this tile show?',
   'Was zeigt die Kurve?': 'What does the chart show?',
   'Was zeigt die Liste?': 'What does the list show?',
@@ -1955,6 +1971,7 @@ export const en: Record<string, string> = {
   'Wie viele saubere Reps noch gingen. Beende Working Sets mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.':
     'How many clean reps you had left. End working sets with 1–3 RIR – training to failure adds little growth but costs more recovery.',
   'Wie wird gerechnet?': 'How is it calculated?',
+  'Wie wird gezählt?': 'How is it counted?',
   'Wie zählt die Serie?': 'How does the streak work?',
   'Willkommen!': 'Welcome!',
   'Wippen statt kontrolliert zu bewegen.': 'Bouncing instead of moving under control.',
@@ -2048,8 +2065,6 @@ export const en: Record<string, string> = {
   'heute dran': 'due today',
   'heute nicht': 'not today',
   'heute, z. B. {0}': 'today, e.g. {0}',
-  'hilft mit: {0}': 'assists: {0}',
-  'hilft nur mit': 'only assists',
   hinten: 'back',
   'im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.': "in plan “{0}” – next time we'll suggest your weights.",
   'im Plan: {0}': 'in plan: {0}',
@@ -2058,6 +2073,7 @@ export const en: Record<string, string> = {
   'in diesem Gym nicht im Plan': 'not in the plan at this gym',
   'in {0} Wochen': 'in {0} weeks',
   'in {0}: {1}': 'in {0}: {1}',
+  'indirekt trainiert (Synergist)': 'trained indirectly (synergist)',
   'jetzt anlegen': 'create one now',
   'keine persönlichen Daten (z. B. Privatadressen, Namen von Personen),': 'no personal data (e.g. private addresses, names of people),',
   'letzte 4 Wochen': 'last 4 weeks',

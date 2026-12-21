@@ -40,7 +40,7 @@ describe('Muskelkarte', () => {
     expect(r.secondary).toEqual(['Schultern']);
   });
 
-  it('Training mit Sätzen: Ziel 1, mithelfend ½; meiste Sätze zuerst; Stufen', () => {
+  it('Training mit Sätzen: Ziel 1, Synergist ½; meiste Sätze zuerst; Stufen', () => {
     const r = workoutRoles([
       { id: 'bench-press', muscleGroup: 'Brust', sets: 4 },
       { id: 'triceps-pushdown', muscleGroup: 'Trizeps', sets: 3 },

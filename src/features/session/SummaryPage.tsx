@@ -20,7 +20,7 @@ import { askConfirm } from '../../components/confirm';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { workoutRoles } from '../../domain/muscleMap';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { LoadScale, MuscleLegend, MuscleMap } from '../../components/MuscleMap';
+import { MuscleLegend, MuscleMap, MuscleMapInfo } from '../../components/MuscleMap';
 import { LOCALE } from '../../i18n';
 import { shortGymName } from '../../domain/gymName';
 import { canvasBlob, renderShareCard, shareImage, type ShareCardInput } from './shareCard';
@@ -160,9 +160,11 @@ export function SummaryPage() {
           <section className="flex items-center gap-4 rounded-2xl bg-slate-900 p-3" aria-label={tr('Trainierte Muskeln')}>
             <MuscleMap roles={data.roles} className="w-40 shrink-0" />
             <div className="min-w-0 space-y-2">
-              <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
+              <div className="-my-1 flex items-center gap-0.5">
+                <h2 className="text-sm font-semibold">{tr('Trainierte Muskeln')}</h2>
+                <MuscleMapInfo />
+              </div>
               <MuscleLegend roles={data.roles} />
-              <LoadScale roles={data.roles} />
             </div>
           </section>
         )}

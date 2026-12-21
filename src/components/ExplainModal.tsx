@@ -50,14 +50,16 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       {!is3d && views.length === 1 && movement.view && movement.view !== 'side' && (
         <p className="mt-1 text-center text-xs font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
       )}
-      <p className="mt-1 text-center text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit{0}', [is3d ? '' : ' · Schatten: Startposition'])}</p>
+      <p className="mt-1 text-center text-xs text-slate-500">
+        {tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}', [is3d ? '' : ` · ${tr('Schatten: Startposition')}`])}
+      </p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
           <MuscleMap roles={roles} className="w-36 shrink-0" />
           <div className="min-w-0 space-y-2">
             <h3 className="text-sm font-semibold">{tr('Muskeln')}</h3>
             <MuscleLegend roles={roles} />
-            <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: hilft mit')}</p>
+            <p className="text-xs text-slate-500">{tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)')}</p>
           </div>
         </section>
       )}
