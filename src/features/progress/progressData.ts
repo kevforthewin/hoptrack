@@ -1,14 +1,26 @@
 import { shortGymName } from '../../domain/gymName';
 import { gymDisplayName, isTravel } from '../../domain/travel';
 import { tr } from '../../i18n';
-import { BRAND, CARDIO, GREY, PEACH, SERIES, WHITE } from '../../domain/palette';
+import { BRAND, BRAND_SOFT, CARDIO, GREY, PEACH, SERIES, TRAINED, WHITE } from '../../domain/palette';
+import { fmtNumber } from '../../domain/units';
 /**
  * Gemeinsame Daten für den Fortschritt-Bereich: Trainings, Sätze, „Stationen“ (Gerät je Gym bzw. Freihantel),
  * Wochen-Volumen je Muskel (Hauptmuskel voll, Nebenmuskeln halb, links/rechts je Seite halb).
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { all, getMeta } from '../../local/db';
-import { splitOfDayName, type DCardio, type DExercise, type DSession, type DSet, type DStation, type Split } from '../../domain/dashboard';
+import {
+  splitOfDayName,
+  strengthTrend,
+  type DCardio,
+  type ExerciseTrend,
+  type TrendStatus,
+  type DExercise,
+  type DSession,
+  type DSet,
+  type DStation,
+  type Split,
+} from '../../domain/dashboard';
 import { weekStart } from '../../domain/insights';
 import { secondaryOf } from '../../domain/muscles';
 import { canonMuscle } from '../../domain/planVolume';
@@ -46,7 +58,15 @@ export interface ProgressData {
   /** Einzelne Volumen-Beiträge mit Zeitpunkt – für rollierende Zeiträume */
   volumeEntries: { ts: number; muscle: string; v: number }[];
   bodyweights: BodyweightEntry[];
+  /** Kraft-Veränderung je Übung (12 Wochen) – dieselbe Zahl in Überblick, Übungsliste und angehefteten Karten */
+  trend: ExerciseTrend[];
+  trendOf: Map<string, ExerciseTrend>;
 }
+
+export const TREND_COLOR: Record<TrendStatus, string> = { up: TRAINED, flat: GREY, down: BRAND_SOFT };
+/** „+13 %“, „−4 %“, „±0 %“ */
+export const fmtTrendPct = (t: { pct: number; status: TrendStatus }) =>
+  `${t.status === 'up' ? '+' : t.status === 'down' ? '−' : '±'}${fmtNumber(Math.abs(Math.round(t.pct * 100)), 0)} %`;
 
 /** `gymId`: nur Trainings in diesem Gym (Standard: alle). `trainedGyms` nennt immer alle Gyms mit Trainings – für die Auswahl. */
 export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { trainedGyms: Gym[] }) | undefined {
@@ -154,11 +174,13 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
     }
 
     const myGymIds = [...new Set(sessions.map((s) => s.gymId))];
+    const stationList = [...stations.values()];
+    const trend = strengthTrend(sessions, sets, stationList, exercises);
     return {
       trainedGyms,
       sessions,
       sets,
-      stations: [...stations.values()],
+      stations: stationList,
       exercises,
       gyms,
       gymColor: (id: string) => (id === ALL_GYMS ? WHITE : GYM_COLORS[Math.max(0, myGymIds.indexOf(id)) % GYM_COLORS.length]),
@@ -172,6 +194,8 @@ export function useProgressData(gymId: string = ALL_GYMS): (ProgressData & { tra
       volume,
       volumeEntries,
       bodyweights: bodyweights.sort((a, b) => a.date.localeCompare(b.date)),
+      trend,
+      trendOf: new Map(trend.map((t) => [t.exerciseId, t])),
     };
   }, [gymId]);
 }

@@ -306,9 +306,14 @@ export function progressRate(
 }
 
 // ---------------------------------------------------------------------------
-// 5) Kraft-Highlights: meisttrainierte Übungen, Verlauf je Gym
+// 5) Kraft-Trend: eine Messgröße für alle Ansichten.
+//    Je Gerät: bester Satz pro Training als geschätztes Maximalgewicht (bzw. Wdh. bei Körpergewicht),
+//    erstes vs. letztes Training im Zeitraum (Standard 12 Wochen). Je Übung: Mittel über die Geräte (Gyms).
 
-export interface HighlightSeries {
+export const TREND_WEEKS = 12;
+export const TREND_THRESHOLD = 0.01;
+
+export interface TrendSeries {
   gymId: string;
   unit: 'kg' | 'Reps';
   stationId: string;
@@ -320,35 +325,39 @@ export interface HighlightSeries {
   firstTop: number;
   lastTop: number;
 }
-export interface Highlight {
+export type TrendStatus = 'up' | 'flat' | 'down';
+export interface ExerciseTrend {
   exerciseId: string;
   name: string;
   unit: 'kg' | 'Reps';
+  /** Trainings im Zeitraum (alle Geräte) */
   sessions: number;
-  series: HighlightSeries[];
+  pct: number;
+  status: TrendStatus;
+  series: TrendSeries[];
 }
 
-export function strengthHighlights(
+export const trendStatus = (pct: number): TrendStatus => (pct > TREND_THRESHOLD ? 'up' : pct < -TREND_THRESHOLD ? 'down' : 'flat');
+
+/** Alle Übungen mit mindestens zwei Trainings an einem Gerät im Zeitraum, meisttrainierte zuerst. */
+export function strengthTrend(
   sessions: DSession[],
   sets: DSet[],
   stations: DStation[],
   exercises: Map<string, DExercise>,
-  include: (station: DStation) => boolean,
-  opts: { weeks?: number; max?: number; now?: number } = {},
-): Highlight[] {
+  opts: { weeks?: number; now?: number } = {},
+): ExerciseTrend[] {
   const now = opts.now ?? Date.now();
-  const from = now - (opts.weeks ?? 12) * 7 * DAY;
+  const from = now - (opts.weeks ?? TREND_WEEKS) * 7 * DAY;
   const per = stationSessions(sessions, sets);
-  const byExercise = new Map<string, HighlightSeries[]>();
+  const byExercise = new Map<string, TrendSeries[]>();
   const count = new Map<string, number>();
   for (const st of stations) {
     const ex = exercises.get(st.exerciseId);
-    if (!ex || ex.type === 'time_distance' || splitSide(ex.name).side || !include(st)) continue;
-    const hist = (per.get(st.id) ?? []).filter((h) => h.ts >= from);
-    if (hist.length < 2) {
-      count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
-      continue;
-    }
+    if (!ex || ex.type === 'time_distance' || splitSide(ex.name).side) continue;
+    const hist = (per.get(st.id) ?? []).filter((h) => h.ts >= from && h.ts <= now);
+    count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
+    if (hist.length < 2) continue;
     const scored = hist.map((h) => ({ ts: h.ts, ...sessionScore(ex.type, h.sets) }));
     const unit = scored[scored.length - 1].unit;
     const points = scored.filter((p) => p.v > 0 && p.unit === unit).map(({ ts, v }) => ({ ts, v }));
@@ -361,18 +370,13 @@ export function strengthHighlights(
       ...(byExercise.get(ex.id) ?? []),
       { gymId: st.gymId, unit, stationId: st.id, points, first, last, pct: (last - first) / first, firstTop: top(withUnit[0].sets), lastTop: top(withUnit.at(-1)!.sets) },
     ]);
-    count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
   }
   return [...byExercise]
-    .map(([exerciseId, series]) => ({
-      exerciseId,
-      name: exercises.get(exerciseId)!.name,
-      unit: series[0].unit,
-      sessions: count.get(exerciseId) ?? 0,
-      series,
-    }))
-    .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name))
-    .slice(0, opts.max ?? 6);
+    .map(([exerciseId, series]) => {
+      const pct = series.reduce((a, x) => a + x.pct, 0) / series.length;
+      return { exerciseId, name: exercises.get(exerciseId)!.name, unit: series[0].unit, sessions: count.get(exerciseId) ?? 0, pct, status: trendStatus(pct), series };
+    })
+    .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
 }
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import {
   progressRate,
   splitBalance,
   splitOfDayName,
-  strengthHighlights,
+  strengthTrend,
   type DExercise,
   type DSession,
   type DSet,
@@ -143,23 +143,37 @@ describe('progressByExercise', () => {
   });
 });
 
-describe('strengthHighlights', () => {
-  it('meisttrainierte Übungen mit Verlauf je Gym', () => {
+describe('strengthTrend', () => {
+  it('alle Übungen mit Verlauf je Gym, Prozent gemittelt über die Geräte', () => {
     const { sessions, sets } = build([
       ['a1', 'bank-evo', day(2), [[60, 8]]],
       ['a2', 'bank-evo', day(9), [[62.5, 8]]],
       ['a3', 'bank-evo', day(16), [[65, 8]]],
       ['b1', 'bank-iron', day(3), [[70, 6]]],
-      ['b2', 'bank-iron', day(10), [[70, 7]]],
+      ['b2', 'bank-iron', day(10), [[70, 6]]],
       ['c1', 'klimm-evo', day(4), [[0, 6]]],
       ['c2', 'klimm-evo', day(11), [[0, 7]]],
     ]);
-    const h = strengthHighlights(sessions, sets, stations, exercises, () => true, { now: NOW });
-    expect(h.map((x) => [x.name, x.unit, x.sessions, x.series.length])).toEqual([
-      ['Bankdrücken', 'kg', 5, 2],
-      ['Klimmzüge', 'Reps', 2, 1],
+    const t = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
+    expect(t.map((x) => [x.name, x.unit, x.sessions, x.series.length, x.status])).toEqual([
+      ['Bankdrücken', 'kg', 5, 2, 'up'],
+      ['Klimmzüge', 'Reps', 2, 1, 'up'],
     ]);
-    const evo = h[0].series.find((s) => s.gymId === 'evo')!;
+    const evo = t[0].series.find((s) => s.gymId === 'evo')!;
     expect(evo.pct).toBeCloseTo((65 - 60) / 60);
+    expect([evo.firstTop, evo.lastTop]).toEqual([60, 65]);
+    expect(t[0].pct).toBeCloseTo((65 - 60) / 60 / 2);
+    expect(t[1].pct).toBeCloseTo(1 / 6);
+  });
+
+  it('nur Trainings im Zeitraum zählen; gleich bleibend = flat', () => {
+    const { sessions, sets } = build([
+      ['a1', 'bank-evo', new Date(2026, 6, 1).getTime(), [[40, 8]]],
+      ['a2', 'bank-evo', day(9), [[60, 8]]],
+      ['a3', 'bank-evo', day(16), [[60, 8]]],
+    ]);
+    const [b] = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
+    expect(b.status).toBe('flat');
+    expect(b.sessions).toBe(2);
   });
 });

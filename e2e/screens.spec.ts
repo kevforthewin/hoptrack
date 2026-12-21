@@ -198,3 +198,34 @@ test('Einsteiger-Guide: im Plan-Tab erst oben, nach dem ersten Öffnen unten als
   await page.getByRole('link', { name: 'Übungen' }).click();
   await expect(page.locator('main a[href*="einstieg"]')).toHaveCount(0);
 });
+
+test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich, Prozent überall gleich', async ({ page }) => {
+  await page.goto('./');
+  const demo = page.getByRole('button', { name: 'Erst mit Beispieldaten umsehen' });
+  while (!(await demo.isVisible())) await page.getByRole('button', { name: 'Weiter' }).click();
+  await demo.click();
+  await expect(page.getByText('Du siehst Beispieldaten – probier alles aus.')).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
+
+  const kraft = page.locator('#strength-card');
+  await expect(kraft.getByRole('heading', { name: 'Kraft' })).toBeVisible();
+  await expect(kraft.getByText(/Übungen stärker geworden/)).toBeVisible();
+  await expect(kraft.getByText('letzte 12 Wochen')).toBeVisible();
+  // alle Übungen nach stärker / gleich / schwächer, antippbar
+  await kraft.getByRole('button', { name: /^Alle \d+ Übungen$/ }).click();
+  const row = kraft.getByRole('button', { name: /^Butterfly [+−±]\d+ %$/ });
+  const pct = (await row.locator('span.font-semibold').innerText()).trim();
+  expect(pct).toMatch(/^[+−±]\d+ %$/);
+
+  const balance = page.locator('#balance-card');
+  await expect(balance.getByRole('heading', { name: 'Muskel-Balance' })).toBeVisible();
+  await expect(balance.getByText(/^(letzte Woche · KW \d+|diese Woche)$/)).toBeVisible();
+  await balance.getByRole('button', { name: /^Beinbeuger/ }).click();
+  await expect(balance.getByText(/Ziel 6–20 pro Woche/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mehr: Körpergewicht, Sets je Muskel' })).toHaveCount(0);
+
+  // dieselbe Zahl in der Übungsliste
+  await page.getByRole('button', { name: 'Übungen', exact: true }).first().click();
+  await page.getByPlaceholder('Übung suchen').fill('Butterfly');
+  await expect(page.getByRole('button', { name: /^Butterfly/ }).getByText(pct, { exact: true })).toBeVisible();
+});

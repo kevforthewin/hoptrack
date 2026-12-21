@@ -11,7 +11,8 @@ import { MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { ProgressCards } from './ProgressCards';
-import type { ProgressData } from './progressData';
+import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
+import type { ExerciseTrend } from '../../domain/dashboard';
 
 interface Row {
   id: string;
@@ -23,7 +24,8 @@ interface Row {
   /** bester Satz im letzten Training – angezeigt wird der echte Satz, nicht das geschätzte Maximalgewicht */
   lastSet: { w?: number; r?: number };
   lastTs: number;
-  pct: number | null;
+  /** Kraft-Veränderung in 12 Wochen – dieselbe Zahl wie im Überblick */
+  trend?: ExerciseTrend;
   unit: string;
 }
 
@@ -54,7 +56,6 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
         .filter((p) => p.v > 0)
         .sort((a, b) => a.ts - b.ts);
       if (!pts.length) continue;
-      const first = pts[0].v;
       const last = pts.at(-1)!;
       out.push({
         id,
@@ -65,7 +66,7 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
         last: last.v,
         lastSet: last.set,
         lastTs: last.ts,
-        pct: pts.length > 1 && first > 0 ? (last.v - first) / first : null,
+        trend: data.trendOf.get(id),
         unit: bw ? tr('Reps') : 'kg',
       });
     }
@@ -99,10 +100,9 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
               </>
             )}
           </span>
-          {r.pct !== null && (
-            <span className={`block text-xs tabular-nums ${r.pct > 0.005 ? 'text-emerald-400' : 'text-slate-500'}`}>
-              {r.pct > 0.005 ? '+' : r.pct < -0.005 ? '−' : '±'}
-              {fmtNumber(Math.abs(r.pct * 100), 0)} %
+          {r.trend && (
+            <span className="block text-xs tabular-nums" style={{ color: TREND_COLOR[r.trend.status] }}>
+              {fmtTrendPct(r.trend)}
             </span>
           )}
         </span>
@@ -113,7 +113,7 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
 
   return (
     <>
-      <ProgressCards onOpen={onOpen} gymId={gymId} />
+      <ProgressCards onOpen={onOpen} gymId={gymId} trendOf={data.trendOf} />
 
       <div className="mb-2 mt-6 flex items-center justify-between">
         <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
@@ -155,7 +155,7 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
           />
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500">{tr('Top-Set im letzten Training · Prozent: wie viel stärker du seit dem ersten Training bist.')}</p>
+      <p className="mt-3 text-xs text-slate-500">{tr('Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.')}</p>
     </>
   );
 }

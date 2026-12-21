@@ -2,7 +2,7 @@ import { shortGymName } from '../../domain/gymName';
 import { isTravel } from '../../domain/travel';
 import { tr, trName } from '../../i18n';
 import { BRAND } from '../../domain/palette';
-/** Angeheftete Fortschritts-Karten: bester Satz, Veränderung seit dem ersten Training, Mini-Chart mit Bestwerten. */
+/** Angeheftete Fortschritts-Karten: bester Satz, Kraft-Veränderung in 12 Wochen (wie im Überblick), Mini-Chart mit Bestwerten. */
 import { useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName } from '../../components/ExerciseName';
@@ -13,7 +13,8 @@ import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, type DotProps } fro
 import { BestBadge, Button, IconButton, Modal } from '../../components/ui';
 import { all, getMeta, setMeta } from '../../local/db';
 import { counted } from '../../local/queries';
-import { SPLIT_LABEL } from '../../domain/dashboard';
+import { SPLIT_LABEL, TREND_WEEKS, type ExerciseTrend } from '../../domain/dashboard';
+import { fmtTrendPct } from './progressData';
 import { e1rm } from '../../domain/metrics';
 import { fmtDate, fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise, Split } from '../../model/types';
@@ -30,7 +31,6 @@ interface CardData {
   points: Point[];
   best: Point;
   latestIsBest: boolean;
-  changePct: number | null;
 }
 
 const PINS = 'pinnedProgress';
@@ -99,7 +99,6 @@ async function buildCards(gymId?: string): Promise<{
         return { ...p, pr };
       });
     const best = points.reduce((b, p) => (p.value > b.value ? p : b), points[0]);
-    const first = points[0].value;
     const last = points.at(-1)!;
     cards.push({
       exercise,
@@ -110,7 +109,6 @@ async function buildCards(gymId?: string): Promise<{
       points,
       best,
       latestIsBest: points.length > 1 && last.pr,
-      changePct: points.length > 1 && first > 0 ? Math.round(((last.value - first) / first) * 100) : null,
     });
   }
   return { cards, available };
@@ -128,7 +126,7 @@ function Star(props: DotProps & { payload?: Point }) {
   );
 }
 
-export function ProgressCards({ onOpen, gymId }: { onOpen: (exerciseId: string) => void; gymId?: string }) {
+export function ProgressCards({ onOpen, gymId, trendOf }: { onOpen: (exerciseId: string) => void; gymId?: string; trendOf: Map<string, ExerciseTrend> }) {
   const data = useLiveQuery(() => buildCards(gymId), [gymId]);
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
@@ -166,12 +164,12 @@ export function ProgressCards({ onOpen, gymId }: { onOpen: (exerciseId: string) 
                     {fmtDate(c.best.date)} {c.latestIsBest && <BestBadge />}
                   </p>
                 </div>
-                {c.changePct !== null && (
+                {trendOf.get(c.exercise.id) && (
                   <div className="text-right">
-                    <span className={`chip px-2.5 py-1 text-sm ${c.changePct >= 0 ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}>
-                      {c.changePct >= 0 ? '↑' : '↓'} {Math.abs(c.changePct)} %
+                    <span className={`chip px-2.5 py-1 text-sm ${trendOf.get(c.exercise.id)!.status === 'up' ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}>
+                      {fmtTrendPct(trendOf.get(c.exercise.id)!)}
                     </span>
-                    <p className="mt-1 text-xs text-slate-500">{tr('seit erstem Training')}</p>
+                    <p className="mt-1 text-xs text-slate-500">{tr('in {0} Wochen', [TREND_WEEKS])}</p>
                   </div>
                 )}
               </div>

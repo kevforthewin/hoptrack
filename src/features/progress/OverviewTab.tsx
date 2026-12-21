@@ -1,16 +1,17 @@
-import { LOCALE, tn, tr } from '../../i18n';
-/** Fortschritt → Überblick: Konsistenz und Kraft-Highlights; Körpergewicht und Volumen eingeklappt. */
+import { LOCALE, tn, tr, trName } from '../../i18n';
+/** Fortschritt → Überblick: Konsistenz, Kraft (12 Wochen), Muskel-Balance; Körpergewicht eingeklappt. */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
-import { VolumeTab } from './VolumeTab';
-import { consistency, strengthHighlights, type DayCell, type Highlight } from '../../domain/dashboard';
-import { isoWeek } from '../../domain/insights';
+import { consistency, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
+import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
+import { isMinor, MUSCLE_ORDER, rangeOf } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
-import { CARDIO_COLOR, type ProgressData } from './progressData';
+import { CARDIO_COLOR, fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
+import { COLOR, LABEL } from '../profile/PlanVolumeCard';
 import { dayBackground, TRAINED } from '../../domain/palette';
 
 export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
@@ -18,13 +19,14 @@ export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exe
   return (
     <div className="space-y-4">
       <ConsistencyCard data={data} />
-      <HighlightsCard data={data} onOpen={onOpen} />
+      <StrengthCard data={data} onOpen={onOpen} />
+      <BalanceCard data={data} />
       <More data={data} />
     </div>
   );
 }
 
-/** Körpergewicht und Sätze je Muskel – für Fortgeschrittene, eingeklappt */
+/** Körpergewicht – eingeklappt */
 function More({ data }: { data: ProgressData }) {
   const [open, setOpen] = useState(false);
   return (
@@ -35,14 +37,9 @@ function More({ data }: { data: ProgressData }) {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {tr('Mehr: Körpergewicht, Sets je Muskel')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {tr('Körpergewicht')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
-        <div className="space-y-4">
-          <BodyTab data={data} />
-          <VolumeTab data={data} />
-        </div>
-      )}
+      {open && <BodyTab data={data} />}
     </div>
   );
 }
@@ -179,18 +176,18 @@ const W = 140;
 const H = 44;
 const PAD = 4;
 
-function Sparkline({ h, color }: { h: Highlight; color: (gymId: string) => string }) {
-  const pts = h.series.flatMap((s) => s.points);
+function Sparkline({ t, color }: { t: ExerciseTrend; color: (gymId: string) => string }) {
+  const pts = t.series.flatMap((s) => s.points);
   const t0 = Math.min(...pts.map((p) => p.ts));
   const t1 = Math.max(...pts.map((p) => p.ts));
   let v0 = Math.min(...pts.map((p) => p.v));
   let v1 = Math.max(...pts.map((p) => p.v));
   if (v1 - v0 < 1) ((v0 -= 1), (v1 += 1));
-  const x = (t: number) => PAD + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * PAD);
+  const x = (ts: number) => PAD + ((ts - t0) / Math.max(1, t1 - t0)) * (W - 2 * PAD);
   const y = (v: number) => H - PAD - ((v - v0) / (v1 - v0)) * (H - 2 * PAD);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-11 w-full" preserveAspectRatio="none" aria-hidden>
-      {h.series.map((s) => {
+      {t.series.map((s) => {
         const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.ts).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
         const last = s.points[s.points.length - 1];
         return (
@@ -204,49 +201,235 @@ function Sparkline({ h, color }: { h: Highlight; color: (gymId: string) => strin
   );
 }
 
-function HighlightsCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
-  const items = useMemo(() => strengthHighlights(data.sessions, data.sets, data.stations, data.exercises, () => true), [data]);
-  const shown = [...new Set(items.flatMap((h) => h.series.map((s) => s.gymId)))];
+const STATUS_LABEL: Record<TrendStatus, string> = { up: 'stärker', flat: 'gleich', down: 'schwächer' };
+const STATUSES: TrendStatus[] = ['up', 'flat', 'down'];
+
+/** Kraft: wie viele Übungen in 12 Wochen stärker geworden sind, die meisttrainierten als Mini-Verlauf, auf Wunsch alle. */
+function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
+  const [all, setAll] = useState(false);
+  const trend = data.trend;
+  const count = (st: TrendStatus) => trend.filter((t) => t.status === st).length;
+  const up = count('up');
+  // die 6 meisttrainierten, größter Fortschritt zuerst
+  const tiles = [...trend.slice(0, 6)].sort((a, b) => b.pct - a.pct);
+  const gymsShown = [...new Set(tiles.flatMap((t) => t.series.map((s) => s.gymId)))];
+  const multiGym = gymsShown.length > 1;
+  const unit = (t: ExerciseTrend) => (t.unit === 'kg' ? 'kg' : tr('Reps'));
+
   return (
-    <Card>
+    <Card id="strength-card">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{tr('Kraft-Highlights')}</h2>
-        <span className="text-xs text-slate-500">{tr('12 Wochen')}</span>
+        <h2 className="text-lg font-bold">{tr('Kraft')}</h2>
+        <span className="text-xs text-slate-500">{tr('letzte {0} Wochen', [TREND_WEEKS])}</span>
       </div>
-      {shown.length > 1 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
-          {shown.map((g) => (
-            <li key={g} className="flex items-center gap-1">
-              <span className="h-0.5 w-3 rounded" style={{ background: data.gymColor(g) }} />
-              {data.gymLabel(g)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {items.length === 0 ? (
+      {trend.length === 0 ? (
         <p className="mt-2 text-sm text-slate-500">{tr('Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.')}</p>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {items.map((h) => {
-            const main = [...h.series].sort((a, b) => b.points.at(-1)!.ts - a.points.at(-1)!.ts)[0];
-            return (
-              <button key={h.exerciseId} type="button" onClick={() => onOpen(h.exerciseId)} className="rounded-2xl bg-slate-800/60 p-3 text-left active:bg-slate-800">
-                <ExerciseName name={h.name} className="h-10 text-sm font-semibold leading-5" />
-                <Sparkline h={h} color={data.gymColor} />
-                {/* in echten Zahlen: schwerster Satz damals → heute */}
-                <p className={`mt-1 text-sm font-bold tabular-nums ${main.lastTop > main.firstTop ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  {main.firstTop === main.lastTop
-                    ? h.unit === 'kg'
-                      ? tr('{0} kg gehalten', [fmtNumber(main.lastTop)])
-                      : tr('{0} Reps gehalten', [main.lastTop])
-                    : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${h.unit === 'kg' ? 'kg' : tr('Reps')}`}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <p className="mt-2 text-[17px] font-semibold leading-snug">
+            <span className="text-emerald-400">{tr('{0} von {1}', [up, trend.length])}</span> {tn(trend.length, 'Übung stärker geworden', 'Übungen stärker geworden')}
+          </p>
+          {/* Anteil stärker / gleich / schwächer */}
+          <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+            {STATUSES.map((st) => count(st) > 0 && <span key={st} style={{ flexGrow: count(st), background: TREND_COLOR[st] }} />)}
+          </div>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-slate-400">
+            {STATUSES.map((st) => (
+              <span key={st} className="flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full" style={{ background: TREND_COLOR[st] }} />
+                {count(st)} {tr(STATUS_LABEL[st])}
+              </span>
+            ))}
+          </p>
+
+          {multiGym && (
+            <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400" aria-label={tr('Linien je Gym')}>
+              {gymsShown.map((g) => (
+                <li key={g} className="flex items-center gap-1">
+                  <span className="h-0.5 w-3 rounded" style={{ background: data.gymColor(g) }} />
+                  {data.gymLabel(g)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {tiles.map((t) => {
+              const main = [...t.series].sort((a, b) => b.points.at(-1)!.ts - a.points.at(-1)!.ts)[0];
+              return (
+                <button key={t.exerciseId} type="button" onClick={() => onOpen(t.exerciseId)} className="rounded-2xl bg-slate-800/60 p-3 text-left active:bg-slate-800">
+                  <ExerciseName name={t.name} className="h-10 text-sm font-semibold leading-5" />
+                  <Sparkline t={t} color={data.gymColor} />
+                  <p className="mt-1 text-lg font-bold tabular-nums" style={{ color: TREND_COLOR[t.status] }}>
+                    {fmtTrendPct(t)}
+                  </p>
+                  {/* in echten Zahlen: schwerster Satz im ersten → letzten Training */}
+                  <p className="flex items-center gap-1 text-xs tabular-nums text-slate-400">
+                    {multiGym && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: data.gymColor(main.gymId) }} />}
+                    {main.firstTop === main.lastTop ? `${fmtNumber(main.lastTop)} ${unit(t)}` : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${unit(t)}`}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {trend.length > tiles.length && (
+            <button
+              type="button"
+              className="mt-3 flex w-full items-center justify-center gap-1.5 py-1 text-sm font-semibold text-slate-300"
+              onClick={() => setAll(!all)}
+              aria-expanded={all}
+            >
+              {all ? tr('Weniger anzeigen') : tr('Alle {0} Übungen', [trend.length])}
+              <ChevronDown size={16} className={`transition-transform ${all ? 'rotate-180' : ''}`} />
+            </button>
+          )}
+          {all &&
+            STATUSES.map((st) => {
+              const list = trend.filter((t) => t.status === st).sort((a, b) => (st === 'down' ? a.pct - b.pct : b.pct - a.pct));
+              if (!list.length) return null;
+              return (
+                <section key={st} className="mt-2">
+                  <h3 className="label">{tr(STATUS_LABEL[st])}</h3>
+                  <ul className="divide-y divide-slate-800">
+                    {list.map((t) => (
+                      <li key={t.exerciseId}>
+                        <button type="button" onClick={() => onOpen(t.exerciseId)} className="flex w-full items-center gap-2 py-2 text-left text-sm">
+                          <ExerciseName name={t.name} className="min-w-0 flex-1 truncate" />
+                          <span className="font-semibold tabular-nums" style={{ color: TREND_COLOR[t.status] }}>
+                            {fmtTrendPct(t)}
+                          </span>
+                          <ChevronRight size={16} className="text-slate-600" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+        </>
       )}
-      <p className="mt-2 text-xs text-slate-500">{tr('Deine meisttrainierten Übungen · Top-Set vor 12 Wochen → heute.')}</p>
+      <p className="mt-3 text-xs text-slate-500">
+        {tr('Prozent: bester Satz im ersten vs. letzten Training der 12 Wochen – Gewicht und Wiederholungen zusammen gerechnet. Darunter das schwerste Gewicht.')}
+      </p>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+const BLOCKS = 6;
+const SCALE_MAX = 24;
+
+/**
+ * Muskel-Balance: Working Sets je Muskel in einer ganzen Kalenderwoche gegen den Zielbereich.
+ * Gezeigt wird die letzte abgeschlossene Woche – die laufende erst, wenn das Wochenziel erreicht ist,
+ * sonst stünde z. B. montags alles auf „zu wenig“.
+ */
+function BalanceCard({ data }: { data: ProgressData }) {
+  const [selected, setSelected] = useState<string>();
+  const thisWeek = weekStart(Date.now());
+  const sessionsIn = (w: number) => data.sessions.filter((s) => s.startedAt >= w && s.startedAt < addWeeks(w, 1)).length;
+  const current = sessionsIn(thisWeek) >= data.goal;
+  const shown = current ? thisWeek : addWeeks(thisWeek, -1);
+  // Block 0 = gezeigte Woche, dann rückwärts
+  const weeks = Array.from({ length: BLOCKS }, (_, i) => addWeeks(shown, -i));
+  const val = (m: string, i = 0) => Math.round(data.volume.get(weeks[i])?.get(m) ?? 0);
+  const tone = (m: string, v: number) => {
+    const { min, max } = rangeOf(m);
+    return v === 0 ? 'none' : v < min ? 'low' : v > max ? 'high' : 'ok';
+  };
+  const muscles = MUSCLE_ORDER.filter((m) => weeks.some((_, i) => val(m, i) > 0));
+  if (!muscles.length) return null;
+  const trained = sessionsIn(shown);
+  // zu wenig: unter dem Zielbereich – kleine Muskeln ohne Sätze nicht anmahnen (bekommen bei Grundübungen viel mit)
+  const low = muscles.filter((m) => val(m) < rangeOf(m).min && !(val(m) === 0 && isMinor(m)));
+  const pct = (x: number) => `${Math.min(100, (x / SCALE_MAX) * 100)}%`;
+
+  return (
+    <Card id="balance-card">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-bold">{tr('Muskel-Balance')}</h2>
+        <span className="text-xs text-slate-500">{current ? tr('diese Woche') : tr('letzte Woche · KW {0}', [isoWeek(shown)])}</span>
+      </div>
+      <p className="mt-2 text-[17px] font-semibold leading-snug">
+        {trained === 0 ? (
+          tr('Kein Training in dieser Woche')
+        ) : low.length ? (
+          <>
+            {tr('Zu wenig:')}{' '}
+            <span style={{ color: COLOR.low }}>
+              {low
+                .slice(0, 3)
+                .map((x) => trName(x))
+                .join(', ')}
+            </span>
+            {low.length > 3 && <span className="text-slate-400"> {tr('+{0} weitere', [low.length - 3])}</span>}
+          </>
+        ) : (
+          <span className="text-emerald-400">{tr('Alle Muskeln im Zielbereich')}</span>
+        )}
+      </p>
+      <p className="text-sm text-slate-500">{tr('Working Sets je Muskel · Ziel: grau hinterlegt')}</p>
+
+      <ul className="mt-3 space-y-1.5">
+        {muscles.map((m) => {
+          const v = val(m);
+          const { min, max } = rangeOf(m);
+          const open = m === selected;
+          return (
+            <li key={m}>
+              <button
+                type="button"
+                onClick={() => setSelected(open ? undefined : m)}
+                aria-expanded={open}
+                className="grid w-full grid-cols-[7.5rem_1fr_1.75rem] items-center gap-2 text-left text-sm"
+              >
+                <span className={`truncate ${open ? 'font-semibold text-white' : 'text-slate-300'}`}>{trName(m)}</span>
+                <span className="relative h-2.5 rounded-full bg-slate-800">
+                  <span className="absolute inset-y-0 rounded-full bg-slate-700" style={{ left: pct(min), width: `calc(${pct(max)} - ${pct(min)})` }} />
+                  <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(v), background: COLOR[tone(m, v)] }} />
+                </span>
+                <span className="text-right tabular-nums">{v || '–'}</span>
+              </button>
+              {open && (
+                <div className="mt-2 rounded-2xl bg-slate-800/60 px-3 py-2">
+                  <p className="text-sm">
+                    <span className="font-semibold tabular-nums" style={{ color: COLOR[tone(m, v)] }}>
+                      {tn(v, '{0} Set', '{0} Sets')} · {tr(LABEL[tone(m, v)])}
+                    </span>
+                    <span className="text-slate-400"> {tr('· Ziel {0}–{1} pro Woche', [min, max])}</span>
+                  </p>
+                  {/* Verlauf: 6 × 7 Tage, älteste links */}
+                  <div className="mt-2 flex h-14 items-end gap-1.5">
+                    {Array.from({ length: BLOCKS }, (_, k) => BLOCKS - 1 - k).map((i) => {
+                      const b = val(m, i);
+                      return (
+                        <div key={i} className="flex h-full flex-1 flex-col justify-end text-center">
+                          <div className="rounded-t" style={{ height: pct(b), minHeight: b ? 3 : 0, background: COLOR[tone(m, b)], opacity: i === 0 ? 1 : 0.55 }} />
+                          <span className="mt-0.5 text-[10px] tabular-nums text-slate-500">KW{isoWeek(weeks[i])}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
+        {(['low', 'ok', 'high'] as const).map((k) => (
+          <li key={k} className="flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />
+            {tr(LABEL[k])}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-slate-500">
+        {tr(
+          'Ziel pro Woche: große Muskeln 6–20 Sets, kleine (z. B. Bauch, Waden, Gesäß) ab 2 – sie arbeiten bei Grundübungen mit. Nebenmuskeln zählen halb. Antippen zeigt die Wochen davor.',
+        )}
+      </p>
     </Card>
   );
 }
