@@ -4,7 +4,7 @@ import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState 
 import { velocityTracker } from './motion';
 import { lockScroll } from '../local/viewportFix';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronLeft, Plus, UserRound, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Info, Plus, UserRound, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
@@ -400,5 +400,35 @@ export function PickerBox({
         {children}
       </select>
     </label>
+  );
+}
+
+/** Kleiner ⓘ-Knopf neben einer Überschrift: Erklärungen im Sheet statt Fußnoten auf der Kachel */
+export function InfoButton({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={tr('Info: {0}', [title])}
+        onClick={() => setOpen(true)}
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 transition-transform active:scale-90 active:bg-slate-800"
+      >
+        <Info size={17} />
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title={title}>
+        <div className="space-y-4 pb-2 text-[15px] leading-relaxed text-slate-300">{children}</div>
+      </Modal>
+    </>
+  );
+}
+
+/** Abschnitt im Info-Sheet */
+export function InfoSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-1 font-semibold text-white">{title}</h3>
+      <div className="space-y-2">{children}</div>
+    </section>
   );
 }

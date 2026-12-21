@@ -1,3 +1,4 @@
+import { CardioInfo } from '../progress/infoTexts';
 import { tr } from '../../i18n';
 /** Cardio-Überblick im Fortschritt: Minuten pro Woche (8 Wochen) – nur sichtbar, wenn es Cardio gibt. */
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -35,8 +36,11 @@ export function CardioCard() {
     <section className="rounded-card bg-slate-900 p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">{tr('Cardio')}</h2>
-          <p className="text-xs text-slate-500">{tr('Minuten pro Woche · zählt nicht zum Krafttraining-Ziel')}</p>
+          <div className="flex items-center gap-0.5">
+            <h2 className="text-lg font-bold">{tr('Cardio')}</h2>
+            <CardioInfo />
+          </div>
+          <p className="text-xs text-slate-500">{tr('Minuten pro Woche')}</p>
         </div>
         <div className="text-right">
           <p className="text-2xl font-bold tabular-nums">

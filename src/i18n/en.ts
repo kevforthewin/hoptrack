@@ -28,6 +28,8 @@ export const en: Record<string, string> = {
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '45 min': '45 min',
   '5 Übungen à 3 Sets': '5 exercises × 3 sets',
+  '50 kg an einer Maschine sind nicht überall 50 kg. Deshalb wird jedes Gerät nur mit sich selbst verglichen; trainierst du eine Übung in mehreren Gyms, ist die Prozentzahl der Durchschnitt. Die Linien sind nach Gym eingefärbt. Free Weights werden über alle Gyms zusammen gerechnet, fremde Maschinen unterwegs gar nicht.':
+    "50 kg on one machine isn't 50 kg everywhere. So each machine is only compared with itself; if you train an exercise in several gyms, the percentage is the average. Lines are coloured by gym. Free weights are combined across all gyms, other machines while travelling not at all.",
   '50 kg sind nicht überall 50 kg.': '50 kg isn’t 50 kg everywhere.',
   '5× oder öfter': '5× or more',
   '5–8 Übungen à 3 Sets, je nach Zeit': '5–8 exercises of 3 sets, depending on your time',
@@ -36,6 +38,8 @@ export const en: Record<string, string> = {
   '75+ min': '75+ min',
   '8 Wochen: {0}{1}': '8 weeks: {0}{1}',
   '8 Übungen à 3 Sets': '8 exercises × 3 sets',
+  'Ab etwa 6 Sätzen kommen gerade Einsteiger gut voran, 10–20 sind für mehr Muskelaufbau sinnvoll. Über 20 steigt der Nutzen kaum noch, die Erholung wird schwieriger. Kleine Muskeln wie Bauch, Waden oder Gesäß arbeiten bei Grundübungen viel mit – für sie reichen ab 2 direkte Sätze.':
+    'From about 6 sets beginners progress well, 10–20 make sense for more muscle growth. Above 20 the benefit barely increases and recovery gets harder. Small muscles like abs, calves or glutes work a lot in compound lifts – for them, 2 direct sets and up are enough.',
   'Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.':
     'Once you have two workouts per exercise in the last 12 weeks, you’ll see your progress here.',
   Abbrechen: 'Cancel',
@@ -75,6 +79,8 @@ export const en: Record<string, string> = {
   'Am Ende die Arme nicht ganz durchstrecken – so bleibt die Spannung in der Brust.': "Don't fully lock out your arms at the end – that keeps the tension in your chest.",
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
   'Am Ende die Schulterblätter zusammenführen und kurz halten.': 'At the end squeeze your shoulder blades together and hold briefly.',
+  'Am Ende entscheidet, dass du dranbleibst: Ein Ziel, das du fast jede Woche schaffst, bringt mehr als ein ehrgeiziges, das du oft verpasst.':
+    'In the end what counts is sticking with it: a goal you hit almost every week beats an ambitious one you often miss.',
   'An Sicherung erinnern': 'Remind me to back up',
   'An der Stange hängen, Schultern aktiv.': 'Hang from the bar, shoulders engaged.',
   'Andere E-Mail': 'Different email',
@@ -213,6 +219,7 @@ export const en: Record<string, string> = {
     'If you have health conditions or injuries, are pregnant or are returning after a long break: check with a doctor first.',
   'Bei den meisten Übungen ist ein Start mit 2–3 Working Sets sinnvoll – Compound-Übungen wie Kniebeuge oder Rudern eher mit 6–10, Isolation-Übungen wie Seitheben oder Curls eher mit 10–15 Reps.':
     'For most exercises, starting with 2–3 working sets makes sense – compound lifts like squats or rows rather with 6–10, isolation exercises like lateral raises or curls rather with 10–15 reps.',
+  'Bei Übungen mit Körpergewicht ohne Zusatzgewicht zählen die Wiederholungen.': 'For bodyweight exercises without extra weight, reps count.',
   'Bei „Ja“ gelten deine Gewichte von dort auch hier.': 'If “Yes”, your weights from there apply here too.',
   'Bei „Match“ gelten deine Gewichte von dort auch hier.': 'With “Match”, your weights from there apply here too.',
   'Beide Seiten gleich oft trainieren.': 'Train both sides equally.',
@@ -346,6 +353,8 @@ export const en: Record<string, string> = {
   'Das Training und alle Sets werden gelöscht.': 'This workout and all its sets will be deleted.',
   'Das ist kein Plan-Link.': 'That’s not a plan link.',
   'Das neue Passwort muss sich vom alten unterscheiden.': 'The new password must be different from the old one.',
+  'Das schwerste Gewicht im ersten und im letzten Training – echte Kilos, keine Schätzung.':
+    'The heaviest weight in the first and in the last workout – real kilos, not an estimate.',
   'Datei sichern': 'Save file',
   Daten: 'Data',
   'Daten & Sicherung': 'Data & backup',
@@ -362,12 +371,16 @@ export const en: Record<string, string> = {
   'Dein Plan': 'Your plan',
   'Dein Plan steht.': 'Your plan is ready.',
   'Dein Plan steht. Füge noch dein Gym hinzu, dann kannst du loslegen.': 'Your plan is ready. Add your gym and you can get started.',
+  'Deine Cardio-Minuten pro Kalenderwoche, die laufende Woche in Gelb, daneben der Schnitt der vier Wochen davor. Cardio zählt nicht zum Wochenziel für Krafttraining.':
+    "Your cardio minutes per calendar week, the current week in yellow, next to it the average of the four weeks before. Cardio doesn't count towards the strength weekly goal.",
   'Deine E-Mail wird mitgeschickt, damit wir antworten können. ': 'Your email is included so we can reply. ',
   'Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.': 'Your weights then apply in both gyms and your history is comparable.',
   'Deine Gyms': 'Your gyms',
   'Deine Kontodaten speichern wir, bis du dein Konto löschst. Beim Löschen werden alle privaten Daten und der Login sofort entfernt; Feedback wird anonymisiert, von dir angelegte Gyms und Geräte bleiben ohne Bezug zu dir erhalten. Technische Protokolle der Dienstleister werden nach deren Fristen gelöscht.':
     'We store your account data until you delete your account. On deletion, all private data and your login are removed immediately; feedback is anonymised, and gyms and machines you created remain without any link to you. Technical logs of our service providers are deleted according to their retention periods.',
   'Deine Rechte': 'Your rights',
+  'Deine Working Sets pro Muskel in einer Woche. Der graue Bereich ist das Ziel, die Farbe zeigt, wo du liegst: orange = zu wenig, grün = gut, weiß = viel. Tippe auf einen Muskel, um die Wochen davor zu sehen.':
+    'Your working sets per muscle in one week. The grey band is the target, the colour shows where you are: orange = too little, green = good, white = a lot. Tap a muscle to see the previous weeks.',
   'Deine meisttrainierten Übungen · Linie: Kraft pro Training, Prozent: Veränderung in 12 Wochen.':
     'Your most trained exercises · Line: strength per workout, percent: change over 12 weeks.',
   Deload: 'Deload',
@@ -414,11 +427,21 @@ export const en: Record<string, string> = {
   'Die Hantel vom Körper weg kippen lassen und den Rücken runden.': 'Letting the dumbbell tip away from your body and rounding your back.',
   'Die Hüfte durchhängen lassen oder den Po in die Luft strecken.': 'Letting your hips sag or sticking your butt in the air.',
   'Die Kettlebell schwingt bis etwa Brusthöhe, nicht über den Kopf.': 'The kettlebell swings to about chest height, not overhead.',
+  'Die Kilos unter der Prozentzahl': 'The kilos below the percentage',
   'Die Schultern nach vorne ziehen, damit es leichter wird.': 'Pulling the shoulders forward to make it easier.',
+  'Die Schätzung ist bis etwa 10 Wiederholungen recht genau, darüber wird sie ungenauer – für den Vergleich mit dir selbst reicht sie gut. Einsteiger werden oft fast jedes Training stärker, Fortgeschrittene eher über Wochen bis Monate.':
+    'The estimate is fairly accurate up to about 10 reps and less so above – good enough for comparing with yourself. Beginners often get stronger almost every workout, advanced lifters more over weeks to months.',
+  'Die Serie': 'The streak',
   'Die Sets hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.':
     'The sets aren’t tied to a specific machine: they count towards progress and history. Weight suggestions on machines start with your first workout there.',
   'Die Stange liegt bei jeder Wiederholung kurz ab – kein Schwung aus dem Rücken.': 'The bar rests briefly every rep – no momentum from your back.',
   'Die Stange zu weit oben am Hals absenken.': 'Lowering the bar too high, toward your neck.',
+  'Die Sätze sollten fordernd sein, also nah am Muskelversagen: 1–3 Wiederholungen hättest du noch geschafft. Lockere Sätze zählen hier genauso mit, bringen aber weniger.':
+    'Sets should be challenging, i.e. close to failure: you could have done 1–3 more reps. Easy sets count here just the same, but bring less.',
+  'Die WHO empfiehlt Erwachsenen pro Woche 150–300 Minuten moderate Ausdauer (du kannst dabei noch reden) oder 75–150 Minuten intensive (nur noch kurze Sätze) – zusätzlich zu Krafttraining an mindestens zwei Tagen (WHO, 2020).':
+    'The WHO recommends adults get 150–300 minutes of moderate endurance activity per week (you can still talk) or 75–150 minutes of vigorous activity (only short phrases) – plus strength training on at least two days (WHO, 2020).',
+  'Die letzte abgeschlossene Kalenderwoche – die laufende erst, sobald du dein Wochenziel erreicht hast. Sonst stünde am Montag alles auf „zu wenig“.':
+    'The last completed calendar week – the current one only once you\'ve hit your weekly goal. Otherwise everything would read "too little" on Monday.',
   'Die meiste Kraft kommt aus den Beinen.': 'Most of the power comes from your legs.',
   'Diese Datei kenne ich nicht. Exportiere deine Trainings in Hevy oder Strong als CSV-Datei (jeweils in den Einstellungen) und wähle diese Datei aus.':
     'I don’t recognise this file. Export your workouts from Hevy or Strong as a CSV file (in their settings) and choose that file.',
@@ -468,6 +491,8 @@ export const en: Record<string, string> = {
   'Ein bewährter Plan – fertig in einer Minute.': 'A proven plan – ready in a minute.',
   'Ein kleines Handtuch zwischen Ellenbogen und Körper hilft, den Ellenbogen anzulegen.': 'A small towel between elbow and body helps keep your elbow tucked.',
   'Ein paar Fragen': 'A few questions',
+  'Ein „gleich“ oder „schwächer“ über ein paar Wochen ist normal: Schlaf, Stress, Ernährung und Deloads spielen mit.':
+    'A "same" or "weaker" for a few weeks is normal: sleep, stress, nutrition and deloads all play a part.',
   Einbeinig: 'Single-leg',
   'Einbeiniges Kreuzheben': 'Single-Leg Deadlift',
   'Einbeiniges Kreuzheben (Kurzhantel)': 'Single-Leg Deadlift (Dumbbell)',
@@ -485,6 +510,7 @@ export const en: Record<string, string> = {
   'Einfach trainieren': 'Just train',
   'Einfügen nicht erlaubt – bitte lange ins Feld tippen und „Einsetzen“ wählen.': 'Pasting isn’t allowed – long-press the field and choose “Paste”.',
   'Einheit wählen': 'Choose session',
+  Einordnung: 'Context',
   'Einseitig trainiert? Dann ist „Eine eigene Übung“ besser – einseitige Gewichte sind nicht mit beidseitigen vergleichbar.':
     'Trained one side at a time? Then “A separate exercise” is better – single-side weights aren’t comparable with two-sided ones.',
   'Einsteigerfreundlicher als Kreuzheben mit der Langhantel – der Rücken bleibt leichter gerade.':
@@ -620,6 +646,8 @@ export const en: Record<string, string> = {
   'Für alle Gyms – sie kommt nicht mehr dran.': 'For all gyms – it won’t come up again.',
   'Für alle, die viel im Gym sind': "For everyone who's at the gym a lot",
   'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.': 'An account already exists for this email – please sign in.',
+  'Für jede Übung, die du in den letzten 12 Wochen mindestens zweimal gemacht hast, vergleicht HopTrack dein erstes mit deinem letzten Training in diesem Zeitraum. „Gleich“ heißt: weniger als 1 % Unterschied. Die Kacheln zeigen deine meisttrainierten Übungen mit Verlauf.':
+    'For every exercise you did at least twice in the last 12 weeks, HopTrack compares your first with your last workout in that period. "Same" means less than 1% difference. The tiles show your most-trained exercises with their trend.',
   'Für {0} merken': 'Remember for {0}',
   'Füße auf die Plattform, Knie leicht gebeugt, Rücken gerade.': 'Feet on the platform, knees slightly bent, back straight.',
   'Füße direkt unter der Stange – dann kippen die Knie weit nach vorne.': 'Feet directly under the bar – then your knees tip far forward.',
@@ -699,6 +727,8 @@ export const en: Record<string, string> = {
   'Gewicht über die ganze Fußsohle verteilen': 'Spread your weight over the whole sole of your foot',
   'Gewichte in der Datei': 'Weights in the file',
   'Gewichtssprung (kg)': 'Weight increment (kg)',
+  'Gezählt werden Wochen in Folge, in denen du dein Ziel geschafft hast. Die laufende Woche zählt mit, sobald das Ziel erreicht ist – solange sie noch läuft, bricht sie die Serie aber nicht ab.':
+    "Counts the weeks in a row in which you hit your goal. The current week counts once the goal is reached – while it's still running, it never breaks the streak.",
   'Gib oben deine E-Mail ein, dann schicken wir dir einen Link.': 'Enter your email above and we’ll send you a link.',
   'Gibt es schon:': 'Already exists:',
   'Gibt’s hier nicht – andere Übung': 'Not available here – other exercise',
@@ -753,6 +783,7 @@ export const en: Record<string, string> = {
   'Gyms anderer siehst du dann nicht. Ein Konto kannst du später im Profil anlegen.': 'You won’t see other people’s gyms. You can create an account later in your profile.',
   'Gyms sind für alle Nutzer sichtbar (ohne deinen Namen), damit andere die Geräteliste übernehmen können. Trag hier keine Privatadresse ein – deine Trainings bleiben privat.':
     'Gyms are visible to all users (without your name) so others can reuse the machine list. Don’t enter a private address – your workouts stay private.',
+  'Gyms und Geräte': 'Gyms and machines',
   'Gyms und Geräte, die du anlegst, sind für alle angemeldeten Nutzer sichtbar, damit andere die Geräteliste übernehmen können – ohne Namen, E-Mail oder sonstigen Bezug zu dir. Trag dort keine persönlichen Daten ein (z. B. Privatadressen). Deine Trainings, Gewichte, Notizen und selbst angelegten Übungen sind nicht geteilt.':
     'Gyms and machines you create are visible to all signed-in users so others can reuse the machine list – without your name, email or any other link to you. Don’t enter personal data there (e.g. private addresses). Your workouts, weights, notes and custom exercises are not shared.',
   'Gürtel um die Hüfte, Füße schulterbreit, Griffe locker halten.': 'Belt around your hips, feet shoulder width, hold the handles loosely.',
@@ -857,6 +888,7 @@ export const en: Record<string, string> = {
   'In {0} weglassen': 'Leave out at {0}',
   'In {0} wieder zeigen': 'Show again in {0}',
   'In {0} wieder {1}': 'Back to {1} in {0}',
+  'Info: {0}': 'Info: {0}',
   'Inhalte melden': 'Report content',
   'Innenseite der Oberschenkel': 'Inner thighs',
   'Ins Hohlkreuz drücken statt die Hüfte zu strecken.': 'Arching your lower back instead of extending your hips.',
@@ -879,6 +911,8 @@ export const en: Record<string, string> = {
   'Jeder Muskelbereich hat seinen eigenen Tag.': 'Each muscle group gets its own day.',
   'Jeder Plan läuft im Wechsel: Du machst immer den nächsten Tag – egal, wie oft du in einer Woche kommst. Übungen kannst du danach jederzeit tauschen.':
     'Every plan rotates: you always do the next day – no matter how often you train in a week. You can swap exercises any time.',
+  'Jeder grüne Tag ist ein Krafttraining mit mindestens einem gespeicherten Satz, lila ist Cardio. Die Zahl rechts zählt deine Krafttrainings in der Woche – grün, wenn dein Wochenziel erreicht ist. Tippe auf einen Tag, um die Trainings zu sehen.':
+    'Every green day is a strength workout with at least one saved set, purple is cardio. The number on the right counts your strength workouts in that week – green when you hit your weekly goal. Tap a day to see its workouts.',
   'Jetzt anpassen': 'Adjust now',
   'Jetzt synchronisieren': 'Sync now',
   KH: 'DB',
@@ -1100,6 +1134,8 @@ export const en: Record<string, string> = {
   'Mehr Gewicht als beim Kreuzheben ist möglich – trotzdem sauber bleiben.': 'More weight than in a deadlift is possible – still keep it clean.',
   'Mehr Gewicht: {0}': 'More weight: {0}',
   'Mehr Muskeln, sichtbare Fortschritte': 'More muscle, visible progress',
+  'Mehr Sätze pro Woche bringen bis zu einem gewissen Punkt mehr Muskelwachstum: In einer Meta-Analyse wuchsen Muskeln mit 10 oder mehr Sätzen pro Woche deutlich stärker als mit weniger als 5 (Schoenfeld et al., 2017).':
+    'More sets per week bring more muscle growth up to a point: in a meta-analysis, muscles grew clearly more with 10 or more sets per week than with fewer than 5 (Schoenfeld et al., 2017).',
   'Mehr als eine Stunde': 'More than an hour',
   'Mehr dazu': 'Learn more',
   'Mehr Übungen pro Muskel': 'More exercises per muscle',
@@ -1111,7 +1147,7 @@ export const en: Record<string, string> = {
   'Meintest du …?': 'Did you mean …?',
   'Meldung senden': 'Send report',
   'Meldung zu HopTrack': 'Report about HopTrack',
-  'Minuten pro Woche · zählt nicht zum Krafttraining-Ziel': 'Minutes per week · doesn’t count towards the strength goal',
+  'Minuten pro Woche': 'Minutes per week',
   'Mit Begründung – du passt ihn an, wie du willst.': 'With reasons – adjust it however you like.',
   'Mit Begründung – und jederzeit änderbar.': 'With reasons – and adjustable any time.',
   'Mit Konto werden deine Trainings auf allen Geräten synchronisiert. Bisher lokal erfasste Daten werden übernommen.':
@@ -1126,6 +1162,8 @@ export const en: Record<string, string> = {
   'Mit Schwung aus dem Oberkörper ziehen oder die Stange in den Nacken ziehen.': 'Pulling with momentum from your upper body or pulling the bar behind your neck.',
   'Mit Schwung drehen oder das Becken mitnehmen.': 'Rotating with momentum or turning your pelvis along.',
   'Mit Seil statt Stange kannst du unten die Hände auseinanderziehen.': 'With a rope instead of a bar you can pull your hands apart at the bottom.',
+  'Mit dem Filter „Unterwegs“ gibt es keine Bewertung – einzelne Tage lassen sich nicht mit einem Wochenziel vergleichen.':
+    'With the "Travel" filter there\'s no rating – single days can\'t be compared with a weekly target.',
   'Mit dem Finger drehen · zwei Finger zum Zoomen': 'Drag to rotate · pinch to zoom',
   'Mit dem Oberkörper hochkommen, um die Stange zu ziehen.': 'Coming up with your torso to pull the bar.',
   'Mit dem Oberkörper mitgehen, statt nur den Unterarm zu bewegen.': 'Moving your torso instead of only your forearm.',
@@ -1167,6 +1205,8 @@ export const en: Record<string, string> = {
   Muskeln: 'Muscles',
   'Muskeln aufbauen': 'Build muscle',
   'Muskeln erhalten – zusammen mit Cardio und Ernährung': 'Keep your muscle – together with cardio and nutrition',
+  'Muskeln und Kraft wachsen durch wiederholte Reize über Wochen und Monate – nicht durch einzelne harte Einheiten. Wer jeden Muskel etwa zweimal pro Woche trainiert, macht meist etwas mehr Fortschritt als mit einmal (Schoenfeld et al., 2016), vor allem, weil sich so mehr Sätze gut verteilen lassen.':
+    'Muscle and strength grow from repeated stimuli over weeks and months – not from single hard sessions. Training each muscle about twice a week usually gives slightly more progress than once (Schoenfeld et al., 2016), mainly because it makes it easier to spread more sets across the week.',
   'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Reps steigern, am oberen Ende (z. B. 3 × 12) das Gewicht erhöhen und wieder unten beginnen.':
     'Muscles only grow if the load increases over time. A proven method is double progression: add reps first, then at the top of the range (e.g. 3 × 12) increase the weight and start again at the bottom.',
   'Muskeln wachsen nur, wenn die Belastung über die Zeit steigt. Bewährt ist die Double Progression: erst Reps steigern, am oberen Ende (z. B. 3 × 12) mehr Gewicht und wieder unten beginnen.':
@@ -1273,6 +1313,8 @@ export const en: Record<string, string> = {
   'Oben eine Sekunde halten, langsam ablassen.': 'Hold for a second at the top, lower slowly.',
   'Oben eine Sekunde halten.': 'Hold for a second at the top.',
   'Oben ins Hohlkreuz drücken statt den Po anzuspannen.': 'Arching your back at the top instead of squeezing your glutes.',
+  'Oben kannst du Übungen anheften, die du besonders im Blick haben willst. Die Kurve zeigt dein geschätztes Maximalgewicht je Training, ✦ markiert einen neuen Bestwert.':
+    'At the top you can pin exercises you want to keep an eye on. The curve shows your estimated max per workout, ✦ marks a new best.',
   'Oben kurz anspannen': 'Squeeze briefly at the top',
   'Oben kurz den Bauch anspannen': 'Briefly tighten your abs at the top',
   'Oben kurz halten': 'Hold briefly at the top',
@@ -1324,6 +1366,7 @@ export const en: Record<string, string> = {
   'Ohne Konto weiter': 'Continue without an account',
   'Ohne gespeichertes Set wird das Training nicht gezählt.': "Without a saved set, the workout won't count.",
   Optionen: 'Options',
+  Orientierung: 'Guidance',
   'Orientierung (anderes Gerät, {0}): {1}': 'Reference (different machine, {0}): {1}',
   'Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.': 'Guidance only, not coaching advice – stop if anything hurts.',
   'PR (km bzw. min)': 'Best (km or min)',
@@ -1377,13 +1420,13 @@ export const en: Record<string, string> = {
   'Pro Muskel ein, zwei Übungen je Training – dafür öfter in der Woche.': 'One or two exercises per muscle per workout – but more often during the week.',
   'Pro Seite: {0}': 'Per side: {0}',
   'Pro Tag eine Muskelgruppe mit mehreren Übungen': 'One muscle group per day with several exercises',
+  'Pro Training zählt dein bester Satz. Weil 60 kg × 10 und 65 kg × 8 schwer vergleichbar sind, rechnet HopTrack jeden Satz in ein geschätztes Maximalgewicht für eine Wiederholung um (Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30)). So zählen mehr Gewicht und mehr Wiederholungen gleichermaßen als Fortschritt.':
+    'Each workout counts your best set. Since 60 kg × 10 and 65 kg × 8 are hard to compare, HopTrack converts every set into an estimated one-rep max (Epley formula: weight × (1 + reps ÷ 30)). That way more weight and more reps both count as progress.',
   Profil: 'Profile',
   Profilbild: 'Profile picture',
   'Profilbild wählen': 'Choose profile picture',
   'Progressive Overload': 'Progressive overload',
   'Progressive Overload, RIR, Pausen – zum Nachlesen': 'Progressive overload, RIR, rest – to look up anytime',
-  'Prozent: bester Satz im ersten vs. letzten Training der 12 Wochen – Gewicht und Wiederholungen zusammen gerechnet. Darunter das schwerste Gewicht.':
-    'Percent: best set in the first vs. last workout of the 12 weeks – weight and reps combined. Below: the heaviest weight.',
   Pull: 'Pull',
   'Pull Through': 'Pull Through',
   'Pull Through (Kabel)': 'Pull Through (Cable)',
@@ -1398,6 +1441,8 @@ export const en: Record<string, string> = {
   Radfahren: 'Cycling',
   Rechtliches: 'Legal',
   Rechts: 'Right',
+  'Rechts steht dein bester Satz im letzten Training – echte Kilos × Wiederholungen. Die Prozentzahl darunter ist dieselbe wie in der Kachel „Kraft“: die Veränderung deiner Kraft in den letzten 12 Wochen. Tippe auf eine Übung für den kompletten Verlauf.':
+    'On the right is your best set in your last workout – real kilos × reps. The percentage below is the same as in the "Strength" tile: the change in your strength over the last 12 weeks. Tap an exercise for its full history.',
   'Regelmäßig eine leichtere Woche: ein Drittel weniger Sets, etwa 10 % weniger Gewicht. Diese Trainings zählen nicht für die Steigerung.':
     'A lighter week at regular intervals: a third fewer sets, about 10 % less weight. These workouts don’t count towards progression.',
   'Regeneration & Deload': 'Recovery & deload',
@@ -1698,14 +1743,12 @@ export const en: Record<string, string> = {
   'Tipp: Füße fest in den Boden drücken.': 'Tip: drive your feet into the floor.',
   'Tippe auf +, um Übungen anzuheften.': 'Tap + to pin exercises.',
   'Tippe aufs Gewicht, um es einzugeben.': 'Tap the weight to enter it.',
+  'Tippe oben rechts auf „Ziel“, um es zu ändern. Cardio zählt nicht zum Ziel für Krafttraining. Mit einem Gym-Filter siehst du nur Trainings dort – und nur Cardio, das du in einem dieser Trainings eingetragen hast.':
+    'Tap "Goal" at the top right to change it. Cardio doesn\'t count towards the strength goal. With a gym filter you only see workouts there – and only cardio you logged within one of those workouts.',
   Tipps: 'Tips',
   'Ton und Mitteilung – auch bei gesperrtem Handy.': 'Sound and notification – even when the phone is locked.',
   'Ton, solange HopTrack geöffnet ist.': 'Sound while HopTrack is open.',
   'Top-Set': 'best set',
-  'Top-Set im letzten Training · Prozent nur bei Free Weights – fremde Maschinen sind nicht vergleichbar.':
-    "Top set in your last workout · percent only for free weights – other gyms' machines aren't comparable.",
-  'Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.':
-    'Top set in your last workout · Percent: strength change over the last 12 weeks, same as in Overview.',
   Trainieren: 'Train',
   'Trainierst du mal woanders? Die Brustpresse dort ist eine andere – HopTrack merkt sich deine Gewichte pro Gym und pro Gerät.':
     'Training somewhere else? The chest press there is a different one – HopTrack remembers your weights per gym and per machine.',
@@ -1775,7 +1818,6 @@ export const en: Record<string, string> = {
   'Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.':
     "No comparison for travel yet: other gyms' machines aren't comparable, free weights count from two workouts.",
   'Unterwegs trainiert': 'Trained while travelling',
-  'Unterwegs zählen nur Free Weights – fremde Maschinen sind nicht vergleichbar.': "For travel only free weights count – other gyms' machines aren't comparable.",
   'Unterwegs · andere Geräte': 'Traveling · other machines',
   'Upper / Lower': 'Upper / Lower',
   'Upper A': 'Upper A',
@@ -1837,12 +1879,16 @@ export const en: Record<string, string> = {
   'Warm-up-Set': 'Warm-up set',
   'Warm-up-Sets zählen nicht mit. Drop-Sets und Sets bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.':
     'Warm-up sets don’t count. Drop sets and sets to failure count as normal and are just marked.',
+  'Warum Regelmäßigkeit zählt': 'Why consistency matters',
+  'Warum diese Ziele': 'Why these targets',
+  'Was du siehst': 'What you see',
   'Was fehlt dir, was nervt, welches Gerät sieht falsch aus?': 'What’s missing, what’s annoying, which machine looks wrong?',
   'Was ist dein Ziel?': 'What’s your goal?',
   'Was steht an?': 'What’s next?',
   'Was stimmt nicht?': 'What’s wrong?',
   'Was trainierst du heute?': 'What are you training today?',
   'Was willst du erreichen?': 'What do you want to achieve?',
+  'Was zählt': 'What counts',
   'Weekly Volume': 'Weekly volume',
   Weglassen: 'Skip',
   Weiter: 'Next',
@@ -1854,6 +1900,7 @@ export const en: Record<string, string> = {
   'Welche Geräte gibt’s hier?': 'What machines are here?',
   'Welche Muskeln dein Plan wie stark trainiert. Tippe auf einen Muskel für Details und Übungen.':
     'Which muscles your plan trains and how much. Tap a muscle for details and exercises.',
+  'Welche Woche': 'Which week',
   'Welchem Gym sollen die Trainings zugeordnet werden?': 'Which gym should the workouts be assigned to?',
   'Welcher Plan passt zu mir?': 'Which plan suits me?',
   'Welches Gerät?': 'Which machine?',
@@ -1865,8 +1912,10 @@ export const en: Record<string, string> = {
   'Wenn du Feedback oder eine Meldung schickst, speichern wir den Text, App-Version und Browserkennung, mit Konto zusätzlich deine Nutzer-ID und E-Mail-Adresse, damit wir antworten können (Art. 6 Abs. 1 lit. f DSGVO – Verbesserung der App, Bearbeitung von Meldungen).':
     'When you send feedback or a report, we store the text, app version and browser identifier, and with an account also your user ID and email address so we can reply (Art. 6(1)(f) GDPR – improving the app, handling reports).',
   'Wenn du Gyms oder Geräte anlegst oder benennst:': 'When you create or name gyms or machines:',
+  Wichtig: 'Important',
   'Widerstand so wählen, dass die Trittfrequenz bei etwa 80–90 bleibt': 'Choose a resistance that keeps your cadence around 80–90',
   'Wie beim Bankdrücken, aber Hände etwa schulterbreit auf der Stange.': 'As for the bench press, but with your hands about shoulder width on the bar.',
+  'Wie gerechnet wird': "How it's calculated",
   'Wie lange trainierst du schon?': 'How long have you been training?',
   'Wie letztes Mal': 'Same as last time',
   'Wie oft willst du ungefähr trainieren?': 'Roughly how often do you want to train?',
@@ -1893,18 +1942,17 @@ export const en: Record<string, string> = {
   Wochenziel: 'Weekly goal',
   'Wochenziel erhöhen': 'Increase weekly goal',
   'Wochenziel verringern': 'Decrease weekly goal',
-  'Working Sets je Muskel · Ziel: grau hinterlegt': 'Working sets per muscle · target: grey band',
-  'Working Sets je Muskel · ohne Bewertung, da nur einzelne Tage': 'Working sets per muscle · not rated, single days only',
   'Working Sets pro Woche. Gut ab {0}, kleine Muskeln (Bauch, Waden …) ab {1}. Für mehr Muskelaufbau: {2}–{3}. Mittrainierte Muskeln zählen halb.':
     'Working sets per week. Good from {0}, small muscles (abs, calves …) from {1}. For more muscle growth: {2}–{3}. Assisting muscles count half.',
+  'Working Sets sind Arbeitssätze ohne Aufwärmen. Der Hauptmuskel einer Übung bekommt einen ganzen Satz, mittrainierte Muskeln einen halben – so passt die Zählung laut einer großen Auswertung vieler Studien am besten zum tatsächlichen Muskelwachstum (Pelland et al., 2024). Einseitige Übungen zählen je Seite halb.':
+    "Working sets are sets without warm-ups. An exercise's main muscle gets a full set, secondary muscles half a set – according to a large analysis of many studies, this way of counting matches actual muscle growth best (Pelland et al., 2024). One-sided exercises count half per side.",
   'Y-Raises': 'Y-Raises',
   'Y-Raises (Kurzhantel)': 'Y-Raises (Dumbbell)',
   'Zeit / Distanz': 'Time / distance',
   'Zeit pro Training': 'Time per workout',
   Ziel: 'Goal',
   'Ziel pro Woche': 'Weekly goal',
-  'Ziel pro Woche: große Muskeln 6–20 Sets, kleine (z. B. Bauch, Waden, Gesäß) ab 2 – sie arbeiten bei Grundübungen mit. Nebenmuskeln zählen halb. Antippen zeigt die Wochen davor.':
-    'Target per week: large muscles 6–20 sets, small ones (e.g. abs, calves, glutes) from 2 – they work along in compound lifts. Secondary muscles count half. Tap to see the previous weeks.',
+  'Ziel und Filter': 'Goal and filter',
   'Ziel {0}× pro Woche': 'Goal {0}× per week',
   'Ziel:': 'Target:',
   'Ziel: {0}': 'Target: {0}',
@@ -2138,6 +2186,8 @@ export const en: Record<string, string> = {
   'Übung suchen': 'Search exercise',
   'Übung suchen, z. B. „Latzug“': 'Search exercise, e.g. “Lat pulldown”',
   Übungen: 'exercises',
+  'Übungen an fremden Maschinen stehen nur im Filter „Unterwegs“ und haben keine Prozentzahl – die Geräte sind nicht vergleichbar.':
+    'Exercises on other gyms\' machines only appear in the "Travel" filter and have no percentage – the machines aren\'t comparable.',
   'Übungen anpassen': 'Adjust exercises',
   'Übungen antippen zum Auswählen': 'Tap exercises to select',
   'Übungen aufräumen': 'Clean up exercises',

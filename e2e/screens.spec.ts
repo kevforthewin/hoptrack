@@ -218,6 +218,12 @@ test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich
 
   const kraft = page.locator('#strength-card');
   await expect(kraft.getByRole('heading', { name: 'Kraft' })).toBeVisible();
+  // Erklärungen hinter ⓘ statt Fußnoten auf der Kachel
+  await expect(kraft.getByText(/Epley/)).toHaveCount(0);
+  await kraft.getByRole('button', { name: 'Info: Kraft' }).click();
+  await expect(page.getByRole('dialog', { name: 'Kraft' }).getByText(/Epley-Formel/)).toBeVisible();
+  await page.getByRole('dialog', { name: 'Kraft' }).getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(kraft.getByText(/Übungen stärker geworden/)).toBeVisible();
   await expect(kraft.getByText('letzte 12 Wochen')).toBeVisible();
   // alle Übungen nach stärker / gleich / schwächer, antippbar

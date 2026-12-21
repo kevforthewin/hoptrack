@@ -11,6 +11,7 @@ import { MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { ProgressCards } from './ProgressCards';
+import { ExercisesInfo } from './infoTexts';
 import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
 import type { ExerciseTrend } from '../../domain/dashboard';
 import { isTravel } from '../../domain/travel';
@@ -119,7 +120,10 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
       {!travel && <ProgressCards onOpen={onOpen} gymId={gymId} trendOf={data.trendOf} />}
 
       <div className={`mb-2 flex items-center justify-between ${travel ? '' : 'mt-6'}`}>
-        <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
+        <div className="flex items-center gap-0.5">
+          <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
+          <ExercisesInfo />
+        </div>
         <span className="text-xs text-slate-500">{rows.length}</span>
       </div>
       <SearchField value={q} onChange={setQ} placeholder={tr('Übung suchen')} />
@@ -158,11 +162,6 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
           />
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500">
-        {travel
-          ? tr('Top-Set im letzten Training · Prozent nur bei Free Weights – fremde Maschinen sind nicht vergleichbar.')
-          : tr('Top-Set im letzten Training · Prozent: Kraft-Veränderung in den letzten 12 Wochen, wie im Überblick.')}
-      </p>
     </>
   );
 }

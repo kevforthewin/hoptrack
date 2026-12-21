@@ -6,14 +6,15 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { BodyTab } from './BodyTab';
+import { BalanceInfo, ConsistencyInfo, StrengthInfo } from './infoTexts';
 import { isTravel } from '../../domain/travel';
 import { consistency, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
 import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
 import { isMinor, MUSCLE_ORDER, rangeOf } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
-import { CARDIO_COLOR, fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
+import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
 import { COLOR, LABEL } from '../profile/PlanVolumeCard';
-import { dayBackground, TRAINED } from '../../domain/palette';
+import { dayBackground } from '../../domain/palette';
 
 export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   if (!data.sessions.length) return <EmptyState title={tr('Noch keine Trainings – starte dein erstes auf „Training“.')} />;
@@ -64,7 +65,6 @@ const DATE_FMT = new Intl.DateTimeFormat(LOCALE, {
 function ConsistencyCard({ data }: { data: ProgressData }) {
   const c = useMemo(() => consistency(data.sessions, data.cardio, data.goal, WEEKS), [data]);
   const [sel, setSel] = useState<DayCell | null>(null);
-  const anyCardio = c.weeks.some((w) => w.days.some((d) => d.cardioMin > 0));
   const today = new Date().toDateString();
   // Neu dabei (< 4 Wochen): keine leeren Wochen vor dem ersten Training
   const first = Math.min(...data.sessions.map((s) => s.startedAt), ...data.cardio.map((x) => new Date(x.date).getTime()));
@@ -76,7 +76,10 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
   return (
     <Card>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">{tr('Konsistenz')}</h2>
+        <div className="flex items-center gap-0.5">
+          <h2 className="text-lg font-bold">{tr('Konsistenz')}</h2>
+          <ConsistencyInfo />
+        </div>
         <Link to="/plan" className="text-xs text-slate-400">
           {tr('Ziel')} <span className="font-bold text-white">{c.goal}</span> {tr('/ Woche')}
         </Link>
@@ -154,15 +157,6 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
           {sel.cardioMin > 0 && <p className="text-slate-400">{tr('Cardio {0} min', [fmtNumber(sel.cardioMin, 0)])}</p>}
         </div>
       )}
-
-      {anyCardio && (
-        <p className="mt-3 flex items-center gap-1 text-xs text-slate-400">
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TRAINED }} />
-          <span className="mr-2">{tr('Kraft')}</span>
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CARDIO_COLOR }} />
-          {tr('Cardio')}
-        </p>
-      )}
     </Card>
   );
 }
@@ -220,8 +214,11 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
 
   return (
     <Card id="strength-card">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{tr('Kraft')}</h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-0.5">
+          <h2 className="text-lg font-bold">{tr('Kraft')}</h2>
+          <StrengthInfo />
+        </div>
         <span className="text-xs text-slate-500">{tr('letzte {0} Wochen', [TREND_WEEKS])}</span>
       </div>
       {trend.length === 0 ? (
@@ -314,12 +311,6 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
             })}
         </>
       )}
-      {travel && trend.length > 0 && <p className="mt-3 text-xs text-slate-500">{tr('Unterwegs zählen nur Free Weights – fremde Maschinen sind nicht vergleichbar.')}</p>}
-      {trend.length > 0 && (
-        <p className="mt-3 text-xs text-slate-500">
-          {tr('Prozent: bester Satz im ersten vs. letzten Training der 12 Wochen – Gewicht und Wiederholungen zusammen gerechnet. Darunter das schwerste Gewicht.')}
-        </p>
-      )}
     </Card>
   );
 }
@@ -361,8 +352,11 @@ function BalanceCard({ data }: { data: ProgressData }) {
 
   return (
     <Card id="balance-card">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">{tr('Muskel-Balance')}</h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-0.5">
+          <h2 className="text-lg font-bold">{tr('Muskel-Balance')}</h2>
+          <BalanceInfo />
+        </div>
         <span className="text-xs text-slate-500">
           {current ? tr('diese Woche') : shown === addWeeks(thisWeek, -1) ? tr('letzte Woche · KW {0}', [isoWeek(shown)]) : tr('KW {0}', [isoWeek(shown)])}
         </span>
@@ -386,9 +380,6 @@ function BalanceCard({ data }: { data: ProgressData }) {
         ) : (
           <span className="text-emerald-400">{tr('Alle Muskeln im Zielbereich')}</span>
         )}
-      </p>
-      <p className="text-sm text-slate-500">
-        {neutral ? tr('Working Sets je Muskel · ohne Bewertung, da nur einzelne Tage') : tr('Working Sets je Muskel · Ziel: grau hinterlegt')}
       </p>
 
       <ul className="mt-3 space-y-1.5">
@@ -438,23 +429,6 @@ function BalanceCard({ data }: { data: ProgressData }) {
           );
         })}
       </ul>
-      {!neutral && (
-        <>
-          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
-            {(['low', 'ok', 'high'] as const).map((k) => (
-              <li key={k} className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[k] }} />
-                {tr(LABEL[k])}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-slate-500">
-            {tr(
-              'Ziel pro Woche: große Muskeln 6–20 Sets, kleine (z. B. Bauch, Waden, Gesäß) ab 2 – sie arbeiten bei Grundübungen mit. Nebenmuskeln zählen halb. Antippen zeigt die Wochen davor.',
-            )}
-          </p>
-        </>
-      )}
     </Card>
   );
 }
