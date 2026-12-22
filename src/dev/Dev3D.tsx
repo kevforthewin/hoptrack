@@ -5,6 +5,7 @@ import { setLook } from '../three/human3d';
 import { type Highlight } from '../domain/movement';
 
 const DevMap = lazy(() => import('./DevMap'));
+const DevMuskeln = lazy(() => import('./DevMuskeln'));
 
 const Exercise3D = lazy(() => import('../components/Exercise3D'));
 
@@ -18,6 +19,12 @@ export default function Dev3D() {
   (globalThis as { HT_ECO?: string }).HT_ECO = p.get('eco') ?? undefined;
   (globalThis as { HT_SLIM?: number }).HT_SLIM = p.get('slim') ? Number(p.get('slim')) : undefined; // ?eco=old: alte Figur zum Vergleich
   const az = p.get('az');
+  if (p.get('muskeln'))
+    return (
+      <Suspense fallback={null}>
+        <DevMuskeln />
+      </Suspense>
+    );
   const map = p.get('map');
   if (map === 'front' || map === 'back')
     return (

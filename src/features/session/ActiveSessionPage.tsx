@@ -8,11 +8,12 @@ import { askConfirm } from '../../components/confirm';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
-import { Check, ChevronDown, ChevronLeft, EyeOff, HeartPulse, Link2, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, HeartPulse, Link2, List, Plus } from 'lucide-react';
 import { fmtNumber } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { TechnikTile } from '../../components/Technik';
+import { MuscleShot } from '../../components/MuscleShot';
+import { deloadSets } from '../../domain/deload';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader } from '../../components/ui';
@@ -30,12 +31,20 @@ import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, typ
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
+import { Effort, SavedLine, type Saved } from './SetBoard';
+import { shortSet } from './setFormat';
 
 interface Unit {
   key: string;
   exercise: Exercise;
   pde?: PlanDayExercise;
 }
+
+type Side = 'links' | 'rechts';
+
+/** nach dem Speichern kurz gesperrt: ein Doppeltipp speichert nicht zwei Sets */
+const LOCK_MS = 650;
+const SAVED_NOTE_MS = 7000;
 
 const exOfKey = (k: string) => k.split(':')[1];
 
@@ -84,10 +93,25 @@ export function ActiveSessionPage() {
   const [finishing, setFinishing] = useState(false);
   const listRoot = useRef<HTMLDivElement>(null);
   useFlip(listRoot);
-  /** Fokus: nur eine Übung ist aufgeklappt; ohne Wahl die erste, die noch nicht fertig ist */
+  /** aktuelle Übung; ohne Wahl die erste, die noch nicht fertig ist. `wasDone`: fertige Übung zum Ändern geöffnet */
   const [focus, setFocus] = useState<{ key: string; wasDone: boolean } | null>(null);
-  /** zusätzlich von Hand aufgeklappte Übungen – bleiben offen, wenn du eine weitere öffnest */
-  const [extraOpen, setExtraOpen] = useState<string[]>([]);
+  /** einseitige Übungen: von Hand gewählte Seite – sonst abwechselnd (die mit weniger Sets) */
+  const [sidePick, setSidePick] = useState<{ key: string; side: Side } | null>(null);
+  /** „+“ an den Sets: so viele Working Sets sollen es werden (je Übung und Seite) */
+  const [more, setMore] = useState<Record<string, number>>({});
+  const [listOpen, setListOpen] = useState(false);
+  const [saved, setSaved] = useState<{ set: SetEntry; label: string; pr: boolean; key: string; side?: Side; fresh: boolean } | null>(null);
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (!locked) return;
+    const t = setTimeout(() => setLocked(false), LOCK_MS);
+    return () => clearTimeout(t);
+  }, [locked]);
+  useEffect(() => {
+    if (!saved?.fresh) return;
+    const t = setTimeout(() => setSaved((x) => x && { ...x, fresh: false }), SAVED_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [saved]);
   /** zuletzt weggewischte Übung – kurz „Rückgängig“ anbieten */
   const [undo, setUndo] = useState<{ text: string; run: () => Promise<unknown> } | null>(null);
   useEffect(() => {
@@ -171,6 +195,7 @@ export function ActiveSessionPage() {
       const u = chain[(idx - a + k) % chain.length];
       if (!skipped.has(u.key) && work(u) < prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1)) {
         setFocus({ key: u.key, wasDone: false });
+        setSidePick(null);
         return;
       }
     }
@@ -198,17 +223,18 @@ export function ActiveSessionPage() {
     return mine.filter((s) => (s.machineId ?? '') === (mf[u.key] ?? ''));
   };
 
-  /** geplante Arbeitssätze; einseitig: je Seite */
   const endedEarly = (u: Unit) => !!session.endedEarly?.includes(u.key);
-  const plannedOf = (u: Unit) => {
-    const work = setsOf(u).filter((s) => !s.isWarmup).length;
-    if (endedEarly(u)) return work;
-    const planned = prescriptionOf(u.pde).sets * (u.exercise.unilateral ? 2 : 1);
-    return Math.max(work, planned);
+  const workOf = (list: SetEntry[]) => list.filter((s) => !s.isWarmup).length;
+  const sideSets = (u: Unit, side?: Side) => (side ? setsOf(u).filter((x) => (x.side ?? 'links') === side) : setsOf(u));
+  /** Working Sets, die es werden sollen – bei einseitigen Übungen je Seite */
+  const plannedSide = (u: Unit, side?: Side) => {
+    const n = prescriptionOf(u.pde).sets;
+    return Math.max(workOf(sideSets(u, side)), endedEarly(u) ? 0 : session.deload ? deloadSets(n) : n, more[`${u.key}${side ?? ''}`] ?? 0);
   };
-  /** Übung vorzeitig beenden: offene Sätze entfallen, die nächste Übung klappt auf */
+  const plannedOf = (u: Unit) => (u.exercise.unilateral ? plannedSide(u, 'links') + plannedSide(u, 'rechts') : plannedSide(u));
+  /** Übung vorzeitig beenden: offene Sätze entfallen, die nächste Übung ist dran */
   const endGroup = (g: Unit[]) => {
-    setExtraOpen((x) => x.filter((k) => k !== g[0].key));
+    setMore((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !g.some((u) => k.startsWith(u.key)))));
     return patch('sessions', session.id, { endedEarly: [...(session.endedEarly ?? []).filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
   };
   /** Übung beenden (Knopf oder Karte wegwischen): angefangen → offene Sätze entfallen, ohne Satz → heute weglassen. Mit Rückgängig. */
@@ -219,10 +245,8 @@ export function ActiveSessionPage() {
     if (started) await endGroup(g);
     else if (g.every((u) => !u.pde)) {
       // selbst hinzugefügt und noch leer: ganz entfernen statt „weggelassen“-Liste
-      setExtraOpen((x) => x.filter((k) => k !== g[0].key));
       await setOrder(units.filter((x) => !g.some((u) => u.key === x.key)).map((x) => x.key));
     } else {
-      setExtraOpen((x) => x.filter((k) => k !== g[0].key));
       await patch('sessions', session.id, { skipped: [...before.skipped.filter((k) => !g.some((u) => u.key === k)), ...g.map((u) => u.key)] });
     }
     setUndo({ text: started ? tr('{0} beendet', [name]) : tr('{0} heute weggelassen', [name]), run: () => patch('sessions', session.id, before) });
@@ -259,8 +283,9 @@ export function ActiveSessionPage() {
     });
     setFocus({ key, wasDone: false });
     setAddingExercise(false);
+    scrollTop();
   };
-  // „Fertig“: direkt zur Zusammenfassung (offene Sätze: dort „Weiter trainieren“ als Rückweg); nur ganz ohne Eintrag kurz nachfragen
+  // „Training beenden“: direkt zur Zusammenfassung (offene Sätze: dort „Weiter trainieren“ als Rückweg); nur ganz ohne Eintrag kurz nachfragen
   const finish = async () => {
     // direkt in der Datenbank nachsehen: ein eben gespeicherter Satz ist evtl. noch nicht in der Live-Abfrage
     const stored = (await db.sets.where('sessionId').equals(session.id).toArray()).filter((x) => alive(x) && !x.isWarmup).length;
@@ -376,88 +401,189 @@ export function ActiveSessionPage() {
       groups.push(pairUnits);
     } else groups.push([u]);
   }
-  const renderCard = (u: Unit, pair?: 'first' | 'second', group: Unit[] = [u], side?: 'links' | 'rechts') => (
-    <ExerciseCard
-      key={`${u.key}${side ?? ''}`}
-      pair={pair}
-      side={side}
-      hideNewHere={pair === 'second' || travel}
-      travel={travel}
-      onCollapse={pair === 'second' ? undefined : () => collapse(group[0].key)}
-      decideAlso={
-        pair === 'first' && group[1] && !group[1].exercise.freeWeight && !travel
-          ? async (same) => {
-              const other = machineOf(group[1]) ?? (await createMachine(group[1]));
-              await decideNewHere(group[1].exercise.id, session.gymId, other, same);
-            }
-          : undefined
-      }
-      ended={endedEarly(u)}
-      onEnd={() => dismissGroup(group)}
-      deload={session.deload}
-      sessionId={session.id}
-      gymId={session.gymId}
-      exercise={u.exercise}
-      machine={machineOf(u)}
-      alternatives={machinesFor(u)}
-      prescription={prescriptionOf(u.pde)}
-      sets={side ? setsOf(u).filter((x) => (x.side ?? 'links') === side) : setsOf(u)}
-      onPickMachine={() => !travel && setPicking(u)}
-      ensureMachine={u.exercise.freeWeight || travel ? undefined : () => createMachine(u)}
-      plan={
-        day
-          ? {
-              gymName: gym?.name ?? tr('diesem Gym'),
-              dayName: day.name,
-              onExcludeGym: u.pde && !travel && (gymCount ?? 0) > 1 ? () => group.forEach((x) => excludeInGym(x)) : undefined,
-              onRemove: u.pde ? () => group.forEach((x) => removeFromPlan(x)) : undefined,
-              onAdd: u.pde ? undefined : () => group.forEach((x) => addToPlan(x)),
-            }
-          : undefined
-      }
-      onReplace={u.pde && group.length === 1 && setsOf(u).length === 0 ? () => setReplacing(u) : undefined}
-    />
-  );
-
-  const groupWork = (g: Unit[]) => g.reduce((n, u) => n + setsOf(u).filter((s) => !s.isWarmup).length, 0);
+  const groupWork = (g: Unit[]) => g.reduce((n, u) => n + workOf(setsOf(u)), 0);
   const groupPlanned = (g: Unit[]) => g.reduce((n, u) => n + plannedOf(u), 0);
   const groupDone = (g: Unit[]) => groupWork(g) >= groupPlanned(g);
-  // eine angefangene Übung klappt nach dem letzten Satz zu und die nächste auf; eine fertige zum Nachtragen bleibt offen
+  // nach dem letzten Set ist die nächste Übung dran; eine fertige zum Ändern bleibt offen, bis sie geschlossen wird
   const focusGroup = focus ? groups.find((g) => g[0].key === focus.key) : undefined;
-  // zugeklappt (key '') bleibt alles zu, bis eine Übung angetippt wird
-  const focusKey = focus?.key === '' ? undefined : focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focus!.key : groups.find((g) => !groupDone(g))?.[0].key;
-  const isOpen = (key: string) => key === focusKey || extraOpen.includes(key);
-  /** Aufklappen: ist gerade nichts offen, wird sie die aktuelle Übung (klappt nach dem letzten Satz zu); sonst bleibt die offene offen */
-  const open = (g: Unit[]) => {
-    const key = g[0].key;
-    if (!focusKey) setFocus({ key, wasDone: groupDone(g) });
-    else setExtraOpen((x) => [...x.filter((k) => k !== key), key]);
+  const current = focusGroup && (focus!.wasDone || !groupDone(focusGroup)) ? focusGroup : groups.find((g) => !groupDone(g));
+  const openGroups = groups.filter((g) => g !== current && !groupDone(g));
+  const doneGroups = groups.filter((g) => g !== current && groupDone(g));
+  const allDone = groups.length > 0 && !openGroups.length && (!current || groupDone(current));
+  /** Übung wählen (aus „Danach“ oder der Liste) */
+  const choose = (g: Unit[]) => {
+    setFocus({ key: g[0].key, wasDone: groupDone(g) });
+    setSidePick(null);
+    setListOpen(false);
+    scrollTop();
   };
-  const collapse = (key: string) => {
-    setExtraOpen((x) => x.filter((k) => k !== key));
-    if (key === focusKey) setFocus({ key: '', wasDone: false });
+  const closeCard = () => {
+    setFocus(null);
+    setSidePick(null);
   };
+  // Supersatz: Übungen hängen über „supersetWithPrev“ an der Übung darüber
+  const inSuperset = (g: Unit[]) => {
+    const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
+    const i = groups.indexOf(g);
+    return (linked(g) && i > 0) || linked(groups[i + 1]);
+  };
+  const titleOf = (g: Unit[]) => (g.length === 2 ? splitSide(g[0].exercise.name).base : g[0].exercise.name);
+
+  /** Set speichern bzw. ändern; `info`: mit Bestätigung (Reps angetippt) */
+  const saveSet = async (g: Unit[], u: Unit, side: Side | undefined, v: Partial<SetEntry>, logged?: SetEntry, info?: { pr: boolean; label: string }) => {
+    if (logged) {
+      await patch('sets', logged.id, v);
+      // fertige Übung geändert: zurück zur nächsten offenen
+      if (info) {
+        setSaved(null);
+        setLocked(true);
+        if (focus?.wasDone) closeCard();
+      }
+      return;
+    }
+    setLocked(true);
+    const machine = machineOf(u) ?? (u.exercise.freeWeight || travel ? undefined : await createMachine(u));
+    const set = await save('sets', {
+      sessionId: session.id,
+      machineId: machine?.id,
+      exerciseId: u.exercise.id,
+      side: u.exercise.unilateral ? side : undefined,
+      setIndex: sideSets(u, u.exercise.unilateral ? side : undefined).length + 1,
+      isWarmup: false,
+      createdAt: Date.now(),
+      ...v,
+    });
+    // nächstes Set: wieder automatisch die Seite, die dran ist
+    setSidePick(null);
+    if (info) setSaved({ set, ...info, key: g[0].key, side, fresh: true });
+  };
+  const savedFor = (g?: Unit[]): Saved | undefined => {
+    if (!saved) return undefined;
+    const from = groups.find((x) => x[0].key === saved.key);
+    const ex = data.exercises.get(saved.set.exerciseId);
+    const text = shortSet(ex?.type ?? 'weight_reps', saved.set);
+    const where = [
+      from && from !== g ? trName(splitName(titleOf(from)).title) : '',
+      saved.side ? (saved.side === 'links' ? tr('Links') : tr('Rechts')) : '',
+      from && from !== g ? '' : saved.label,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      set: saved.set,
+      fresh: saved.fresh,
+      text: saved.pr ? tr('{0}: {1} – neuer PR', [where, text]) : `${where}: ${text}`,
+      undo: async () => {
+        const back = saved;
+        setSaved(null);
+        await remove('sets', back.set.id);
+        setFocus({ key: back.key, wasDone: false });
+        setSidePick(back.side ? { key: back.key, side: back.side } : null);
+      },
+      setRir: (rir) => void patch('sets', saved.set.id, { rir }),
+    };
+  };
+
+  const renderCurrent = (g: Unit[]) => {
+    const twoSided = g.length === 2 || !!g[0].exercise.unilateral;
+    const unitFor = (side: Side) => (g.length === 2 && side === 'rechts' ? g[1] : g[0]);
+    /** einseitige Übung: Seite steht am Set; Links/Rechts-Paar: zwei Übungen */
+    const own = (side: Side) => (g.length === 2 ? undefined : side);
+    const count = (side: Side) => ({ work: workOf(sideSets(unitFor(side), own(side))), planned: plannedSide(unitFor(side), own(side)) });
+    const auto = (): Side => {
+      const [l, ri] = [count('links'), count('rechts')];
+      return l.work >= l.planned && ri.work < ri.planned ? 'rechts' : ri.work >= ri.planned ? 'links' : ri.work < l.work ? 'rechts' : 'links';
+    };
+    const active = twoSided ? (sidePick?.key === g[0].key ? sidePick.side : auto()) : undefined;
+    const u = active ? unitFor(active) : g[0];
+    const side = active && own(active);
+    const mine = sideSets(u, side);
+    const planned = plannedSide(u, side);
+    const label = (x: Side) => `${count(x).work}/${count(x).planned}`;
+    const started = groupWork(g) > 0;
+    return (
+      <ExerciseCard
+        key={g[0].key}
+        sessionId={session.id}
+        gymId={session.gymId}
+        exercise={u.exercise}
+        title={titleOf(g)}
+        machine={machineOf(u)}
+        alternatives={machinesFor(u)}
+        prescription={prescriptionOf(u.pde)}
+        travel={travel}
+        deload={session.deload}
+        sets={mine}
+        rows={mine.length + planned - workOf(mine)}
+        side={side}
+        sides={active ? { active, count: { links: label('links'), rechts: label('rechts') }, onPick: (x) => setSidePick({ key: g[0].key, side: x }) } : undefined}
+        superset={inSuperset(g)}
+        saved={savedFor(g)}
+        locked={locked}
+        onSave={(v, logged, info) => saveSet(g, u, active, v, logged, info)}
+        onAddRow={() => {
+          setMore((m) => ({ ...m, [`${u.key}${side ?? ''}`]: planned + 1 }));
+          if (active) setSidePick({ key: g[0].key, side: active });
+          // fertige Übung bekommt ein Set dazu: sie ist wieder die aktuelle
+          setFocus({ key: g[0].key, wasDone: false });
+        }}
+        onClose={focus?.wasDone && groupDone(g) ? closeCard : undefined}
+        onPickMachine={() => !travel && setPicking(u)}
+        ensureMachine={u.exercise.freeWeight || travel ? undefined : () => createMachine(u)}
+        decideAlso={
+          g.length === 2 && !travel
+            ? async (same) => {
+                const o = u === g[0] ? g[1] : g[0];
+                if (!o.exercise.freeWeight) await decideNewHere(o.exercise.id, session.gymId, machineOf(o) ?? (await createMachine(o)), same);
+              }
+            : undefined
+        }
+        onReplace={u.pde && g.length === 1 && setsOf(u).length === 0 ? () => setReplacing(u) : undefined}
+        onEnd={session.finishedAt || (started && groupDone(g)) ? undefined : { started, run: () => dismissGroup(g) }}
+        plan={
+          day
+            ? {
+                gymName: gym?.name ?? tr('diesem Gym'),
+                dayName: day.name,
+                onExcludeGym: u.pde && !travel && (gymCount ?? 0) > 1 ? () => g.forEach((x) => excludeInGym(x)) : undefined,
+                onRemove: u.pde ? () => g.forEach((x) => removeFromPlan(x)) : undefined,
+                onAdd: u.pde ? undefined : () => g.forEach((x) => addToPlan(x)),
+              }
+            : undefined
+        }
+      />
+    );
+  };
+  const rowOf = (g: Unit[], sheet?: boolean) => (
+    <GroupRow
+      exercise={g[0].exercise}
+      title={titleOf(g)}
+      sides={g.length === 2 || !!g[0].exercise.unilateral}
+      superset={inSuperset(g)}
+      now={sheet && g === current}
+      sheet={sheet}
+      work={groupWork(g)}
+      planned={groupPlanned(g)}
+      sets={g.flatMap((u) => setsOf(u))}
+      prescription={{ ...prescriptionOf(g[0].pde), sets: plannedSide(g[0], g[0].exercise.unilateral ? 'links' : undefined) }}
+      onOpen={() => choose(g)}
+    />
+  );
+  const savedDone = !current && !session.finishedAt ? savedFor() : undefined;
 
   return (
     <>
-      {/* Kopf + „Fertig“ in der mitlaufenden Leiste – beim Scrollen immer erreichbar */}
-      <ProgressBar
+      <SessionHeader
         title={day?.name ?? tr('Freies Training')}
         onBack={() => (session.finishedAt && canGoBack() ? nav(-1) : nav('/'))}
         gymName={gymLabel}
         done={doneSets}
         planned={plannedSets}
-        action={
-          // grau, solange noch Sätze offen sind – weiß, wenn alles geschafft ist (eine Hauptaktion pro Bildschirm)
-          <Button
-            variant={session.finishedAt || (plannedSets > 0 && doneSets >= plannedSets) ? 'primary' : 'secondary'}
-            className="h-9 min-h-0 shrink-0 px-3.5 py-0 text-sm"
-            onClick={finish}
-          >
-            {tr('Fertig')}
-          </Button>
-        }
-      />
+        onList={groups.length || hiddenList.length ? () => setListOpen(true) : undefined}
+      >
+        {/* Pause nach jedem Set, außer nach dem letzten geplanten */}
+        <RestTimer lastSetAt={lastSetAt} compound={!!lastSet && isCompound(lastSet.exerciseId)} enabled={!session.finishedAt && doneSets < plannedSets} />
+      </SessionHeader>
       {session.deload && (
         <div className="mb-3 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm text-slate-300">
           <span className="flex-1">{tr('Deload-Woche: weniger Sets, etwa 10 % leichter. Zählt nicht für die Steigerung.')}</span>
@@ -467,78 +593,59 @@ export function ActiveSessionPage() {
         </div>
       )}
 
-      <ScrollToFocus focusKey={focusKey} />
-      {/* alles unter dem Kopf gleitet bei Änderungen (wegwischen, auf-/zuklappen, hinzufügen) an den neuen Platz */}
+      <ScrollToCurrent id={current?.[0].key} />
+      {/* alles unter dem Kopf gleitet bei Änderungen (wegwischen, hinzufügen) an den neuen Platz */}
       <div ref={listRoot}>
-        <div className="space-y-3">
-          {groups.map((g, gi) => {
-            // Supersatz: Übungen hängen über „supersetWithPrev“ an der Übung darüber
-            const linked = (x?: Unit[]) => !!x && x.length === 1 && !!x[0].pde?.supersetWithPrev;
-            const starts = !linked(g) && linked(groups[gi + 1]);
-            const inChain = starts || (linked(g) && gi > 0);
-            const card = !isOpen(g[0].key) ? (
-              <CollapsedGroup
-                key={g[0].key}
-                units={g}
-                work={groupWork(g)}
-                planned={groupPlanned(g)}
-                sets={g.flatMap((u) => setsOf(u))}
-                prescription={prescriptionOf(g[0].pde)}
-                onOpen={() => open(g)}
-              />
-            ) : g.length === 2 ? (
-              <div key={g[0].key} className="rounded-card bg-slate-900">
-                {renderCard(g[0], 'first', g)}
-                {renderCard(g[1], 'second', g)}
-              </div>
-            ) : g[0].exercise.unilateral ? (
-              <div key={g[0].key} className="rounded-card bg-slate-900">
-                {renderCard(g[0], 'first', g, 'links')}
-                {renderCard(g[0], 'second', g, 'rechts')}
-              </div>
-            ) : (
-              renderCard(g[0])
-            );
-            // ganze Übungskarte nach links wischen: ohne Satz heute weglassen, angefangen → Übung beenden (mit Rückgängig)
-            // ohne gespeicherten Satz immer wegwischbar (auch wenn keine Sätze mehr offen sind); angefangen → beenden, solange noch Sätze offen sind
-            const swipeAction = session.finishedAt ? undefined : !groupWork(g) ? 'skip' : groupDone(g) ? undefined : 'end';
-            const swipeable = (
-              <SwipeToDelete
-                key={g[0].key}
-                rounded="rounded-card"
-                label={swipeAction === 'end' ? tr('Beenden') : tr('Heute weglassen')}
-                peek={swipeAction && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
-                onDelete={swipeAction ? () => dismissGroup(g) : undefined}
-              >
-                {/* Wechsel zwischen zugeklappt und offen: neuer Inhalt blendet weich ein */}
-                <div key={isOpen(g[0].key) ? 'open' : 'closed'} className="animate-fade-in">
-                  {card}
-                </div>
-              </SwipeToDelete>
-            );
-            if (!inChain)
-              return (
-                <div key={g[0].key} data-flip={g[0].key}>
-                  {swipeable}
-                </div>
-              );
-            return (
-              <div key={g[0].key} data-flip={g[0].key} className="border-l-2 border-amber-400 pl-2">
-                {starts && (
-                  <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
-                    <Link2 size={12} /> {tr('Superset – abwechselnd')}
-                  </p>
-                )}
-                {swipeable}
-              </div>
-            );
-          })}
-        </div>
-
-        {hiddenList.length > 0 && (
-          <div data-flip="hidden">
-            <HiddenUnits units={hiddenList} reason={(u) => REASON_TEXT(hidden.get(u.key)!)} onRestore={restore} />
+        {current && (
+          <div key={current[0].key} data-testid="current" className="animate-fade-in">
+            {renderCurrent(current)}
           </div>
+        )}
+        {!current && allDone && !session.finishedAt && (
+          <div data-testid="all-done" className="animate-fade-in rounded-card bg-slate-900 px-4 py-5 text-center">
+            <p className="text-lg font-bold">{tr('Alle Sets geschafft')}</p>
+            {savedDone?.fresh && (
+              <p className="mt-1 flex items-center justify-center gap-x-2 text-[15px] font-semibold text-slate-400">
+                <SavedLine saved={savedDone} />
+              </p>
+            )}
+            {savedDone && <Effort saved={savedDone} />}
+          </div>
+        )}
+
+        {openGroups.length > 0 && (
+          <>
+            {current && <h2 className="mb-2 mt-6 px-1 text-[17px] font-bold">{groupDone(current) ? tr('Noch offen') : tr('Danach')}</h2>}
+            <div className="space-y-2">
+              {openGroups.map((g, gi) => (
+                <div key={g[0].key} data-flip={g[0].key}>
+                  {/* nach links wischen: ohne Set heute weglassen, angefangen → Übung beenden (mit Rückgängig) */}
+                  <SwipeToDelete
+                    rounded="rounded-[1.25rem]"
+                    label={groupWork(g) ? tr('Beenden') : tr('Heute weglassen')}
+                    peek={!session.finishedAt && gi === 0 && swipeHintSeen === false ? () => void setMeta('swipeHintSeen', true) : undefined}
+                    onDelete={session.finishedAt ? undefined : () => dismissGroup(g)}
+                  >
+                    {rowOf(g)}
+                  </SwipeToDelete>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* alles geschafft oder Training aus dem Verlauf: fertige Übungen zum Ändern direkt hier */}
+        {!openGroups.length && doneGroups.length > 0 && (!current || focus?.wasDone) && (
+          <>
+            <h2 className={`mb-2 px-1 text-[17px] font-bold ${current || !session.finishedAt ? 'mt-6' : ''}`}>{tr('Erledigt')}</h2>
+            <div className="space-y-2">
+              {doneGroups.map((g) => (
+                <div key={g[0].key} data-flip={g[0].key}>
+                  {rowOf(g)}
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         {data.cardio.length > 0 && (
@@ -559,12 +666,41 @@ export function ActiveSessionPage() {
           <Button variant={units.length ? 'secondary' : 'primary'} className="w-full" onClick={() => setAddingExercise(true)}>
             {tr('+ Übung')}
           </Button>
-          {/* immer erreichbar am Listenende – nicht nur über „Fertig“ */}
-          <button type="button" className="mt-6 w-full py-3 text-sm font-semibold text-red-400 active:opacity-60" onClick={discard}>
+          {/* grau, solange noch Sets offen sind – weiß, wenn alles geschafft ist (eine Hauptaktion pro Bildschirm) */}
+          <Button variant={session.finishedAt || allDone ? 'primary' : 'secondary'} className="mt-2.5 w-full" onClick={finish}>
+            {session.finishedAt ? tr('Fertig') : tr('Training beenden')}
+          </Button>
+          <button type="button" className="mt-4 w-full py-3 text-sm font-semibold text-red-400 active:opacity-60" onClick={discard}>
             {tr('Training löschen')}
           </button>
         </div>
       </div>
+      <Modal tall open={listOpen} onClose={() => setListOpen(false)} title={tr('Alle Übungen')}>
+        <div className="space-y-2">
+          {groups.map((g) => (
+            <div key={g[0].key}>{rowOf(g, true)}</div>
+          ))}
+        </div>
+        {hiddenList.length > 0 && (
+          <>
+            <h3 className="mb-2 mt-6 text-sm font-semibold text-slate-400">{tr('Ausgeblendet')}</h3>
+            <ul className="space-y-2">
+              {hiddenList.map((u) => (
+                <li key={u.key} className="flex items-center gap-3 rounded-[1.25rem] bg-slate-800/50 py-2 pl-2 pr-4">
+                  <MuscleShot exercise={u.exercise} />
+                  <span className="min-w-0 flex-1">
+                    <ExerciseName name={u.exercise.name} className="block font-semibold leading-snug" />
+                    <span className="block text-[13px] text-slate-400">{REASON_TEXT(hidden.get(u.key)!)}</span>
+                  </span>
+                  <button type="button" className="shrink-0 py-2 text-sm font-semibold text-white" onClick={() => restore(u)}>
+                    {tr('Zurückholen')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Modal>
       <CardioSheet open={!!cardioSheet} onClose={() => setCardioSheet(null)} entry={cardioSheet?.entry} sessionId={session.id} gymId={session.gymId} />
       <Modal open={finishing} onClose={() => setFinishing(false)} title={tr('Noch nichts gespeichert')}>
         <p className="mb-5 text-[15px] leading-relaxed text-slate-300">{tr('Ohne gespeichertes Set wird das Training nicht gezählt.')}</p>
@@ -626,10 +762,9 @@ export function ActiveSessionPage() {
           onClose={() => setReplacing(null)}
         />
       )}
-      {/* Pause nach jedem Satz, außer nach dem letzten geplanten */}
       {undo &&
         createPortal(
-          <div className="vv-fix fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] z-50 px-3">
+          <div className="vv-fix fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 px-3">
             <div className="mx-auto flex max-w-md animate-slide-up items-center justify-between gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-sm text-black shadow-2xl">
               <span className="min-w-0 truncate font-medium">{undo.text}</span>
               <button
@@ -646,29 +781,38 @@ export function ActiveSessionPage() {
           </div>,
           document.body,
         )}
-      <RestTimer lastSetAt={lastSetAt} compound={!!lastSet && isCompound(lastSet.exerciseId)} enabled={!session.finishedAt && doneSets < plannedSets} />
     </>
   );
 }
 
-/** Eingeklappte Übung im Training: Name, Fortschritt der Sätze – antippen klappt sie auf */
-function CollapsedGroup({
-  units,
+/** Übung als Zeile („Danach“, „Alle Übungen“): Muskelbild, Name, Stand der Sets – antippen macht sie zur aktuellen */
+function GroupRow({
+  exercise: ex,
+  title,
+  sides,
+  superset,
+  now,
+  sheet,
   work,
   planned,
   sets,
   prescription,
   onOpen,
 }: {
-  units: Unit[];
+  exercise: Exercise;
+  title: string;
+  sides?: boolean;
+  superset?: boolean;
+  /** ist gerade dran */
+  now?: boolean;
+  /** in „Alle Übungen“ (hellerer Grund) */
+  sheet?: boolean;
   work: number;
   planned: number;
   sets: SetEntry[];
   prescription: { sets: number; repMin: number; repMax: number };
   onOpen: () => void;
 }) {
-  const ex = units[0].exercise;
-  const side = units.length === 2 ? splitSide(ex.name) : ex.unilateral ? { base: ex.name } : undefined;
   const done = work >= planned && work > 0;
   const best = sets
     .filter((s) => !s.isWarmup)
@@ -677,123 +821,99 @@ function CollapsedGroup({
     ? tr('{0}/{1} Sets{2}', [work, planned, best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''])
     : ex.type === 'time_distance'
       ? `${planned} ${planned === 1 ? 'Durchgang' : tr('Durchgänge')}`
-      : tr(side ? '{0} × {1}–{2} Reps je Seite' : '{0} × {1}–{2} Reps', [prescription.sets, prescription.repMin, prescription.repMax]);
+      : tr(sides ? '{0} × {1}–{2} Reps je Seite' : '{0} × {1}–{2} Reps', [prescription.sets, prescription.repMin, prescription.repMax]);
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-left">
-      <TechnikTile exercise={ex} size="sm" />
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={now || undefined}
+      className={`flex w-full items-center gap-3 rounded-[1.25rem] py-2 pl-2 pr-4 text-left active:bg-slate-700 ${sheet ? 'bg-slate-800/60' : 'bg-slate-900'}`}
+    >
+      <MuscleShot exercise={ex} />
       <span className="min-w-0 flex-1">
-        <ExerciseName name={side ? `${side.base} (links + rechts)` : ex.name} className="block font-semibold leading-snug" />
-        <span className="block text-xs text-slate-500">{sub}</span>
-      </span>
-      {done ? (
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-black">
-          <Check size={16} strokeWidth={3} />
+        <span data-testid="row-name">
+          <ExerciseName name={title} className="block font-semibold leading-snug" />
         </span>
+        <span className="flex items-center gap-1 text-[13px] text-slate-400">
+          {superset && <Link2 size={13} className="shrink-0 text-amber-300" aria-label="Superset" />}
+          {sub}
+        </span>
+      </span>
+      {now ? (
+        <span className="chip bg-slate-50 text-black">{tr('Jetzt')}</span>
+      ) : done ? (
+        <Check size={20} strokeWidth={3} className="shrink-0 text-goal" aria-label={tr('Fertig')} />
       ) : (
-        <ChevronDown size={18} className="shrink-0 text-slate-500" />
+        <ChevronRight size={18} className="shrink-0 text-slate-500" />
       )}
     </button>
   );
 }
 
-/** Eingeklappte Liste der ausgeblendeten Übungen mit „Zurückholen“ */
-function HiddenUnits({ units, reason, onRestore }: { units: Unit[]; reason: (u: Unit) => string; onRestore: (u: Unit) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <section className="mt-4 rounded-card bg-slate-900">
-      <button type="button" className="flex w-full items-center justify-between px-4 py-3 text-left" onClick={() => setOpen(!open)}>
-        <span className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-          <EyeOff size={16} className="text-slate-500" /> {tr('Ausgeblendet (')}
-          {units.length})
-        </span>
-        <ChevronDown size={18} className={`text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <ul className="divide-y divide-slate-800 border-t border-slate-800">
-          {units.map((u) => (
-            <li key={u.key} className="flex items-center gap-3 px-4 py-2.5">
-              <TechnikTile exercise={u.exercise} />
-              <span className="min-w-0 flex-1">
-                <ExerciseName name={u.exercise.name} className="block text-sm font-medium" />
-                <span className="block text-xs text-slate-500">{reason(u)}</span>
-              </span>
-              <button type="button" className="shrink-0 text-sm font-semibold text-white" onClick={() => onRestore(u)}>
-                {tr('Zurückholen')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+const scrollTop = () => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 
-/** Fortschritt im Training: Gym, Sätze als Ring, bisheriges Volumen – bewusst ohne Uhr. */
-/** Nächste Übung aufgeklappt, aber außer Sicht (oben weg oder hinter dem Pause-Timer): sanft hinscrollen, nachdem die Karten nachgerückt sind */
-function ScrollToFocus({ focusKey }: { focusKey?: string }) {
+/** Nächste Übung dran, aber nach unten gescrollt: sanft zur Karte zurück */
+function ScrollToCurrent({ id }: { id?: string }) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (!focusKey) return;
-    const t = setTimeout(() => {
-      // nie mitten im Eintippen scrollen (iOS-Tastatur)
-      const a = document.activeElement;
-      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
-      const el = document.querySelector<HTMLElement>(`[data-flip="${CSS.escape(focusKey)}"]`);
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const top = 72; // Höhe der mitlaufenden Leiste
-      if (r.top < top || r.top > window.innerHeight * 0.55) window.scrollTo({ top: window.scrollY + r.top - top - 8, behavior: reducedMotion() ? 'auto' : 'smooth' });
-    }, 380);
-    return () => clearTimeout(t);
-  }, [focusKey]);
+    if (id && window.scrollY > 0) scrollTop();
+  }, [id]);
   return null;
 }
 
-/** Kopf im Training: klein und mitlaufend – Zurück, Tag + Gym, Fortschritt, „Fertig“ */
-function ProgressBar({ title, gymName, done, planned, onBack, action }: { title: string; gymName: string; done: number; planned: number; onBack: () => void; action?: ReactNode }) {
-  const pct = planned ? Math.min(1, done / planned) : 0;
-  const r = 13;
-  const c = 2 * Math.PI * r;
+/** Kopf im Training, läuft mit: Zurück, Tag, Gym + Fortschritt, Pause, alle Übungen */
+function SessionHeader({
+  title,
+  gymName,
+  done,
+  planned,
+  onBack,
+  onList,
+  children,
+}: {
+  title: string;
+  gymName: string;
+  done: number;
+  planned: number;
+  onBack: () => void;
+  onList?: () => void;
+  children?: ReactNode;
+}) {
   return (
-    <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2 bg-black px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
+    <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-center gap-1 bg-black px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
       <button
         type="button"
         aria-label={tr('Zurück')}
         onClick={onBack}
-        className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-200 active:bg-slate-800"
+        className="-ml-2 flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-200 active:bg-slate-800"
       >
         <ChevronLeft size={24} strokeWidth={2} />
       </button>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[17px] font-bold leading-tight">{title}</span>
-        {gymName && <span className="block truncate text-xs text-slate-500">{gymName}</span>}
-      </span>
-      <span className="flex shrink-0 items-center gap-1.5" aria-label={tr('{0} von {1} Sets', [done, planned])}>
-        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden>
-          <circle cx="15" cy="15" r={r} fill="none" stroke="#3a3a3c" strokeWidth="3.5" />
-          <circle
-            cx="15"
-            cy="15"
-            r={r}
-            fill="none"
-            stroke={pct >= 1 ? '#34d399' : '#fff'}
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeDasharray={`${c} ${c}`}
-            strokeDashoffset={(1 - pct) * c}
-            transform="rotate(-90 15 15)"
-            className="transition-[stroke-dashoffset,stroke] duration-500 ease-out"
-          />
-        </svg>
-        <span className="text-sm font-bold tabular-nums">
-          {done}/{planned}
+        <span className="flex text-[13px] tabular-nums text-slate-400">
+          {gymName && <span className="min-w-0 truncate">{gymName}</span>}
+          <span className="shrink-0 whitespace-pre" aria-label={tr('{0} von {1} Sets', [done, planned])}>
+            {gymName && ' · '}
+            {tr('{0}/{1} Sets', [done, planned])}
+          </span>
         </span>
       </span>
-      {action}
+      {children}
+      {onList && (
+        <button
+          type="button"
+          aria-label={tr('Alle Übungen')}
+          onClick={onList}
+          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-200 active:bg-slate-800"
+        >
+          <List size={23} strokeWidth={2.2} />
+        </button>
+      )}
     </div>
   );
 }

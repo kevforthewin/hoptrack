@@ -33,15 +33,17 @@ export function nextDeloadWeek(every: number | undefined, planStart: number | un
   return addWeeks(weekStart(now), k - i);
 }
 
+/** Sets in einer Deload-Woche: ein Drittel weniger */
+export const deloadSets = (n: number) => Math.max(1, Math.round((n * 2) / 3));
+
 /** Ziel für eine Deload-Woche: ein Drittel weniger Sätze, ~10 % weniger Gewicht */
 export function applyDeload(target: Target, increment: number | ((w: number) => number), steps?: number[]): Target {
   const inc = (w: number) => (typeof increment === 'function' ? increment(w) : increment);
   if (!target.sets.length) return target;
-  const n = Math.max(1, Math.round((target.sets.length * 2) / 3));
   return {
     reason: 'deload',
     message: tr('Deload-Woche: weniger Sets und etwa 10 % leichter – Erholung, kein PR-Versuch.'),
-    sets: target.sets.slice(0, n).map((s) => ({
+    sets: target.sets.slice(0, deloadSets(target.sets.length)).map((s) => ({
       ...s,
       // auf den nächsten möglichen Gewichtsschritt (bei festen Stufen: die nächstniedrigere)
       weightKg: s.weightKg

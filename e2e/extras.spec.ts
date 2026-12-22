@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerSetup, setupNewUser, startTraining } from './helpers';
+import { answerSetup, saveSet, setupNewUser, startTraining } from './helpers';
 
 test('Scheibenrechner bei Langhantel: pro Seite, im Profil abschaltbar', async ({ page }) => {
   await page.goto('/');
@@ -25,9 +25,9 @@ test('Sicherungs-Erinnerung: nach 3 Trainings ohne Konto, „Datei sichern“ l�
     await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
     await startTraining(page);
     await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-    await page.getByRole('button', { name: 'Set speichern' }).first().click();
+    await saveSet(page);
     await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-    await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+    await page.getByRole('button', { name: 'Training beenden' }).click();
     await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   }
@@ -84,11 +84,13 @@ test('Anstrengung pro Set: standardmäßig aus, im Profil an – „Reps noch dr
   await expect(sw).toHaveAttribute('aria-checked', 'true');
   await page.goBack();
   const effort = page.getByRole('radiogroup', { name: 'Reps noch drin' });
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await saveSet(page);
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  // Frage kommt nach dem Speichern
   await effort.getByRole('radio', { name: '0 – Limit' }).click();
   await expect(effort.getByRole('radio', { name: '0 – Limit' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).click();
-  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await page.waitForTimeout(200);
   // gespeichert: im Datensatz steht rir = 0
   const rir = await page.evaluate(
     () =>
@@ -102,6 +104,7 @@ test('Anstrengung pro Set: standardmäßig aus, im Profil an – „Reps noch dr
   );
   expect(rir).toEqual([0]);
   // nächstes Set startet ohne Auswahl
+  await saveSet(page);
   await expect(effort.getByRole('radio', { name: '0 – Limit' })).toHaveAttribute('aria-checked', 'false');
 });
 
@@ -138,9 +141,9 @@ test('Unterwegs (einmalig): Training ohne Gym, Geräte ohne Vergleich, danach wi
   await expect(first.getByTestId('origin')).toHaveCount(0);
   await expect(first.getByTestId('replace-box')).toContainText('nur für heute');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   // Zusammenfassung: kein PR, kein „Zum ersten Mal“ – Gerät unterwegs ohne Vergleich
   await expect(page.getByRole('heading', { name: /Unterwegs an Geräten – ohne Vergleich/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Zum ersten Mal/ })).toHaveCount(0);
@@ -174,17 +177,17 @@ test('Fortschritt: Filter „Unterwegs“ zeigt Unterwegs-Trainings ohne Bewertu
   // erst ein Training im eigenen Gym – sonst gibt es nichts zu filtern
   await startTraining(page);
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page).toHaveURL(/summary/);
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByLabel('Gym wählen').selectOption({ label: 'Unterwegs (einmalig)' });
   await startTraining(page);
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page.getByRole('heading', { name: /Unterwegs an Geräten – ohne Vergleich/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
@@ -201,18 +204,17 @@ test('Fortschritt: Filter „Unterwegs“ zeigt Unterwegs-Trainings ohne Bewertu
   await expect(page.getByText(/1 Training · zuletzt/)).toBeVisible();
 });
 
-test('Pausen-Timer: beim Eintippen ausgeblendet (iOS springt sonst ans Seitenende), Seitenhöhe bleibt gleich', async ({ page }) => {
+test('Pausen-Timer: beginnt, ohne dass die Reps springen, bleibt beim Eintippen sichtbar', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).click();
+  const y = async () => (await page.getByTestId('reps').boundingBox())!.y;
+  // Einblenden der Karte abwarten
+  await page.waitForTimeout(400);
+  const before = await y();
+  await saveSet(page);
   await expect(page.getByRole('timer')).toBeVisible();
-  const height = await page.evaluate(() => document.body.scrollHeight);
-  const reps = page.getByRole('textbox', { name: 'Reps' });
-  await reps.click();
-  await expect(page.getByRole('timer')).toHaveCount(0);
-  expect(await page.evaluate(() => document.body.scrollHeight)).toBe(height);
-  await page.keyboard.type('12');
-  await reps.blur();
+  await expect.poll(y).toBe(before);
+  await page.getByRole('textbox', { name: 'Gewicht' }).fill('12,5');
   await expect(page.getByRole('timer')).toBeVisible();
 });

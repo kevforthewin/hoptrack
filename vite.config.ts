@@ -12,6 +12,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Muskelbilder im Training: einmal geladen, auch ohne Empfang im Gym da
+        runtimeCaching: [
+          { urlPattern: ({ url }) => url.pathname.includes('/muskeln/'), handler: 'StaleWhileRevalidate', options: { cacheName: 'muskeln', expiration: { maxEntries: 80 } } },
+        ],
+      },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'HopTrack',

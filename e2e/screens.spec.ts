@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerSetup, setupNewUser, startTraining } from './helpers';
+import { answerSetup, saveSet, setupNewUser, startTraining } from './helpers';
 
 test('Startseite: Einheit groß mit „heute dran“, andere Einheit per Auswahl', async ({ page }) => {
   await setupNewUser(page);
@@ -45,9 +45,9 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   await setupNewUser(page);
   await startTraining(page);
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('button', { name: 'Cardio-Einheit erfassen' }).click();

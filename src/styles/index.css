@@ -35,5 +35,9 @@
   .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
   /* iOS: unten fixierte Elemente nach dem Schließen der Tastatur wieder an den Rand (siehe local/viewportFix.ts) */
   .vv-fix { translate: 0 var(--vv-shift, 0px); }
+  /* Muskelbild im Training: 30 Bilder nebeneinander, das Leuchten läuft durch die Fasern (components/MuscleShot.tsx) */
+  .fibre-wave { background-size: 3000% 100%; animation: fibre-wave 3.6s steps(30, jump-none) infinite; }
+  @keyframes fibre-wave { from { background-position: 0 0; } to { background-position: 100% 0; } }
+  @media (prefers-reduced-motion: reduce) { .fibre-wave { display: none; } }
   .section-title { @apply mb-2 mt-6 text-xl font-bold; }
 }

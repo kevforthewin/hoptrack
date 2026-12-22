@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { exerciseNames, setupNewUser, startTraining } from './helpers';
+import { exerciseNames, saveSet, setupNewUser, startTraining } from './helpers';
 
 /** Ein Set Beinpresse (10 kg) im ersten Gym, dann zweites Gym anlegen und dort Full Body A starten – endet im Machine-Matching-Sheet */
 async function secondGym(page: Page) {
@@ -9,9 +9,9 @@ async function secondGym(page: Page) {
   const first = page.locator('section').first();
   await expect(first.getByText('Beinpresse')).toBeVisible();
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
 
@@ -37,13 +37,14 @@ test('Machine Matching: im zweiten Gym gesammelt fragen, „Match“ übernimmt 
   await expect(sheet).toContainText('Iron Gym Test: 10 kg');
   await expect(sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Match' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByRole('button', { name: '1 Gerät matchen' }).click();
-  await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
 
   // Karte: Herkunft sichtbar, Gewicht von dort übernommen
   const card = page.locator('section').first();
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'match');
   await expect(card.getByTestId('origin')).toContainText('Matched · Iron Gym Test');
-  await expect(card.getByText('Heute: 10 kg × 9')).toBeVisible();
+  await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('10');
+  await expect(card.getByRole('button', { name: '9 Reps speichern', exact: true })).toContainText('Ziel');
   await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
 });
 
@@ -51,7 +52,7 @@ test('Machine Matching: „Neu“ – neues Gerät, Gewicht von dort nur als Ori
   const sheet = await secondGym(page);
   await sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Neu' }).click();
   await sheet.getByRole('button', { name: 'Weiter ohne Match' }).click();
-  await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
   const card = page.locator('section').first();
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');
   await expect(card.getByTestId('origin')).toContainText('Neues Gerät · Orientierung 10 kg');
@@ -77,9 +78,9 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await page.getByRole('dialog').getByRole('button', { name: 'Hammercurl', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   // Zusammenfassung: als Trainingstag speichern
   await expect(page.getByRole('heading', { name: 'Als Trainingstag speichern?' })).toBeVisible();
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -121,12 +122,12 @@ test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übunge
     .getByRole('button', { name: /Aus dem Plan nehmen/ })
     .click();
   await page.getByRole('button', { name: /In McFit Test weglassen/ }).click();
-  await expect(page.locator('main h3, section h3').filter({ hasText: /^Beinpresse$/ })).toHaveCount(0);
+  await expect(page.locator('main h3, section h3, main [data-testid="row-name"]').filter({ hasText: /^Beinpresse$/ })).toHaveCount(0);
   const mcfit = await exerciseNames(page);
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
-  await page.getByRole('button', { name: 'Set speichern' }).first().click();
+  await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page.getByRole('heading', { name: /Geschafft|Starkes Training|Zusammenfassung/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   // unterwegs: dieselben Übungen wie zuletzt im McFit, nicht die aller Gyms

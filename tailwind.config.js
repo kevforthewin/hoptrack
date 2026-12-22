@@ -20,6 +20,8 @@ export default {
           950: '#0b0b0c',
         },
         best: '#ffd60a',
+        // Ziel und Erledigt im Training (Orange der leuchtenden Muskelfasern)
+        goal: '#f58a42',
         // Cardio: Violett (Flächen), helles Violett für Schrift/Symbole auf Schwarz – siehe domain/palette.ts
         cardio: { DEFAULT: '#7d5bd9', light: '#b9a3ff' },
       },

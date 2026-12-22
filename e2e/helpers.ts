@@ -27,10 +27,18 @@ export async function answerSetup(page: Page, gym = 'Iron Gym Test', a: { experi
 /** Training des vorgeschlagenen Tages starten */
 export async function startTraining(page: Page) {
   await page.getByRole('button', { name: 'Training starten' }).click();
-  await expect(page.getByRole('button', { name: 'Fertig', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
 }
 
-/** Sichtbare Übungsnamen im Training (Überschriften der Karten) */
+/** Set speichern: Reps antippen (ohne Angabe: das Ziel) */
+export async function saveSet(page: Page, reps?: number) {
+  const row = page.getByTestId('reps');
+  // direkt nach dem letzten Set kurz gesperrt (Doppeltipp)
+  await expect(row).not.toHaveClass(/pointer-events-none/);
+  await (reps ? row.getByRole('button', { name: `${reps} Reps speichern`, exact: true }) : row.locator('[data-goal]')).click();
+}
+
+/** Sichtbare Übungsnamen im Training (aktuelle Karte, dann „Danach“) */
 export async function exerciseNames(page: Page) {
-  return (await page.locator('main h3, section h3').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  return (await page.locator('main h3, section h3, main [data-testid="row-name"]').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 }

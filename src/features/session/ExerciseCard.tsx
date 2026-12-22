@@ -3,114 +3,97 @@ import { freeLabel } from '../../domain/labels';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
 import { useState } from 'react';
-import { splitSide } from '../../domain/exerciseDefaults';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  Check,
-  Link2,
-  MapPin,
-  Rotate3d,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Info,
-  LineChart,
-  MoreHorizontal,
-  Sparkles,
-  StickyNote,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
-import { TechnikTile } from '../../components/Technik';
+import { ArrowLeftRight, Check, ChevronDown, ChevronRight, EyeOff, LineChart, Link2, MoreHorizontal, Rotate3d, StickyNote } from 'lucide-react';
+import { useTechnik } from '../../components/Technik';
+import { MuscleShot } from '../../components/MuscleShot';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
 import { decideNewHere, targetFor } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
-import { e1rm } from '../../domain/metrics';
-import type { Prescription, WorkSet } from '../../domain/progression';
+import type { Prescription } from '../../domain/progression';
 import { fmtDate, fmtKg, fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
+import { SetBoard, type Saved } from './SetBoard';
 import { SetTable } from './SetTable';
-import { ExplainModal } from '../../components/ExplainModal';
-import { movementViewsFor } from '../../domain/exerciseLibrary';
-import { exerciseRoles } from '../../domain/muscleMap';
-
-const SHOW_EXERCISE_DEMOS = true;
-
-const HINT_STYLE = {
-  first: 'bg-slate-800 text-slate-200',
-  increase: 'bg-emerald-500/15 text-emerald-300',
-  repeat: 'bg-slate-800 text-slate-200',
-  deload: 'bg-amber-500/15 text-amber-300',
-} as const;
+import { scoreOf } from './setFormat';
 
 interface Props {
-  /** Plan-Übung durch eine andere ersetzen (gibt's hier nicht / nur heute) */
-  onReplace?: () => void;
   sessionId: string;
   gymId: string;
   exercise: Exercise;
+  /** Überschrift; Links/Rechts-Paar: Name ohne Seite */
+  title?: string;
   machine?: GymMachine;
   alternatives: GymMachine[];
   prescription: Prescription;
   /** Deload-Woche: Ziel leichter */
   deload?: boolean;
+  /** Sets dieser Übung (bei einseitigen: der gewählten Seite) */
   sets: SetEntry[];
+  /** Kacheln insgesamt: gespeicherte und offene Sets */
+  rows: number;
+  /** einseitige Übung bzw. Links/Rechts-Paar: Seite wählen (Sets, Ziel und Verlauf je Seite) */
+  sides?: { active: 'links' | 'rechts'; count: Record<'links' | 'rechts', string>; onPick: (s: 'links' | 'rechts') => void };
+  /** Seite, unter der die Sets gespeichert sind (nur einseitige Übung) */
+  side?: 'links' | 'rechts';
+  superset?: boolean;
+  saved?: Saved;
+  locked?: boolean;
+  onSave: (v: Partial<SetEntry>, logged?: SetEntry, info?: { pr: boolean; label: string }) => Promise<unknown>;
+  onAddRow: () => void;
+  /** fertige Übung zum Ändern geöffnet */
+  onClose?: () => void;
   onPickMachine: () => void;
   /** Gerät in diesem Gym anlegen, falls noch keins da ist (Gerät entsteht beim Trainieren) */
   ensureMachine?: () => Promise<GymMachine>;
-  /** vorzeitig beendet: offene Sätze entfallen */
-  ended?: boolean;
-  onEnd?: () => void;
-  /** Plan dauerhaft anpassen (nicht nur dieses Training) */
-  /** Links/Rechts-Paar in einer Kachel: erster Teil mit Kopf, zweiter nur mit Seitenzeile */
-  pair?: 'first' | 'second';
-  plan?: { gymName: string; dayName: string; onExcludeGym?: () => void; onRemove?: () => void; onAdd?: () => void };
-  /** Platz aus einer Vorlage: Übung kann gegen eine Alternative getauscht werden (solange noch kein Satz gespeichert ist) */
-  /** einseitige Übung: Seite dieser Kachel (Sätze, Ziel und Verlauf je Seite) */
-  side?: 'links' | 'rechts';
   /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
   decideAlso?: (same: boolean) => Promise<void>;
-  /** Karte zuklappen (Kopf antippen oder Pfeil) */
-  onCollapse?: () => void;
-  hideNewHere?: boolean;
+  /** Plan-Übung durch eine andere ersetzen (gibt's hier nicht / nur heute) */
+  onReplace?: () => void;
+  /** Übung beenden: angefangen → offene Sets entfallen, sonst heute weglassen */
+  onEnd?: { started: boolean; run: () => void };
+  /** Plan dauerhaft anpassen (nicht nur dieses Training) */
+  plan?: { gymName: string; dayName: string; onExcludeGym?: () => void; onRemove?: () => void; onAdd?: () => void };
   /** Training „Unterwegs“: kein Gerät wählbar, Geräteübungen ohne Vergleich */
   travel?: boolean;
 }
 
-const scoreOf = (type: Exercise['type'], s: WorkSet) =>
-  type === 'time_distance' ? (s.distanceM ?? 0) || (s.durationSec ?? 0) : type === 'bodyweight' && !s.weightKg ? (s.reps ?? 0) : e1rm(s.weightKg ?? 0, s.reps ?? 0);
-
+/** Aktuelle Übung im Training: Kopf mit Muskelbild und Gerät, darunter die Sets */
 export function ExerciseCard({
   sessionId,
   gymId,
   exercise,
+  title,
   machine,
   alternatives,
   prescription,
+  deload,
   sets,
+  rows,
+  sides,
+  side,
+  superset,
+  saved,
+  locked,
+  onSave,
+  onAddRow,
+  onClose,
   onPickMachine,
   ensureMachine,
+  decideAlso,
   onReplace,
-  deload,
-  ended,
   onEnd,
   plan,
-  pair,
-  decideAlso,
-  hideNewHere,
-  onCollapse,
-  side,
   travel,
 }: Props) {
   const nav = useNavigate();
+  const technik = useTechnik(exercise);
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
   const info = useLiveQuery(
     () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side, travel }),
@@ -125,33 +108,24 @@ export function ExerciseCard({
     setMenu(false);
     setRemoving(false);
   };
-  const [explain, setExplain] = useState(false);
-  const views = SHOW_EXERCISE_DEMOS ? movementViewsFor(exercise) : [];
-  const movement = views[0];
 
   const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps) : info.target);
   const used = info?.used;
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
-  const workSets = sets.filter((s) => !s.isWarmup);
-  // heute geplante Sätze: nach „Übung beenden“ entfallen die offenen
-  const todaySets = target ? target.sets.slice(0, ended ? workSets.length : Math.max(workSets.length, target.sets.length)) : [];
-  const done = !!target && workSets.length > 0 && workSets.length >= todaySets.length;
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
   const linkedGymId = used?.level === 'model' ? used.sessions.at(-1)?.gymId : undefined;
   const linkedGym = useLiveQuery(async () => {
     const g = linkedGymId ? await db.gyms.get(linkedGymId) : undefined;
     return g && shortGymName(g);
   }, [linkedGymId]);
-  // Vergleichsbasis in den Details – nur wenn kein Herkunfts-Badge sie schon nennt
+  // Vergleichsbasis in den Details – nur wenn die Gerätezeile sie nicht schon nennt
   const levelText = used?.level === 'free' ? LEVEL_LABEL.free : info?.levels.exercise.sessions.length ? tr('Neues Gerät') : tr('Erstes Mal');
   // unterwegs: Orientierung nur aus deinem Gym (Sätze an einem Gerät), nicht von früheren Reisen
   const orientation = !used ? (travel && !exercise.freeWeight ? info?.levels.exercise.sessions.filter((s) => s.machineId) : info?.levels.exercise.sessions)?.at(-1) : undefined;
   // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
   const elsewhere =
-    !hideNewHere && !travel && !exercise.freeWeight && !used && !noteRow?.linkKey
-      ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1)
-      : undefined;
+    !travel && !exercise.freeWeight && !used && !noteRow?.linkKey ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1) : undefined;
   const elsewhereGym = useLiveQuery(async () => {
     const g = elsewhere?.gymId ? await db.gyms.get(elsewhere.gymId) : undefined;
     return g && shortGymName(g);
@@ -162,53 +136,10 @@ export function ExerciseCard({
     await decideNewHere(exercise.id, gymId, m, same);
     await decideAlso?.(same);
   };
+  const asksMatch = !!elsewhere && sets.length === 0;
 
-  const [details, setDetails] = useState(false);
-  // konkreter Ziel-Chip: der erste Satz, der sich gegenüber letztem Mal ändert („Heute: 70 kg × 10“ · „letztes Mal 70 × 9“)
-  const changeAt = target
-    ? Math.max(
-        0,
-        target.sets.findIndex((x, i) => x.weightKg !== previous[i]?.weightKg || x.reps !== previous[i]?.reps),
-      )
-    : 0;
-  const goal = target?.sets[changeAt];
-  const before = previous[changeAt] ?? previous.at(-1);
-  const concrete = !!goal && (goal.weightKg !== undefined || exercise.type === 'bodyweight' || exercise.type === 'time_distance') && goal.reps !== undefined;
-  const travelMachine = !!travel && !exercise.freeWeight;
-  const hint = !target
-    ? ''
-    : target.reason === 'first' && !info?.estimate
-      ? travelMachine
-        ? tr('Gewicht nach Gefühl')
-        : orientation
-          ? tr('Erstes Mal hier')
-          : tr('Erstes Mal')
-      : concrete
-        ? tr(target.reason === 'deload' ? 'Deload: {0}' : info?.estimate && !used ? 'Heute etwa: {0}' : 'Heute: {0}', [fmtSet(exercise.type, goal!)])
-        : target.reason === 'deload'
-          ? tr('Deload: leichter trainieren')
-          : tr('Erstes Mal');
-  const travelKg = travelMachine && orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
-  const hintSub =
-    target && concrete && before && used
-      ? tr('letztes Mal {0}', [fmtSet(exercise.type, before).replace(' kg', '')])
-      : travelKg && target?.reason === 'first'
-        ? tr('zuhause zuletzt {0}', [fmtKg(travelKg)])
-        : '';
-  const HintIcon = !target ? Info : target.reason === 'increase' ? TrendingUp : target.reason === 'repeat' ? ArrowRight : target.reason === 'deload' ? TrendingDown : Sparkles;
-  // Gerätezeile ohne Doppelungen: heißt das Gerät wie die Übung, steht dort nur „Gerät ändern“
-  const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
-  const machineText = machine
-    ? sameName
-      ? tr('Gerät ändern')
-      : machine.label
-    : exercise.freeWeight
-      ? freeLabel(exercise)
-      : travel
-        ? tr('Gerät unterwegs – zählt nicht für zuhause')
-        : tr('Gerät wählen');
-  const subText = !machine && exercise.freeWeight ? tr('alle Gyms') : undefined;
   // Machine Matching: woher die Zahlen stammen – dieses Gerät, das baugleiche in einem anderen Gym, oder nur Orientierung
+  const travelMachine = !!travel && !exercise.freeWeight;
   const orientationKg = orientation ? Math.max(0, ...orientation.sets.map((x) => x.weightKg ?? 0)) : 0;
   const origin = travelMachine
     ? undefined
@@ -219,149 +150,127 @@ export function ExerciseCard({
         : !exercise.freeWeight && orientation
           ? { kind: 'new' as const, text: orientationKg ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
           : undefined;
-  const originBadge = origin && (
-    <span
-      data-testid="origin"
-      data-kind={origin.kind}
-      className={`mt-1.5 inline-flex max-w-full items-start gap-1 rounded-xl px-2 py-0.5 leading-snug text-xs font-semibold ${ORIGIN_STYLE[origin.kind]}`}
-    >
-      {origin.kind === 'same' ? (
-        <Check size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
-      ) : origin.kind === 'match' ? (
-        <Link2 size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
-      ) : (
-        <MapPin size={12} strokeWidth={2.6} className="mt-0.5 shrink-0" />
+  // eine Zeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht die Herkunft
+  const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
+  const machineText = machine
+    ? sameName
+      ? origin
+        ? ''
+        : tr('Gerät ändern')
+      : machine.label
+    : exercise.freeWeight
+      ? freeLabel(exercise)
+      : travel
+        ? tr('Gerät unterwegs – zählt nicht für zuhause')
+        : origin && !needsMachine
+          ? ''
+          : tr('Gerät wählen');
+  const machineLine = (
+    <span className={needsMachine ? 'font-semibold text-amber-300' : ''}>
+      {machineText}
+      {machineText && origin && ' · '}
+      {origin && (
+        <span data-testid="origin" data-kind={origin.kind} className={origin.kind === 'match' ? 'text-sky-300' : origin.kind === 'new' ? 'text-amber-300' : ''}>
+          {origin.kind === 'match' && <Link2 size={13} strokeWidth={2.4} className="mr-1 inline align-[-2px]" aria-hidden />}
+          {origin.text}
+        </span>
       )}
-      <span>{origin.text}</span>
     </span>
   );
 
-  // ohne Gerät: Zeile trotzdem zeigen, wenn man die Übung hier ersetzen kann (Gerät gibt's hier nicht)
-  const showMachineLine = true;
-  const sideSplit = side ? { base: exercise.name, side } : pair ? splitSide(exercise.name) : undefined;
-  const machineButton = travel ? (
-    <span className="mt-0.5 block text-sm leading-snug text-slate-400">
-      {machineText}
-      {subText && <span className="text-slate-500"> · {subText}</span>}
-    </span>
-  ) : (
-    <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-start gap-0.5 text-left text-sm leading-snug text-slate-400">
-      <span className={`line-clamp-2 ${needsMachine ? 'font-semibold text-amber-300' : ''}`}>
-        {machineText}
-        {subText && <span className="text-slate-500"> · {subText}</span>}
-      </span>
-      <ChevronDown size={14} className="mt-0.5 shrink-0" />
-    </button>
-  );
-  const sideRow = sideSplit?.side && (
-    <div className={`flex items-baseline gap-2 ${pair === 'first' ? 'mt-3' : ''}`}>
-      <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-slate-300">
-        {done && <Check size={14} className="mr-0.5 inline text-emerald-400" strokeWidth={3} />}
-        {sideSplit.side === 'links' ? tr('Links') : tr('Rechts')}
-      </span>
-      <span className="min-w-0">{machineButton}</span>
+  // kurzer Hinweis nur, wenn heute etwas anders ist als sonst
+  const hint = !target
+    ? ''
+    : target.reason === 'increase' || (target.reason === 'deload' && !deload)
+      ? target.message
+      : info?.estimate && !used
+        ? tr('Gewicht geschätzt aus {0}', [trName(info.estimate.fromName)])
+        : target.reason === 'first' && travelMachine
+          ? [tr('Gewicht nach Gefühl'), orientationKg ? tr('zuhause zuletzt {0}', [fmtKg(orientationKg)]) : ''].filter(Boolean).join(' · ')
+          : '';
+  const details = target && (
+    <div className="mb-3 space-y-1.5 text-sm leading-snug text-slate-400">
+      <p>
+        <span className="text-slate-200">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
+      </p>
+      {target.message !== hint && <p>{target.message}</p>}
+      {!origin && <p>{tr('Vergleich: {0}', [levelText])}</p>}
+      {info?.estimate && (
+        <p>
+          {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Set.', [
+            info.estimate.fromName,
+            fmtNumber(info.estimate.fromE1rm, 0),
+          ])}
+        </p>
+      )}
+      {orientation && <p>{tr('Orientierung (anderes Gerät, {0}): {1}', [fmtDate(orientation.date), orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')])}</p>}
     </div>
   );
+  const shot = <MuscleShot exercise={exercise} live size="lg" />;
 
   return (
-    <section className={pair ? (pair === 'second' ? 'border-t border-slate-800 px-4 pb-4 pt-3' : 'p-4 pb-3') : 'rounded-card bg-slate-900 p-4'}>
-      {pair === 'second' ? (
-        sideRow
-      ) : (
-        <>
-          {/* Kopf: Muskel-Icon, Übung, Gerät (antippen = wechseln), Aktionen */}
-          <div className="flex items-start gap-3">
-            <TechnikTile exercise={exercise} />
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg font-bold leading-snug">
-                <button type="button" className="text-left" onClick={onCollapse} disabled={!onCollapse}>
-                  {done && !pair && <Check size={18} className="mr-1 inline text-emerald-400" strokeWidth={3} />}
-                  <ExerciseName name={sideSplit ? `${sideSplit.base} (links + rechts)` : exercise.name} className="inline" />
-                </button>
-              </h3>
-              {!pair && showMachineLine && machineButton}
-              {!pair && originBadge}
-            </div>
-            {/* rechts nur zwei Ziele mit Abstand: Optionen und Zuklappen (gleiche Stelle wie der Pfeil im zugeklappten Zustand) */}
-            <div className="-mr-2 -mt-1 flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                aria-label={tr('Optionen')}
-                onClick={() => setMenu(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-slate-400 active:bg-slate-800"
-              >
-                <MoreHorizontal size={20} strokeWidth={2} />
-              </button>
-              {onCollapse && (
-                <button
-                  type="button"
-                  aria-label={tr('Zuklappen')}
-                  onClick={onCollapse}
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 active:bg-slate-800"
-                >
-                  <ChevronUp size={20} strokeWidth={2} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {sideRow}
-        </>
+    <section className="rounded-card bg-slate-900 px-4 pb-5 pt-4">
+      {superset && (
+        <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-amber-300">
+          <Link2 size={14} /> {tr('Superset – abwechselnd')}
+        </p>
       )}
-
-      {/* Eine kurze Hinweiszeile – Details beim Antippen */}
-      {target && !((elsewhere || (hideNewHere && !travel && !used && orientation)) && sets.length === 0) && (
-        <button type="button" onClick={() => setDetails(!details)} className="mt-3 flex w-full items-center gap-2 text-left text-sm">
-          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${HINT_STYLE[target.reason]}`}>
-            <HintIcon size={14} strokeWidth={2.2} /> {hint}
-          </span>
-          {hintSub && <span className="min-w-0 truncate text-xs text-slate-500">{hintSub}</span>}
-          {note && <StickyNote size={14} className="shrink-0 text-slate-500" aria-label={tr('Notiz vorhanden')} />}
-        </button>
-      )}
-      {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü */}
-      {onReplace && !machine && !exercise.freeWeight && sets.length === 0 && pair !== 'second' && (
+      <div className="flex items-center gap-3.5">
+        {technik.available ? (
+          <button type="button" className="shrink-0 rounded-2xl active:scale-95" onClick={technik.open} aria-label={tr('Technik: {0}', [trName(exercise.name)])}>
+            {shot}
+          </button>
+        ) : (
+          shot
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 className="hyphens-auto text-[21px] font-bold leading-[1.15] tracking-tight">
+            <ExerciseName name={title ?? exercise.name} className="inline" />
+          </h3>
+          {travel ? (
+            <span className="mt-1 block text-sm leading-snug text-slate-400">{machineLine}</span>
+          ) : (
+            <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-center gap-1 py-1 text-left text-sm leading-snug text-slate-400">
+              <span className="line-clamp-2 min-w-0">{machineLine}</span>
+              <ChevronDown size={14} className="shrink-0" />
+            </button>
+          )}
+        </div>
         <button
           type="button"
-          onClick={onReplace}
-          data-testid="replace-box"
-          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-sky-500/10 px-3.5 py-3 text-left ring-1 ring-inset ring-sky-400/20 active:opacity-70"
+          aria-label={tr('Optionen')}
+          onClick={() => setMenu(true)}
+          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-full text-slate-300 active:bg-slate-800"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
-            <ArrowLeftRight size={16} strokeWidth={2.2} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-white">{tr('Gibt’s hier nicht? Ersatz wählen')}</span>
-            <span className="block text-xs text-slate-400">{travel ? tr('Passende Übung, nur für heute.') : tr('Passende Übung, auf Wunsch fürs Gym merken.')}</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-sky-300" />
+          <MoreHorizontal size={22} strokeWidth={2.2} />
         </button>
-      )}
-      {target && details && (
-        <div className="mt-2 space-y-1 rounded-2xl bg-black/40 px-3 py-2 text-xs text-slate-400">
-          <p>
-            <span className="text-slate-300">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
-          </p>
-          <p>{target.message}</p>
-          {!origin && <p>{tr('Vergleich: {0}', [levelText])}</p>}
-          {info?.estimate && (
-            <p>
-              {tr('Geschätzt aus {0} (Maximalkraft ≈ {1} kg), mit Sicherheitsabschlag. Fühlt es sich zu leicht an, steigere im nächsten Set.', [
-                info.estimate.fromName,
-                fmtNumber(info.estimate.fromE1rm, 0),
-              ])}
-            </p>
-          )}
-          {orientation && <p>{tr('Orientierung (anderes Gerät, {0}): {1}', [fmtDate(orientation.date), orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')])}</p>}
-          {note && (
-            <p className="flex items-center gap-1 italic">
-              <StickyNote size={12} /> {note}
-            </p>
-          )}
+      </div>
+
+      {sides && (
+        <div role="tablist" aria-label={tr('Seite')} className="mt-3.5 grid grid-cols-2 gap-1 rounded-2xl bg-black/50 p-1">
+          {(['links', 'rechts'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={sides.active === s}
+              onClick={() => sides.onPick(s)}
+              className={`h-10 rounded-xl text-[15px] font-semibold tabular-nums ${sides.active === s ? 'bg-slate-700 text-slate-50' : 'text-slate-400'}`}
+            >
+              {s === 'links' ? tr('Links') : tr('Rechts')} <span className="font-medium text-slate-400">{sides.count[s]}</span>
+            </button>
+          ))}
         </div>
       )}
 
-      {elsewhere && sets.length === 0 && (
+      {hint && !asksMatch && <p className="mt-3 text-sm leading-snug text-slate-400">{hint}</p>}
+      {note && (
+        <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug text-slate-300">
+          <StickyNote size={14} className="mt-0.5 shrink-0 text-slate-500" aria-label={tr('Notiz')} /> {note}
+        </p>
+      )}
+
+      {asksMatch && (
         <div className="mt-3 rounded-2xl bg-slate-800/70 p-3 text-sm">
           <p className="text-slate-300">
             <span className="font-semibold text-white">{tr('Machine Matching: dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span>{' '}
@@ -385,21 +294,47 @@ export function ExerciseCard({
       )}
 
       {target && (
-        <div className="mt-3">
-          <SetTable
-            ensureMachine={ensureMachine}
-            sessionId={sessionId}
-            exercise={exercise}
-            machine={machine}
-            sets={sets}
-            target={todaySets}
-            onEnd={!ended && (workSets.length < todaySets.length || !workSets.length) ? onEnd : undefined}
-            previous={previous}
-            bestBefore={bestBefore}
-            disabled={needsMachine}
-            side={side}
-          />
+        <div className={`mt-4 ${needsMachine ? 'pointer-events-none opacity-40' : ''}`}>
+          {exercise.type === 'time_distance' ? (
+            <SetTable sets={sets} target={target.sets} previous={previous} rows={rows} onSave={onSave} onAddRow={onAddRow} />
+          ) : (
+            <SetBoard
+              key={side}
+              exercise={exercise}
+              machine={machine}
+              sets={sets}
+              target={target.sets}
+              previous={previous}
+              bestBefore={bestBefore}
+              rows={rows}
+              saved={saved}
+              locked={locked}
+              onSave={onSave}
+              onAddRow={onAddRow}
+            />
+          )}
         </div>
+      )}
+      {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü – unter den Sets, damit beim ersten Speichern nichts springt */}
+      {onReplace && !machine && !exercise.freeWeight && sets.length === 0 && (
+        <button
+          type="button"
+          onClick={onReplace}
+          data-testid="replace-box"
+          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-slate-800 px-3.5 py-2.5 text-left active:opacity-70"
+        >
+          <ArrowLeftRight size={18} strokeWidth={2.2} className="shrink-0 text-slate-400" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{tr('Gibt’s hier nicht? Ersatz wählen')}</span>
+            <span className="block text-[13px] text-slate-400">{travel ? tr('Passende Übung, nur für heute.') : tr('Passende Übung, auf Wunsch fürs Gym merken.')}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-slate-500" />
+        </button>
+      )}
+      {onClose && (
+        <button type="button" className="mt-3 w-full py-2 text-sm font-semibold text-slate-400 active:opacity-60" onClick={onClose}>
+          {tr('Schließen')}
+        </button>
       )}
 
       <Modal
@@ -449,6 +384,7 @@ export function ExerciseCard({
           </div>
         ) : (
           <div className="space-y-2">
+            {details}
             {onReplace && (
               <Button
                 variant="secondary"
@@ -461,13 +397,13 @@ export function ExerciseCard({
                 <ArrowLeftRight size={18} /> {tr('Andere Übung')}
               </Button>
             )}
-            {movement && (
+            {technik.available && (
               <Button
                 variant="secondary"
                 className="w-full"
                 onClick={() => {
                   close();
-                  setExplain(true);
+                  technik.open();
                 }}
               >
                 <Rotate3d size={18} /> {tr('Technik')}
@@ -488,6 +424,18 @@ export function ExerciseCard({
                 {tr('Zum Plan „{0}“ hinzufügen', [plan.dayName])}
               </Button>
             )}
+            {onEnd && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  close();
+                  onEnd.run();
+                }}
+              >
+                {onEnd.started ? <Check size={18} /> : <EyeOff size={18} />} {onEnd.started ? tr('Übung beenden') : tr('Heute weglassen')}
+              </Button>
+            )}
             {(plan?.onExcludeGym || plan?.onRemove) && (
               <button type="button" className="w-full py-3 text-sm font-semibold text-red-400" onClick={() => setRemoving(true)}>
                 {tr('Aus dem Plan nehmen …')}
@@ -496,7 +444,7 @@ export function ExerciseCard({
           </div>
         )}
       </Modal>
-      {explain && movement && <ExplainModal views={views} title={exercise.name} roles={exerciseRoles(exercise)} onClose={() => setExplain(false)} />}
+      {technik.modal}
     </section>
   );
 }
@@ -576,5 +524,3 @@ export function PickMachineModal({
     </Modal>
   );
 }
-
-const ORIGIN_STYLE = { same: 'bg-emerald-500/15 text-emerald-300', match: 'bg-sky-500/15 text-sky-300', new: 'bg-amber-500/15 text-amber-300' } as const;

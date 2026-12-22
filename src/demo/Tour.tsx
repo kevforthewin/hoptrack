@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { MuscleShot } from '../components/MuscleShot';
 import { askConfirm } from '../components/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,36 +13,54 @@ import { hasDemo, loadDemo, removeDemo } from './demoData';
 /* ---------- Bildelemente: echte Ausschnitte im Stil der App statt Symbolen ---------- */
 
 function SetVisual() {
-  const rows = [
-    { n: 1, prev: '50 × 10', kg: '50', reps: '11', done: true },
-    { n: 2, prev: '50 × 10', kg: '50', reps: '11', done: true, best: true },
-    { n: 3, prev: '50 × 9', kg: '50', reps: '10', done: false },
+  const tiles = [
+    { top: tr('{0} Reps', [11]), done: true },
+    { top: tr('{0} Reps', [11]), done: true, best: true },
+    { top: tr('Set {0}', [3]), sub: tr('zuletzt {0}', [9]) },
   ];
   return (
     <div className="w-full rounded-3xl bg-slate-900 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <span className="font-bold">{tr('Brustpresse')}</span>
-        <span className="text-xs text-slate-500">{tr('Studio Ehrenfeld')}</span>
+      <div className="flex items-center gap-3 text-left">
+        <MuscleShot exercise={{ id: 'chest-press', muscleGroup: 'Brust' }} live />
+        <span>
+          <span className="block font-bold leading-tight">{tr('Brustpresse')}</span>
+          <span className="text-xs text-slate-400">{tr('Studio Ehrenfeld')}</span>
+        </span>
       </div>
-      <div className="space-y-1.5">
-        {rows.map((r) => (
-          <div key={r.n} className={`grid grid-cols-[1.6rem_1fr_3rem_2.6rem_2.4rem] items-center gap-2 rounded-xl px-1.5 py-1.5 ${r.done ? 'bg-emerald-500/10' : ''}`}>
-            <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${r.done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
-            >
-              {r.n}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {tiles.map((t, i) => (
+          <span
+            key={i}
+            className={`flex h-12 flex-col items-center justify-center rounded-xl leading-tight tabular-nums ${t.done ? 'bg-slate-800' : 'ring-2 ring-inset ring-slate-50'}`}
+          >
+            <span className="flex items-center gap-1 text-sm font-bold">
+              {t.done && <Check size={12} strokeWidth={3.6} className="text-goal" />}
+              {t.top}
             </span>
-            <span className="text-xs tabular-nums text-slate-500">{r.prev}</span>
-            <span className={`text-center text-sm font-semibold tabular-nums ${r.done ? '' : 'text-slate-500'}`}>{r.kg}</span>
-            <span className={`text-center text-sm font-semibold tabular-nums ${r.done ? '' : 'text-slate-500'}`}>{r.reps}</span>
-            <span className="relative mx-auto">
-              {r.best && <span className="absolute -right-2 -top-2 rounded-full bg-best px-1 text-[8px] font-black leading-4 text-black">PR</span>}
-              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${r.done ? 'bg-emerald-500 text-black' : 'animate-pulse bg-white text-black'}`}>
-                <Check size={16} strokeWidth={3} />
-              </span>
-            </span>
-          </div>
+            {t.best ? (
+              <span className="rounded-full bg-best px-1.5 text-[9px] font-black leading-[14px] text-black">PR</span>
+            ) : (
+              <span className="text-xs text-slate-400">{t.sub ?? tr('zuletzt {0}', [10])}</span>
+            )}
+          </span>
         ))}
+      </div>
+      <p className="mt-3 text-center text-4xl font-extrabold tracking-tight">
+        50 <span className="text-base font-semibold text-slate-400">kg</span>
+      </p>
+      <div className="mt-3 flex items-center justify-center gap-2 tabular-nums text-black">
+        {[8, 9, 10, 11, 12].map((n) =>
+          n === 10 ? (
+            <span key={n} className="flex h-16 w-14 flex-col items-center justify-center rounded-2xl bg-goal text-3xl font-extrabold leading-none">
+              {n}
+              <span className="mt-0.5 text-[11px] font-semibold">{tr('Ziel')}</span>
+            </span>
+          ) : (
+            <span key={n} className="flex h-12 w-10 items-center justify-center rounded-xl bg-slate-50 text-lg font-bold">
+              {n}
+            </span>
+          ),
+        )}
       </div>
     </div>
   );
@@ -147,7 +166,7 @@ function StartVisual() {
   const steps = [
     { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, wie oft, wie lange – und dein Gym.') },
     { t: tr('Plan empfohlen'), d: tr('Mit Begründung – du passt ihn an, wie du willst.') },
-    { t: tr('Trainieren'), d: tr('Starten, Sets abhaken, fertig.') },
+    { t: tr('Trainieren'), d: tr('Starten, Reps antippen, fertig.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
@@ -187,7 +206,7 @@ const SLIDES = [
     visual: SetVisual,
     kicker: tr('Dein Gym-Tracker'),
     title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('Neben jedem Set steht, was du zuletzt geschafft hast. Abhaken – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
+    text: tr('An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, gespeichert – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
   },
   {
     visual: ModelVisual,
