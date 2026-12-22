@@ -56,6 +56,7 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(dec('nor', 4, n, 'ATTRIBUTES').buffer), 4), 3, 0, true));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(dec('si', 4, n, 'ATTRIBUTES')), 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(dec('sw', 4, n, 'ATTRIBUTES'), 4, true));
+  bendableToes(g, skeleton);
   g.setAttribute('tendon', new THREE.BufferAttribute(ten, 1, true));
   g.setAttribute('tenHl', new THREE.BufferAttribute(tenHl, 1, true));
   g.setAttribute('skinPart', new THREE.BufferAttribute(skinPart, 1, false));
@@ -105,6 +106,38 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
     g.attributes.role.needsUpdate = true;
   };
   return { mesh, setRoles, hands: !!meta.hands };
+}
+
+/** Fuß vor dem Ballen folgt dem Zehengelenk (die Gewichte der Vorlage kennen nur das Sprunggelenk) */
+function bendableToes(g: THREE.BufferGeometry, skeleton: THREE.Skeleton) {
+  const pos = g.attributes.position.array as Float32Array;
+  const si = g.attributes.skinIndex.array as Uint16Array;
+  const sw = g.attributes.skinWeight.array as Uint8Array;
+  const at = (n: string) => skeleton.bones.findIndex((b) => b.name === n);
+  for (const S of ['R', 'L']) {
+    const ankle = at(`ankle${S}`);
+    const toe = at(`toes${S}`);
+    if (toe < 0) continue;
+    const z0 = new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[toe].clone().invert()).z;
+    for (let v = 0; v < pos.length / 3; v++) {
+      const t = THREE.MathUtils.smoothstep(pos[v * 3 + 2], z0 - 0.03, z0 + 0.025);
+      if (t <= 0) continue;
+      for (let j = 0; j < 4; j++) {
+        if (si[v * 4 + j] !== ankle || !sw[v * 4 + j]) continue;
+        // Anteil des Sprunggelenks aufteilen; freier Platz = Eintrag ohne Gewicht (sonst ganz zuordnen)
+        const free = [0, 1, 2, 3].find((c) => c !== j && !sw[v * 4 + c]);
+        if (free === undefined) {
+          if (t > 0.5) si[v * 4 + j] = toe;
+          break;
+        }
+        const w = Math.round(sw[v * 4 + j] * t);
+        sw[v * 4 + j] -= w;
+        si[v * 4 + free] = toe;
+        sw[v * 4 + free] = w;
+        break;
+      }
+    }
+  }
 }
 
 /** Muskelmasse um den Faktor k (z. B. 0,85) zu den Knochenachsen ziehen */

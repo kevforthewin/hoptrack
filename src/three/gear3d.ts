@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Gear } from '../domain/movement';
 import type { FrontGear } from '../domain/movementFront';
 import type { Body3D, JointName } from './human3d';
-import { yz, type Spec3D } from './library3d';
+import { FRONT_RACK, yz, type Spec3D } from './library3d';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
 
 const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
@@ -281,6 +281,18 @@ export function buildGear(ctx: Ctx): { update: Updater } {
   };
 
   /** Sitz mit Polster, Sitzrohr und Fußgestell */
+  /** Power-Rack: vier Säulen um die Figur, Sicherheitsablagen auf Höhe `restY`; gibt die z-Lagen der Säulen zurück */
+  const powerRack = (restY: number) => {
+    const zs = [s0.hipC.z - 0.45, s0.hipC.z + 0.55];
+    for (const x of [-0.62, 0.62]) {
+      for (const z of zs) add(tube(V(x, 0.04, z), V(x, 2.3, z), mats, 0.07));
+      add(tube(V(x, 2.3, zs[0]), V(x, 2.3, zs[1]), mats, 0.065));
+      add(footRail(V(x, 0, zs[0] - 0.05), V(x, 0, zs[1] + 0.05), mats));
+      add(tube(V(x, restY, zs[0] - 0.04), V(x, restY, zs[1] + 0.04), mats, 0.045, mats.chrome));
+    }
+    for (const z of zs) add(tube(V(-0.62, 2.3, z), V(0.62, 2.3, z), mats, 0.065));
+    return zs;
+  };
   const seatTop = s0.hipC.y - 0.105;
   const addSeat = () => {
     const zc = s0.hipC.z + 0.06;
@@ -329,11 +341,12 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const prone = lying && fwd.y < -0.5;
         // Schrägbank: Oberkörper liegt angelehnt, Polster etwas weiter hinten
         const off = (prone ? 0.135 : 0.08) + 0.04 + (inclined || (g.k === 'bench' && !lying) ? 0.025 : 0);
+        const decline = g.k === 'bench' && s0.up.y < -0.15;
         // Rückenlage: Bank endet am Gesäß (Beine gehen zum Boden), Bauchlage: Polster bis zu den Knien
         const a = s0.hipC
           .clone()
           .addScaledVector(n, off)
-          .addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : -0.1) : -0.04);
+          .addScaledVector(s0.up, g.k === 'bench' && lying ? (prone ? -0.5 : decline ? -0.38 : -0.1) : -0.04);
         const c = s0.neck.clone().addScaledVector(n, off).addScaledVector(s0.up, 0.12);
         const w = spec.id === 'seated-dip' ? 0.22 : g.k === 'bench' ? 0.28 : 0.34;
         add(cushion(a, c, w, 0.085, mats));
@@ -341,6 +354,14 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           // Hantelbank: Längsrohr unter dem Polster, T-Füße an beiden Enden
           const under = (p: THREE.Vector3) => p.clone().addScaledVector(n, 0.07);
           add(tube(under(a), under(c), mats, 0.06));
+          if (decline) {
+            // Negativbank: Fußrolle vor den Sprunggelenken, sonst rutscht man kopfwärts ab
+            const r = s0.ankleC.clone().add(V(0, 0.07, 0.115));
+            add(roller(r, 0.46, 0.05, mats));
+            const post = V(0, under(a).y - 0.04, r.z + 0.03);
+            add(tube(under(a), post, mats, 0.05));
+            add(tube(post, r, mats, 0.05));
+          }
           for (const p of [a, c]) {
             const top = under(p);
             add(tube(top, top.clone().setY(0.04), mats, 0.06));
@@ -482,8 +503,9 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         if (spec.id === 'hack-squat') {
           // Fußplatte der Hackenschmidt-Maschine, leicht geneigt
           const plate = add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.035, 0.55), mats.base)));
-          plate.position.set(0, 0.05, s0.ankleC.z + 0.06);
-          plate.rotation.x = -0.1;
+          const tiltX = THREE.MathUtils.degToRad(spec.frames[0].R.leg.foot ?? 0);
+          plate.rotation.x = tiltX;
+          plate.position.copy(s0.ankleC).add(V(0, -0.093, 0.08).applyAxisAngle(V(1, 0, 0), tiltX));
           break;
         }
         // Stufe unter dem Vorfuß (Gummi oben), Fersen hängen nach hinten frei
@@ -636,14 +658,14 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const anchor = V(0, 0.03, s0.hipC.z - 1.8);
           add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 20), mats.frame))).position.copy(anchor);
           const bar = add(pipe(0.016, mats.chrome));
-          const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 48), mats.plate)));
+          const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 48), mats.plate)));
           const handle = add(pipe(0.016, mats.chrome));
           ups.push(() => {
             const gm = mid(gripPos(b, 'R'), gripPos(b, 'L'));
             // Griff hängt unter der Stange; Stangenende mit Scheibe vor den Händen
-            const onBar = gm.clone().add(V(0, 0.05, 0));
+            const onBar = gm.clone().add(V(0, 0.035, 0));
             const dir = onBar.clone().sub(anchor).normalize();
-            const end = onBar.clone().addScaledVector(dir, 0.24);
+            const end = onBar.clone().addScaledVector(dir, 0.3);
             setPipe(bar, anchor, end);
             plate.position.copy(end.clone().addScaledVector(dir, -0.04));
             plate.quaternion.setFromUnitVectors(UP, dir);
@@ -655,8 +677,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         // SZ-Curl: kurze Stange mit kleinen Scheiben
         const bb = add(['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id) ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
         ups.push(() => {
-          bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
+          if (spec.id === 'front-squat') bb.position.copy(b.joints.chest.localToWorld(V(...FRONT_RACK)));
+          else bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
         });
+        // Rack Pull: Stange startet auf den Ablagen
+        if (spec.id === 'rack-pull') powerRack(gripPos(b, 'R').y - 0.037);
         if (floorLift && spec.id !== 'hip-thrust') {
           // Heberplattform: Gummi außen, Holz in der Mitte
           add(shadow(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.02, 2.0), mats.base))).position.set(0, 0.01, s0.ankleC.z);
@@ -689,15 +714,8 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const bars = sampleK(ctx, barAt);
         const top = bars[0];
         const low = bars.reduce((a, c) => (c.y < a.y ? c : a));
-        const zs = [s0.hipC.z - 0.45, s0.hipC.z + 0.55];
-        for (const x of [-0.62, 0.62]) {
-          for (const z of zs) add(tube(V(x, 0.04, z), V(x, 2.3, z), mats, 0.07));
-          add(tube(V(x, 2.3, zs[0]), V(x, 2.3, zs[1]), mats, 0.065));
-          add(footRail(V(x, 0, zs[0] - 0.05), V(x, 0, zs[1] + 0.05), mats));
-          add(tube(V(x, low.y - 0.12, zs[0] - 0.04), V(x, low.y - 0.12, zs[1] + 0.04), mats, 0.045, mats.chrome));
-          add(tube(V(x, top.y - 0.04, zs[1]), V(x, top.y - 0.04, zs[1] - 0.08), mats, 0.04));
-        }
-        for (const z of zs) add(tube(V(-0.62, 2.3, z), V(0.62, 2.3, z), mats, 0.065));
+        const zs = powerRack(low.y - 0.12);
+        for (const x of [-0.62, 0.62]) add(tube(V(x, top.y - 0.04, zs[1]), V(x, top.y - 0.04, zs[1] - 0.08), mats, 0.04));
         break;
       }
       case 'goblet': {
@@ -1511,7 +1529,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'rower': {
         // Rudergerät: Laufschiene, Rollsitz, Fußstützen, Schwungrad mit Zugkette
         const pel = sampleK(ctx, () => snap(b).hipC);
-        const seatY = Math.min(...pel.map((p) => p.y)) - 0.11;
+        const seatY = Math.min(...pel.map((p) => p.y)) - 0.095;
         const footAt = (S: 'R' | 'L') => b.joints[`ankle${S}`].localToWorld(V(0, -0.075, 0.06));
         const fR = footAt('R');
         const zF = fR.z + 0.4;
@@ -1521,7 +1539,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         add(footRail(V(-0.25, 0, zB + 0.05), V(0.25, 0, zB + 0.05), mats));
         const seat = add(padBox(0.3, 0.06, 0.3, V(0, seatY - 0.03, 0), mats));
         ups.push(() => {
-          seat.position.z = snap(b).hipC.z - 0.02;
+          seat.position.z = snap(b).hipC.z + 0.03;
         });
         for (const S of ['R', 'L'] as const) {
           const plate = add(padBox(0.12, 0.025, 0.28, footAt(S), mats));

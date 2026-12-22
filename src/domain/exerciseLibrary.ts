@@ -141,9 +141,9 @@ const SIDE: Movement[] = [
     id: 'pushdown',
     title: 'Trizepsdrücken am Kabel',
     // Start knapp über waagerecht (Stange etwa auf Brusthöhe) – höher würden die Schultern mitarbeiten
-    start: stand(174, 180, 180, { upperArm: 356, forearm: 92 }),
+    start: stand(174, 180, 180, { upperArm: 4, forearm: 96 }),
     // unten: Arme gestreckt, Stange vor (nicht an) den Oberschenkeln
-    end: stand(174, 180, 180, { upperArm: 356, forearm: 14 }),
+    end: stand(174, 180, 180, { upperArm: 4, forearm: 8 }),
     highlight: ['triceps'],
     secondary: ['forearm'],
     gear: [{ k: 'cable', from: [132, 10], bar: true }],
@@ -169,7 +169,7 @@ const SIDE: Movement[] = [
     id: 'pulldown',
     title: 'Latzug',
     start: sit(194, [10, -54], 'down'),
-    end: sit(198, [12, 2], 'down'),
+    end: sit(198, [13.5, -6], 'down'),
     highlight: ['lats'],
     secondary: ['biceps', 'rearDelt', 'forearm'],
     gear: [{ k: 'seat' }, { k: 'kneePad' }, { k: 'cable', from: [76, 6], bar: true, tower: false }],
@@ -201,7 +201,7 @@ const SIDE: Movement[] = [
     end: sit(182, [17, 34], 'back', { root: [66, 160], thigh: 80, shin: 70 }),
     highlight: ['lats', 'traps'],
     secondary: ['rearDelt', 'biceps'],
-    gear: [{ k: 'seat' }, { k: 'footPlate', dir: [1, 0] }, { k: 'cable', from: [164, 126], bar: true }],
+    gear: [{ k: 'seat' }, { k: 'footPlate', dir: [0.94, 0.34] }, { k: 'cable', from: [164, 126], bar: true }],
     setup: 'Füße auf die Plattform, Knie leicht gebeugt, Rücken gerade.',
     steps: ['Griff zum Bauch ziehen, Ellenbogen nah am Körper', 'Brust raus, Schulterblätter zusammen', 'Kontrolliert zurück, Rücken bleibt gerade'],
     mistake: 'Rücken rund machen oder weit nach hinten schaukeln.',
@@ -209,9 +209,9 @@ const SIDE: Movement[] = [
   {
     id: 't-bar-row',
     title: 'T-Bar-Rudern',
-    start: stand(132, 200, 165, { hand: [0, 56], elbow: 'back' }),
+    start: stand(127, 202, 165, { hand: [0, 56], elbow: 'back' }),
     // Griff knapp unter die Brust ziehen
-    end: stand(132, 200, 165, { hand: [2, 34], elbow: 'back' }),
+    end: stand(127, 202, 165, { hand: [2, 34], elbow: 'back' }),
     highlight: ['lats', 'traps'],
     secondary: ['rearDelt', 'biceps', 'lowerBack'],
     gear: [{ k: 'barbell' }],
@@ -377,8 +377,8 @@ const SIDE: Movement[] = [
     id: 'hack-squat',
     title: 'Hackenschmidt',
     // Schlitten auf 40°-Schienen: Rücken liegt parallel zur Bahn (Rumpf 220°), Hüfte fährt entlang der Schiene zu den Füßen
-    start: stand(220, 212, 200, { hand: [12, -10], elbow: 'down' }, [112, 182]),
-    end: stand(220, 247.5, 143, { hand: [12, -10], elbow: 'down' }, [112, 182]),
+    start: stand(218, 212, 202, { hand: [12, -10], elbow: 'down' }, [112, 182]),
+    end: stand(218, 268, 156, { hand: [12, -10], elbow: 'down' }, [112, 182]),
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings'],
     gear: [{ k: 'backPad' }, { k: 'step' }],
@@ -425,7 +425,7 @@ const SIDE: Movement[] = [
     id: 'leg-curl-lying',
     title: 'Beinbeuger liegend',
     start: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 270, hand: [16, 14], elbow: 'down' },
-    end: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 176, hand: [16, 14], elbow: 'down' },
+    end: { root: [94, 138], rootAt: 'pelvis', torso: 90, upperArm: 0, forearm: 0, thigh: 270, shin: 163, hand: [16, 14], elbow: 'down' },
     highlight: ['hamstrings'],
     secondary: ['glutes', 'calves'],
     gear: [{ k: 'bench' }, { k: 'shinPadBack' }],
@@ -450,7 +450,7 @@ const SIDE: Movement[] = [
     id: 'deadlift',
     title: 'Kreuzheben',
     // Schienbeine fast senkrecht, Stange am Schienbein über dem Mittelfuß, Schultern knapp vor der Stange, Hüfte über dem Knie
-    start: stand(118, 258, 164, { hand: [-2, 56], elbow: 'back' }),
+    start: stand(114, 249, 164, { hand: [-4, 56], elbow: 'back' }),
     end: stand(180, 180, 180, { hand: [6, 56], elbow: 'back' }),
     highlight: ['glutes', 'hamstrings', 'lowerBack'],
     secondary: ['quads', 'traps', 'forearm'],
@@ -462,8 +462,8 @@ const SIDE: Movement[] = [
   {
     id: 'hip-thrust',
     title: 'Hip Thrust',
-    start: { root: [142, 182], rootAt: 'ankle', torso: 248, upperArm: 0, forearm: 0, thigh: 300, shin: 196, hand: [46, 10], elbow: 'up' },
-    end: { root: [142, 182], rootAt: 'ankle', torso: 272, upperArm: 0, forearm: 0, thigh: 272, shin: 190, hand: [50, -6], elbow: 'up' },
+    start: { root: [142, 182], rootAt: 'ankle', torso: 232, upperArm: 0, forearm: 0, thigh: 291, shin: 212, hand: [46, 10], elbow: 'up' },
+    end: { root: [142, 182], rootAt: 'ankle', torso: 272, upperArm: 0, forearm: 0, thigh: 270, shin: 181, hand: [50, -6], elbow: 'up' },
     highlight: ['glutes'],
     secondary: ['hamstrings', 'quads'],
     gear: [{ k: 'shoulderBench' }, { k: 'barHip' }],
@@ -474,9 +474,9 @@ const SIDE: Movement[] = [
   {
     id: 'calf-raise',
     title: 'Wadenheben',
-    start: stand(180, 180, 180, { hand: [12, 50], elbow: 'down', footAngle: 112 }, [96, 186]),
+    start: stand(180, 180, 180, { upperArm: 0, forearm: 10, footAngle: 112 }, [96, 186]),
     // Drehpunkt ist der Fußballen auf der Stufenkante: Sprunggelenk wandert leicht nach vorne-oben
-    end: stand(180, 180, 180, { hand: [12, 50], elbow: 'down', footAngle: 44 }, [98.1, 176.2]),
+    end: stand(180, 180, 180, { upperArm: 0, forearm: 10, footAngle: 44 }, [98.1, 176.2]),
     highlight: ['calves'],
     gear: [{ k: 'step' }],
     setup: 'Fußballen auf der Kante, Fersen frei, Knie fast gestreckt.',
@@ -797,8 +797,8 @@ SIDE.push(
     id: 'lunge',
     title: 'Ausfallschritte',
     // rechts vorne (Wurzel am vorderen Knöchel), links hinten auf dem Fußballen
-    start: { root: [112, 182], rootAt: 'ankle', torso: 180, upperArm: 4, forearm: 4, thigh: 199, shin: 199 },
-    end: { root: [112, 182], rootAt: 'ankle', torso: 178, upperArm: 4, forearm: 4, thigh: 262, shin: 170 },
+    start: { root: [125.7, 182], rootAt: 'ankle', torso: 178, upperArm: 2, forearm: 4, thigh: 202, shin: 199 },
+    end: { root: [125.7, 182], rootAt: 'ankle', torso: 174, upperArm: 2, forearm: 4, thigh: 262, shin: 166 },
     left: { start: { thigh: 162, shin: 162, footAngle: 40 }, end: { thigh: 174, shin: 104, footAngle: 24 } },
     highlight: ['quads', 'glutes'],
     secondary: ['hamstrings', 'calves'],
@@ -1121,15 +1121,15 @@ SIDE.push(
       foot: [37, 13],
       knee: 'up',
       footAngle: 130,
-      hand: [38, 24],
+      hand: [49.8, 22.5],
       elbow: 'down',
     },
     keys: [
-      { root: [95, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [55, 13], knee: 'up', footAngle: 130, hand: [40, 22], elbow: 'down' },
-      { root: [71, 151], rootAt: 'pelvis', torso: 196, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [16, 20], elbow: 'back' },
-      { root: [71, 151], rootAt: 'pelvis', torso: 190, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [40, 22], elbow: 'down' },
+      { root: [95, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [55, 13], knee: 'up', footAngle: 130, hand: [46.5, 23], elbow: 'down' },
+      { root: [71, 151], rootAt: 'pelvis', torso: 203, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [15.5, 24], elbow: 'back' },
+      { root: [71, 151], rootAt: 'pelvis', torso: 188, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [44.5, 23.5], elbow: 'down' },
     ],
-    end: { root: [76, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [75, 13], knee: 'up', footAngle: 130, hand: [42, 24], elbow: 'down' },
+    end: { root: [76, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [75, 13], knee: 'up', footAngle: 130, hand: [49.6, 23], elbow: 'down' },
     loop: true,
     highlight: ['lats', 'quads', 'glutes'],
     secondary: ['biceps', 'rearDelt', 'hamstrings', 'lowerBack'],
@@ -1209,6 +1209,9 @@ SIDE.push(
   },
   {
     ...variant('db-overhead-triceps', 'overhead-triceps', 'Trizepsdrücken über Kopf (Kurzhantel)', [{ k: 'dumbbell' }]),
+    // ohne Kabelzug von hinten: aufrecht stehen statt nach vorne lehnen
+    start: stand(180, 180, 178, { upperArm: 176, forearm: 326 }),
+    end: stand(180, 180, 178, { upperArm: 176, forearm: 179 }),
     setup: 'Aufrecht stehen, Kurzhanteln über dem Kopf, Oberarme neben den Ohren.',
     steps: ['Hanteln hinter dem Kopf absenken, bis du die Dehnung im Trizeps spürst', 'Oberarme bleiben still', 'Arme wieder nach oben strecken'],
     mistake: 'Ellenbogen weit nach außen nehmen oder ins Hohlkreuz fallen.',
@@ -1216,7 +1219,7 @@ SIDE.push(
   {
     ...variant('sumo-deadlift', 'deadlift', 'Kreuzheben (Sumo)', [{ k: 'barbell' }]),
     // aufrechter als beim klassischen Kreuzheben: Hüfte tiefer, Schienbeine senkrecht
-    start: stand(134, 246, 174, { hand: [4, 56], elbow: 'back' }),
+    start: stand(126, 252, 172, { hand: [4, 56], elbow: 'back' }),
     // oben: Stange liegt vor den Oberschenkeln (Hände eng, also vor statt neben den Beinen)
     end: stand(180, 180, 180, { hand: [10, 56], elbow: 'back' }),
     highlight: ['glutes', 'quads', 'adductors'],
@@ -1231,9 +1234,9 @@ SIDE.push(
   },
   {
     ...variant('decline-bench', 'bench', 'Negativ-Bankdrücken', [{ k: 'bench' }, { k: 'barbell' }]),
-    // Kopf tiefer als die Hüfte (Bank etwa 15° negativ)
-    start: { ...SIDE.find((m) => m.id === 'bench')!.start, torso: 284 },
-    end: { ...SIDE.find((m) => m.id === 'bench')!.end, torso: 284 },
+    // Kopf tiefer als die Hüfte (Bank etwa 15° negativ), Knie über der Polsterkante, Füße hinter der Rolle
+    start: { ...SIDE.find((m) => m.id === 'bench')!.start, root: [122, 116], torso: 284, thigh: 94, shin: 350 },
+    end: { ...SIDE.find((m) => m.id === 'bench')!.end, root: [122, 116], torso: 284, thigh: 94, shin: 350 },
     setup: 'Auf der Negativbank liegen, Beine unter den Polstern eingehakt, Schulterblätter zusammen.',
     steps: ['Stange kontrolliert zur unteren Brust senken', 'Ellenbogen etwa 45–70° vom Körper', 'Senkrecht nach oben drücken'],
     mistake: 'Die Stange zu weit oben am Hals absenken.',
@@ -1410,6 +1413,8 @@ SIDE.push(
   },
   {
     ...variant('close-grip-pulldown', 'pulldown', 'Latzug eng (Untergriff)', [{ k: 'seat' }, { k: 'kneePad' }, { k: 'cable', from: [76, 6], bar: true, tower: false }]),
+    start: sit(192, [10, -57], 'down'),
+    end: sit(198, [19, 0], 'down'),
     secondary: ['biceps', 'rearDelt'],
     setup: 'Stange schulterbreit im Untergriff greifen, Knie unter das Polster, leicht zurücklehnen.',
     steps: ['Stange zur oberen Brust ziehen', 'Ellenbogen eng nach unten-hinten führen', 'Langsam hoch, bis die Arme lang sind'],
@@ -1501,8 +1506,8 @@ SIDE.push(
   {
     id: 'kettlebell-swing',
     title: 'Kettlebell Swings',
-    start: stand(116, 214, 172, { upperArm: 352, forearm: 350 }),
-    end: stand(180, 180, 180, { upperArm: 90, forearm: 92 }),
+    start: stand(116, 214, 172, { upperArm: 326, forearm: 325 }),
+    end: stand(181, 180, 180, { upperArm: 88, forearm: 90 }),
     highlight: ['glutes', 'hamstrings'],
     secondary: ['lowerBack', 'abs', 'forearm'],
     gear: [{ k: 'kettlebell' }],
@@ -1554,8 +1559,8 @@ SIDE.push(
     id: 'bulgarian-split-squat',
     title: 'Bulgarische Kniebeuge',
     // rechts vorne (Wurzel am vorderen Knöchel), linker Fuß hinten auf der Bank
-    start: { root: [112, 182], rootAt: 'ankle', torso: 180, upperArm: 4, forearm: 4, thigh: 190, shin: 185 },
-    end: { root: [112, 182], rootAt: 'ankle', torso: 172, upperArm: 4, forearm: 4, thigh: 262, shin: 160 },
+    start: { root: [125.7, 182], rootAt: 'ankle', torso: 176, upperArm: 2, forearm: 4, thigh: 198, shin: 193 },
+    end: { root: [125.7, 182], rootAt: 'ankle', torso: 167, upperArm: 0, forearm: 2, thigh: 255, shin: 152 },
     left: { start: { thigh: 167, shin: 96, footAngle: 300 }, end: { thigh: 166.2, shin: 33.5, footAngle: 300 } },
     highlight: ['quads', 'glutes'],
     secondary: ['adductors', 'hamstrings'],

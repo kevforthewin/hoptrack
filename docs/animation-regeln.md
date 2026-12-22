@@ -33,6 +33,7 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
 
 ## Prüfen
 
+- Sollwinkel und Quellen: [biomechanik.md](biomechanik.md), geprüft durch `src/three/biomechanik.test.ts`.
 - Messung aller Übungen: `TWIST=1 TWIST_OUT=/pfad/twist.json npx vitest run src/three/twist.dbg.test.ts`
   (größte Längsdrehung je Übung, Knochen und Stelle in der Bewegung).
 - Ansehen: Dev-Server `npx vite --port 5179`, dann `/#/dev3d?id=<übung>&k=<0…1>&az=<Grad>&el=<Grad>&fit=<Zoom>`.

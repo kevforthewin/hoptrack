@@ -25,8 +25,9 @@ describe('3D-Bewegungen laufen ruhig und bleiben über dem Boden', () => {
     const b = await loadHuman(buf('src/assets/human.bin'), buf('src/assets/muscles.bin'));
     const problems: string[] = [];
     const N = 96;
-    // Ferse und Zehenspitze im System des Sprunggelenks (am Modell gemessen)
-    const footPts = [new THREE.Vector3(0, -0.073, -0.06), new THREE.Vector3(0, -0.09, 0.27)];
+    // Ferse im System des Sprunggelenks, Ballen und Zehenspitze im System des Zehengelenks (an der Figur gemessen)
+    const HEEL = new THREE.Vector3(0, -0.07, -0.05);
+    const FOREFOOT = [new THREE.Vector3(0, -0.02, 0), new THREE.Vector3(0.03, -0.018, 0.09)];
     for (const id of TECHNIK_KEYS) {
       const spec = spec3D(id)!;
       const P: Record<string, THREE.Vector3[]> = {};
@@ -38,7 +39,10 @@ describe('3D-Bewegungen laufen ruhig und bleiben über dem Boden', () => {
           (P[n] ??= []).push(j.getWorldPosition(new THREE.Vector3()));
           (Q[n] ??= []).push(j.getWorldQuaternion(new THREE.Quaternion()));
         }
-        for (const S of ['R', 'L'] as const) for (const f of footPts) low = Math.min(low, b.joints[`ankle${S}`].localToWorld(f.clone()).y);
+        for (const S of ['R', 'L'] as const) {
+          low = Math.min(low, b.joints[`ankle${S}`].localToWorld(HEEL.clone()).y);
+          for (const f of FOREFOOT) low = Math.min(low, b.toes![S].localToWorld(f.clone()).y);
+        }
       }
       for (const n of Object.keys(P)) {
         for (let s = 1; s < N; s++) {

@@ -49,6 +49,8 @@ export interface Body3D {
   bind: { ankleY: number; hipY: number };
   /** Hilfsgelenke Deltamuskel (halbe Schulterdrehung), werden in applyP3 nachgeführt */
   delt?: Record<Side, THREE.Bone>;
+  /** Zehen (Gelenk am Ballen) */
+  toes?: Record<Side, THREE.Bone>;
   /** Fingerglieder (Daumen = 1, Zeige- bis kleiner Finger = 2–5; Glied 1–3) mit Beugeachse – werden in applyP3 aus `fist` gebeugt */
   phalanges?: Record<Side, { bone: THREE.Bone; axis: THREE.Vector3; finger: number; k: number }[]>;
   setRoles: (primary: Highlight[], secondary: Highlight[]) => void;
@@ -394,6 +396,8 @@ function openSkin(x: number, y: number, z: number) {
  * damit schmächtig – Handgelenk so breit wie die Hand. Etwas größer passt sie zur Statur.
  */
 const HAND_SCALE = 1.12;
+/** Zehengrundgelenke relativ zum Sprunggelenk (y, z) – an der Figur gemessen */
+export const TOE_JOINT: [number, number] = [-0.053, 0.13];
 const bindPos0 = (n: JointName) => v3(M.joints.find((j) => j.name === n)!.pos);
 const WRISTS = (['wristR', 'wristL'] as const).map((n) => M.joints.find((j) => j.name === n)!.pos);
 /**
@@ -723,6 +727,17 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     bones.push(h);
     phalanges[fb.name.endsWith('R') ? 'R' : 'L'].push({ bone: h, axis: v3(fb.axis), finger: fb.finger, k: fb.k });
   }
+  // Zehen: Gelenk am Ballen, damit der Fuß auf dem Vorfuß stehen kann (Ausfallschritt, Liegestütz, Wadenheben).
+  // Am Ende der Liste: die Gewichte der Netze verweisen per Nummer auf die Knochen davor
+  const toes = {} as Record<Side, THREE.Bone>;
+  for (const S of ['R', 'L'] as const) {
+    const h = new THREE.Bone();
+    h.name = `toes${S}`;
+    h.position.set(0, TOE_JOINT[0], TOE_JOINT[1]);
+    joints[`ankle${S}`].add(h);
+    toes[S] = h;
+    bones.push(h);
+  }
   {
     // Hand vergrößern (um das Handgelenk, zum Unterarm hin weich auf 1 auslaufend – kein Absatz)
     const src = g.attributes.position.array as Float32Array;
@@ -996,7 +1011,7 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       gal.setRoles(pr, se);
     };
   }
-  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt, phalanges };
+  return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt, toes, phalanges };
 }
 
 /**
