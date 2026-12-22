@@ -611,8 +611,7 @@ export const en: Record<string, string> = {
   'Fersen so hoch wie möglich drücken, oben kurz halten': 'Push your heels as high as possible, hold briefly at the top',
   'Fersen unten unter die Kante sinken lassen (Dehnung)': 'Let your heels sink below the edge (stretch)',
   Fertig: 'Done',
-  'Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)':
-    'Figure: “Ecorche” by Galan (CC BY 4.0, modified) · Hands: MakeHuman (CC0) · Muscle mapping: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)',
+  'Figur: „Ecorche“ von Galan, CC BY 4.0 (verändert)': 'Figure: “Ecorche” by Galan, CC BY 4.0 (modified)',
   'Fit und gesund bleiben': 'Stay fit and healthy',
   Fliegende: 'Flyes',
   'Fliegende (Kurzhantel)': 'Flyes (Dumbbell)',

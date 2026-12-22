@@ -130,6 +130,10 @@ export interface Cfg {
   only?: { side: 'R'; rest: Arm3 };
   /** Startblickwinkel */
   az?: number;
+  /** Kamerahöhe in Grad (Standard 10) */
+  el?: number;
+  /** Schultern zusätzlich heben (+) bzw. tief halten (−), Grad am Schlüsselbein */
+  shrug?: number;
   /** für reine Front-/Rückansichten: Grundhaltung von der Seite */
   base?: Pose;
   /** Hände nach vorne (m) – Zahl oder 'reach' (aus Armlänge) */
@@ -334,7 +338,8 @@ const CFG: Record<string, Cfg> = {
   // nur Front-/Rückansicht
   // Schulterblattebene: Arme ~25° vor der Körperebene
   'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, scap: 25, az: 20 },
-  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.9, armPole: [1, -0.1, -0.35], az: 30 },
+  // Ellenbogen leicht gebeugt und leicht nach unten, Schultern tief, Rücken am Polster; Kamera etwas von oben (Bogen sichtbar)
+  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.94, armPole: [1, -0.6, -0.35], shrug: -8, az: 30, el: 22 },
   // Ellenbogen zeigen durchgehend nach außen, leicht nach unten/hinten (wie beim Butterfly)
   'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, armPole: [1, -0.25, -0.35], az: 30 },
   'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, az: 150 },
@@ -570,7 +575,7 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
     const c = Math.cos(theta);
     return { ...leg, ankle: [sx * (L.hipX + fa.spread * 0.45), leg.ankle[1], leg.ankle[2]] as V3, pole: unit(sx * Math.sin(theta), leg.pole[1] * c, leg.pole[2] * c) };
   };
-  return { ...base, shrug: fa.shrug, fist: cfg.fist ?? 80, R: { arm: arm('R'), leg: legs('R') }, L: { arm: arm('L'), leg: legs('L') } };
+  return { ...base, shrug: fa.shrug + (cfg.shrug ?? 0), fist: cfg.fist ?? 80, R: { arm: arm('R'), leg: legs('R') }, L: { arm: arm('L'), leg: legs('L') } };
 }
 
 /**

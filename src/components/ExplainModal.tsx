@@ -27,7 +27,8 @@ export const videoFor = (views: AnyMovement[]): Video | undefined => {
   }
   return undefined;
 };
-const CREDIT = 'Figur: „Ecorche“ von Galan (CC BY 4.0, verändert) · Hände: MakeHuman (CC0) · Muskelzuordnung: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)';
+// kurz, eine Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen
+const CREDIT = 'Figur: „Ecorche“ von Galan, CC BY 4.0 (verändert)';
 
 /** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
 export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovement[]; title: string; roles?: Roles; onClose: () => void }) {
@@ -73,7 +74,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
       {is3d && (
         <p className="mt-1 text-center text-xs text-slate-400">
           {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
-          <span className="block text-xs text-slate-500">{tr(CREDIT)}</span>
+          <span className="mt-0.5 block text-xs text-slate-500">{tr(CREDIT)}</span>
         </p>
       )}
       {isVideo && !video!.movekit && <p className="mt-1 text-center text-xs text-slate-500">{tr(CREDIT)}</p>}

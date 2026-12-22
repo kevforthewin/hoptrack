@@ -22,7 +22,7 @@ export default function Exercise3D({
   className = 'h-80 w-full',
   fit = 1.05,
   focus,
-  elevation = 10,
+  elevation,
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -135,7 +135,7 @@ export default function Exercise3D({
         const radius = 0.5 * Math.max(size.y, Math.hypot(size.x, size.z)) + 0.15;
         const dist = distance ?? Math.max(1.6, (radius / Math.tan(THREE.MathUtils.degToRad(32 / 2))) * fit);
         const az = THREE.MathUtils.degToRad(azimuth ?? spec.cfg.az ?? 35);
-        const elev = THREE.MathUtils.degToRad(elevation);
+        const elev = THREE.MathUtils.degToRad(elevation ?? spec.cfg.el ?? 10);
         controls.target.copy(center);
         camera.position.set(center.x + Math.sin(az) * Math.cos(elev) * dist, center.y + Math.sin(elev) * dist, center.z + Math.cos(az) * Math.cos(elev) * dist);
         controls.update();

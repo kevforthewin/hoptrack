@@ -11,6 +11,25 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
    - Bei festem Ellenbogen (`elbow`) kommt die Richtung aus der echten Ellenbogenlage, nicht aus einer groben Vorgabe.
    - Bewegungsformeln ohne Knick (z. B. kein `Math.abs` dort, wo die Bahn durch 0 läuft).
 2. **Flys (Kabel, Butterfly, Kurzhantel):** Ellenbogen zeigen die ganze Bewegung nach außen, leicht nach unten/hinten (`armPole`).
+3. **Nie steif durchgestreckt.** Bei Flys und Ziehbewegungen sind die Ellenbogen leicht gebeugt (etwa 30–40°), die Hände liegen auf Brusthöhe,
+   nicht auf Schulterhöhe.
+
+## Haltung
+
+1. **Schultern unten.** Bei Brust-/Rückenübungen keine hochgezogenen Schultern; bei Bedarf `shrug` (negativ) in der Übungs-Konfiguration.
+2. **An der Lehne.** Wer an einer Maschine mit Rückenpolster sitzt, lehnt mit dem Rücken daran (Brust raus, Schulterblätter zurück).
+
+## Geräte
+
+1. **Mechanik muss logisch sein.** Drehachsen liegen dort, wo die Griffbahn ihren Mittelpunkt hat (Butterfly: Kreisausgleich durch die Griffpositionen,
+   senkrechte Achse über/hinter der Schulter). Jedes Teil ist erkennbar mit dem Rahmen verbunden, nichts schwebt.
+2. **Gewichtsstapel hinter dem Polster**, mit Abstand: die Oberarme dürfen in der offenen Position nicht hineinragen.
+3. **Abstand zum Körper**: Achsen und Hebel nie direkt auf der Schulter enden lassen (Kollisionstest „3D-Geräte ragen nicht in den Körper“).
+
+## Ansicht
+
+1. **Startblickwinkel zeigt die Bewegung.** Bögen in der Waagerechten (Flys) etwas von oben (`el` ≈ 20°), sonst die Standardhöhe.
+2. **Unter der Figur nur das Nötigste.** Die Lizenzangabe der Figur steht kurz in einer Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen.
 
 ## Prüfen
 

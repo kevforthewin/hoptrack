@@ -158,6 +158,30 @@ function sampleK<T>(ctx: Ctx, f: () => T, ks = [0, 0.25, 0.5, 0.75, 1]): T[] {
   return out;
 }
 
+/** Mittelpunkt (x/z) des Kreises durch die Punkte (Ausgleichskreis) – Drehachse eines waagerecht schwenkenden Hebels */
+function circleCenterXZ(pts: THREE.Vector3[]): THREE.Vector3 | null {
+  // x² + z² = 2·cx·x + 2·cz·z + c0 im Sinne kleinster Quadrate
+  const A = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  const r = [0, 0, 0];
+  for (const p of pts) {
+    const row = [2 * p.x, 2 * p.z, 1];
+    const rhs = p.x * p.x + p.z * p.z;
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) A[i][j] += row[i] * row[j];
+      r[i] += row[i] * rhs;
+    }
+  }
+  const m = new THREE.Matrix3().set(A[0][0], A[0][1], A[0][2], A[1][0], A[1][1], A[1][2], A[2][0], A[2][1], A[2][2]);
+  if (Math.abs(m.determinant()) < 1e-9) return null;
+  const v = new THREE.Vector3(...r).applyMatrix3(m.invert());
+  const y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+  return new THREE.Vector3(v.x, y, v.y);
+}
+
 /**
  * Drehpunkt eines Hebels: im erlaubten Bereich (y/z) der Punkt mit möglichst gleichem Abstand
  * zu allen Griffpositionen – dann bleibt der Hebel starr und beschreibt eine echte Kreisbahn.
@@ -976,8 +1000,52 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       case 'pecDeck': {
-        // Rahmen hinter (Butterfly) bzw. vor (Reverse) der Figur, Arme von Drehpunkten über den Schultern
         const reverse = spec.id === 'reverse-fly';
+        if (!reverse) {
+          // Butterfly: Sitz mit Rückenpolster, dahinter der Gewichtsstapel als Rückgrat. Je Seite eine senkrechte Drehachse
+          // (Mittelpunkt der Griffbahn, hinter/über der Schulter) am Querträger, waagerechter Hebel über dem Arm, Griff hängt daran.
+          const a = s0.hipC.clone().addScaledVector(s0.back, 0.13);
+          const c = s0.neck.clone().addScaledVector(s0.back, 0.13).addScaledVector(s0.up, 0.08);
+          // schmales Polster: in der offenen Position gehen die Oberarme seitlich daran vorbei nach hinten
+          add(cushion(a, c, 0.3, 0.08, mats));
+          const padMid = mid(a, c).addScaledVector(s0.back, 0.06);
+          const zS = padMid.z - 0.5;
+          placeStack(V(0, 0, zS), V(0, 0, 1), 2.0);
+          add(tube(padMid, V(0, padMid.y, zS + 0.12), mats, 0.06));
+          add(footRail(V(0, 0, zS + 0.1), V(0, 0, s0.hipC.z + 0.1), mats));
+          const ks = Array.from({ length: 9 }, (_, i) => i / 8);
+          const levers = (['R', 'L'] as const).map((S) => {
+            b.grip[S].add(handleGrip(mats));
+            const pts = sampleK(ctx, () => gripPos(b, S), ks);
+            const axis =
+              circleCenterXZ(pts) ??
+              W(b, `shoulder${S}`)
+                .clone()
+                .add(V(0, 0, -0.06));
+            // Hebel über dem Arm, mit Abstand zur Schulter (Deltamuskel)
+            return { S, axis, armY: Math.max(Math.max(...pts.map((q) => q.y)) + 0.2, W(b, `shoulder${S}`).y + 0.16) };
+          });
+          const armY = Math.max(...levers.map((l) => l.armY));
+          const beamY = armY + 0.3;
+          for (const { S, axis } of levers) {
+            // Drehachse vom Querträger bis knapp unter den Hebel
+            add(tube(V(axis.x, armY - 0.02, axis.z), V(axis.x, beamY, axis.z), mats, 0.05));
+            const arm = add(pipe(0.024, mats.frame));
+            const drop = add(pipe(0.02, mats.frame));
+            ups.push(() => {
+              const gp = gripPos(b, S);
+              const top = V(gp.x, armY, gp.z);
+              setPipe(drop, gp, top);
+              setPipe(arm, top, V(axis.x, armY, axis.z));
+            });
+          }
+          const zA = (levers[0].axis.z + levers[1].axis.z) / 2;
+          add(tube(V(levers[0].axis.x, beamY, zA), V(levers[1].axis.x, beamY, zA), mats, 0.06));
+          add(tube(V(0, beamY, zA), V(0, beamY, zS + 0.05), mats, 0.06));
+          driver = displacement(() => mid(gripPos(b, 'R'), gripPos(b, 'L')));
+          break;
+        }
+        // Reverse: Rahmen vor der Figur, Arme von Drehpunkten über den Schultern
         const zf = reverse ? s0.hipC.z + 0.7 : s0.hipC.z - 0.25;
         add(tube(V(0, 0.04, zf), V(0, 2.0, zf), mats, 0.09));
         add(footRail(V(0, 0, zf), V(0, 0, s0.hipC.z + (reverse ? -0.1 : 0.3)), mats));
