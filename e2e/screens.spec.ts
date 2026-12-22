@@ -99,7 +99,7 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
   await page.getByRole('link', { name: 'Profil' }).click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: 'Rundgang ansehen' }).click();
-  // Folien: Set, Plan, Technik in 3D, mehrere Studios, Start
+  // Folien: Set, Plan, Technik, mehrere Studios, Start
   for (const h of [
     'Wir empfehlen, du entscheidest.',
     'Mal raus gewesen? Weiter geht’s.',

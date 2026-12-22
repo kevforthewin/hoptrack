@@ -83,7 +83,7 @@ export function GuidePage() {
         <Point
           icon={<Dumbbell size={17} strokeWidth={2.2} />}
           title={tr('Technik & Range of Motion')}
-          hop={tr('zeigt jede Übung als 3D-Animation mit Zielmuskeln und typischen Fehlern.')}
+          hop={tr('zeigt unter „Technik“ jede Übung in Bewegung, mit Zielmuskeln und typischen Fehlern.')}
         >
           {tr('Voller Bewegungsumfang, kontrollierte Exzentrik (ca. 2 s ablassen), kein Schwung. Startgewicht: das untere Ende des Bereichs sauber mit 2–3 RIR.')}
         </Point>

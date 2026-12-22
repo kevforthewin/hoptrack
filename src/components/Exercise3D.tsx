@@ -23,6 +23,7 @@ export default function Exercise3D({
   fit = 1.05,
   focus,
   elevation,
+  label,
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -37,6 +38,8 @@ export default function Exercise3D({
   focus?: string;
   /** Kamerahöhe in Grad */
   elevation?: number;
+  /** Beschreibung für Screenreader */
+  label?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const idsKey = ids.join(',');
@@ -183,5 +186,5 @@ export default function Exercise3D({
     };
   }, [idsKey, progress, azimuth, distance, fit, focus, elevation]);
 
-  return <div ref={host} className={`${className} touch-none`} aria-label="3D-Animation – zum Drehen wischen" role="img" />;
+  return <div ref={host} className={`${className} touch-none`} aria-label={label} role="img" />;
 }

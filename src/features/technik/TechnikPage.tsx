@@ -1,6 +1,6 @@
 import { tr, trName } from '../../i18n';
 /**
- * „Technik“: alle Übungen mit 3D-Ansicht. Start: Muskelgruppen als Kacheln, antippen zeigt deren Übungen.
+ * „Technik“: alle Übungen mit bewegter Figur. Start: Muskelgruppen als Kacheln, antippen zeigt deren Übungen.
  * Mit Suchbegriff: alle Treffer, nach Muskelgruppe gegliedert.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -126,7 +126,7 @@ export function TechnikPage() {
     <>
       <PageHeader
         title={open ? trName(open[0]) : tr('Übungen')}
-        subtitle={open ? tr(open[1].length === 1 ? '{0} Übung' : '{0} Übungen', [open[1].length]) : tr('Übungen mit 3D-Ansicht, Zielmuskeln und Tipps')}
+        subtitle={open ? tr(open[1].length === 1 ? '{0} Übung' : '{0} Übungen', [open[1].length]) : tr('Bewegung, Zielmuskeln und Tipps zu jeder Übung')}
         back={open ? () => nav(-1) : undefined}
         profile
       />

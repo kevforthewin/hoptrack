@@ -127,7 +127,7 @@ export function SetupPage() {
               title={tr('Wie lange trainierst du schon?')}
               hint={tr('Damit der Plan zu dir passt – nicht zu leicht, nicht zu viel.')}
               options={[
-                { v: 'new', label: tr('Ich bin neu'), sub: tr('Jede Übung zeigen wir dir in 3D') },
+                { v: 'new', label: tr('Ich bin neu'), sub: tr('Jede Übung zeigen wir dir Schritt für Schritt') },
                 { v: 'some', label: tr('Weniger als ein Jahr'), sub: tr('Du kennst die wichtigsten Geräte') },
                 { v: 'long', label: tr('Länger als ein Jahr'), sub: tr('Du willst mehr Übungen pro Muskel') },
               ]}

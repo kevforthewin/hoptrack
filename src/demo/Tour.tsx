@@ -77,10 +77,7 @@ function ModelVisual() {
 function TechnikVisual() {
   return (
     <div className="flex w-full items-center gap-4 rounded-3xl bg-slate-900 p-3 text-left">
-      <div className="relative shrink-0">
-        <img src={`${import.meta.env.BASE_URL}tour/press-loop.webp`} alt={tr('Brustpresse in 3D')} className="h-36 w-36 rounded-2xl bg-black object-cover" />
-        <span className="absolute left-2 top-2 rounded-full bg-white px-1.5 text-[10px] font-black leading-5 text-black">3D</span>
-      </div>
+      <img src={`${import.meta.env.BASE_URL}tour/press-loop.webp`} alt={tr('Brustpresse in Bewegung')} className="h-36 w-36 shrink-0 rounded-2xl bg-black object-cover" />
       <div className="min-w-0 space-y-1.5">
         <p className="font-bold">{tr('Brustpresse')}</p>
         <div className="flex flex-wrap gap-1">
@@ -184,7 +181,7 @@ const SLIDES = [
     visual: TechnikVisual,
     kicker: tr('Technik'),
     title: tr('Unsicher bei einer Übung?'),
-    text: tr('Schau dir die Bewegung vorher in 3D an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.'),
+    text: tr('Schau dir die Bewegung vorher an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.'),
   },
   {
     visual: SetVisual,

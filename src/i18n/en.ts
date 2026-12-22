@@ -24,7 +24,6 @@ export const en: Record<string, string> = {
   '1–2 leichte Warm-up-Sets vor der ersten Übung. Pausen: 2–3 min bei Compound-, 1–2 min bei Isolation-Übungen.':
     '1–2 light warm-up sets before the first exercise. Rest: 2–3 min for compound, 1–2 min for isolation exercises.',
   '1–3 Sets': '1–3 sets',
-  '3D wird geladen …': 'Loading 3D …',
   '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '45 min': '45 min',
@@ -68,7 +67,6 @@ export const en: Record<string, string> = {
   'Alle {0} anzeigen': 'Show all {0}',
   'Alle {0} Übungen': 'All {0} exercises',
   'Alle Übungen': 'All exercises',
-  'Alle Übungen in 3D': 'All exercises in 3D',
   'Alle Übungen, die du in den letzten 12 Wochen mindestens zweimal gemacht hast. Verglichen wird dein erstes mit deinem letzten Training in dieser Zeit. Liegt der Unterschied unter 1 %, zählt die Übung als „gleich“. Darunter siehst du deine meisttrainierten Übungen mit ihrem Verlauf.':
     'Every exercise you did at least twice in the last 12 weeks. We compare your first workout in that time with your last one. If the difference is under 1%, the exercise counts as "same". Below you\'ll find your most-trained exercises and how they developed.',
   'Alle übernehmen': 'Apply all',
@@ -94,8 +92,6 @@ export const en: Record<string, string> = {
   Anders: 'Different',
   'Angaben gemäß § 5 DDG': 'Information pursuant to § 5 DDG',
   Angeheftet: 'Pinned',
-  Animation: 'Animation',
-  'Animation: {0}': 'Animation: {0}',
   Anlegen: 'Create',
   'Anlegen und Übungen wählen': 'Create and choose exercises',
   Anmelden: 'Sign in',
@@ -258,6 +254,9 @@ export const en: Record<string, string> = {
   'Belt Squat': 'Belt squat',
   Bestätigen: 'Confirm',
   Besuche: 'Visits',
+  'Bewegung wird geladen …': 'Loading movement …',
+  'Bewegung, Zielmuskeln und Tipps zu jeder Übung': 'Movement, target muscles and tips for every exercise',
+  'Bewegung: {0} – zum Drehen wischen': 'Movement: {0} – swipe to rotate',
   'Bewährte Pläne: Compound-Übungen zuerst, 3 Sets pro Übung. Du machst immer den nächsten Tag – Übungen kannst du danach jederzeit tauschen.':
     'Proven plans: compound lifts first, 3 sets per exercise. You always do the next day – swap exercises any time afterwards.',
   'Bewährte Pläne: Compound-Übungen zuerst, 3 Sets pro Übung. Du machst immer den nächsten Tag.':
@@ -320,7 +319,7 @@ export const en: Record<string, string> = {
   'Brustpresse (Kabel)': 'Chest Press (Cable)',
   'Brustpresse (hinten)': 'Chest press (back)',
   'Brustpresse am Fenster': 'Chest press by the window',
-  'Brustpresse in 3D': 'Chest press in 3D',
+  'Brustpresse in Bewegung': 'Chest press in motion',
   'Brustpresse · dein letzter Set': 'Chest press · your last set',
   'Bulgarische Kniebeuge': 'Bulgarian split squat',
   Butterfly: 'Pec deck',
@@ -903,9 +902,8 @@ export const en: Record<string, string> = {
   'Je mehr Sätze ein Muskel bekommen hat, desto kräftiger das Rot. Die Zahl neben dem Muskel sind seine Sätze.':
     'The more sets a muscle got, the stronger the red. The number next to the muscle is its sets.',
   'Jede {0}. Woche ab dem ersten Training mit diesem Plan.{1}': 'Every {0}th week from your first workout with this plan.{1}',
-  'Jede Übung in 3D erklärt.': 'Every exercise explained in 3D.',
   'Jede Übung mehrmals pro Woche – so sitzt die Technik schnell': 'Every exercise several times a week – your technique clicks fast',
-  'Jede Übung zeigen wir dir in 3D': 'We show you every exercise in 3D',
+  'Jede Übung zeigen wir dir Schritt für Schritt': 'We show you every exercise step by step',
   'Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.': 'Each muscle is trained once a week, with several exercises.',
   'Jeder Muskel kommt in jedem Training dran': 'Every muscle gets trained every session',
   'Jeder Muskel kommt in jedem Training dran – fällt mal ein Tag aus, ist trotzdem alles trainiert.':
@@ -1478,7 +1476,6 @@ export const en: Record<string, string> = {
   'Reverse Flys (Kurzhantel)': 'Rear delt fly (Dumbbell)',
   'Reverse Hyperextension': 'Reverse Hyperextension',
   'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)': 'Red: target muscle · Blue: synergist (trained indirectly)',
-  'Rot: trainierte Muskeln': 'Red: trained muscles',
   Rotationsmaschine: 'Rotary torso machine',
   Rotatorenmanschette: 'Rotator cuff',
   Rudergerät: 'Rowing machine',
@@ -1535,8 +1532,8 @@ export const en: Record<string, string> = {
   Satzart: 'Set type',
   'Schaffst du in allen Sets das obere Ende (z. B. 12), nimm das nächste Gewicht. HopTrack schlägt es dir vor.':
     'Once you hit the top of the range (e.g. 12) in every set, go up a weight. HopTrack suggests it for you.',
-  'Schau dir die Bewegung vorher in 3D an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.':
-    'Watch the movement in 3D first – with the muscles that work and the most common mistakes. So you feel confident while training.',
+  'Schau dir die Bewegung vorher an – mit den Muskeln, die arbeiten, und den häufigsten Fehlern. So fühlst du dich im Training sicher.':
+    'Watch the movement first – with the muscles that work and the most common mistakes. So you feel confident while training.',
   Scheibenrechner: 'Plate calculator',
   Schließen: 'Close',
   'Schon Trainings in Hevy oder Strong?': 'Already have workouts in Hevy or Strong?',
@@ -1972,7 +1969,6 @@ export const en: Record<string, string> = {
     'We may remove or correct content that violates these rules and suspend accounts for repeated violations. You can delete your account yourself at any time.',
   'Wir empfehlen, du entscheidest.': 'We recommend, you decide.',
   'Wir haben dir eine E-Mail an {0} geschickt. Gib den Code daraus hier ein:': 'We sent an email to {0}. Enter the code from it here:',
-  'Wir starten mit Maschinen – die Technik zeigen wir dir in 3D': 'We start with machines – we show you the technique in 3D',
   'Wird als eigener Plan angelegt – du kannst ihn danach frei anpassen.': 'Will be created as your own plan – you can freely adjust it afterwards.',
   'Wird übernommen …': 'Importing …',
   'Wo trainierst du heute?': 'Where are you training today?',
@@ -2101,7 +2097,8 @@ export const en: Record<string, string> = {
   'zeigt dir je Übung dein letztes Ergebnis, ein Ziel für heute und wann du steigern kannst.':
     'shows your last result for each exercise, a target for today and when to add weight.',
   'zeigt im Plan das „Weekly Volume“ je Muskel.': 'shows the weekly volume per muscle in your plan.',
-  'zeigt jede Übung als 3D-Animation mit Zielmuskeln und typischen Fehlern.': 'shows every exercise as a 3D animation with target muscles and common mistakes.',
+  'zeigt unter „Technik“ jede Übung in Bewegung, mit Zielmuskeln und typischen Fehlern.':
+    'shows every exercise in motion under “Technique”, with target muscles and common mistakes.',
   'zu wenig': 'too little',
   'zuhause zuletzt {0}': 'at home last {0}',
   zuletzt: 'last time',
@@ -2233,7 +2230,6 @@ export const en: Record<string, string> = {
   'Übungen aufräumen': 'Clean up exercises',
   'Übungen automatisch ordnen': 'Order exercises automatically',
   'Übungen für {0}': 'Exercises for {0}',
-  'Übungen mit 3D-Ansicht, Zielmuskeln und Tipps': 'Exercises with 3D view, target muscles and tips',
   'Übungen passend zu {0}': 'Exercises matched to {0}',
   'Übungen sind': 'exercises are',
   'Übungen stärker geworden': 'exercises got stronger',

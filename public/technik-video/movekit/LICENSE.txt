@@ -1,7 +1,0 @@
-Die Videos in diesem Ordner stammen von MoveKit (https://movekit.com) und sind lizenziert,
-nicht frei verwendbar: MoveKit License Agreement v1.3 – https://movekit.com/license
-Sie dürfen nur innerhalb von HopTrack gezeigt werden. Weitergabe, Download-Angebote oder
-Nutzung in anderen Projekten sind nicht erlaubt.
-
-The videos in this folder are licensed from MoveKit (https://movekit.com), not open content.
-Licensed, not sold. See the MoveKit License Agreement v1.3: https://movekit.com/license
