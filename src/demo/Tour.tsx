@@ -26,6 +26,9 @@ function SetVisual() {
           <span className="block font-bold leading-tight">{tr('Brustpresse')}</span>
           <span className="text-xs text-slate-400">{tr('Studio Ehrenfeld')}</span>
         </span>
+        <span className="ml-auto self-center text-3xl font-extrabold tracking-tight">
+          50 <span className="text-sm font-semibold text-slate-400">kg</span>
+        </span>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {tiles.map((t, i) => (
@@ -45,9 +48,6 @@ function SetVisual() {
           </span>
         ))}
       </div>
-      <p className="mt-3 text-center text-4xl font-extrabold tracking-tight">
-        50 <span className="text-base font-semibold text-slate-400">kg</span>
-      </p>
       <div className="mt-3 flex items-center justify-center gap-2 tabular-nums text-black">
         {[8, 9, 10, 11, 12].map((n) =>
           n === 10 ? (
