@@ -40,6 +40,9 @@ describe('3D-Bewegungen laufen ruhig und bleiben über dem Boden', () => {
           (Q[n] ??= []).push(j.getWorldQuaternion(new THREE.Quaternion()));
         }
         for (const S of ['R', 'L'] as const) {
+          // Hilfsgelenk der Schultermuskeln: klappte bei Armen über Kopf um, obwohl alle Gelenke ruhig liefen
+          (P[`Schultermuskel${S}`] ??= []).push(b.delt![S].getWorldPosition(new THREE.Vector3()));
+          (Q[`Schultermuskel${S}`] ??= []).push(b.delt![S].getWorldQuaternion(new THREE.Quaternion()));
           low = Math.min(low, b.joints[`ankle${S}`].localToWorld(HEEL.clone()).y);
           for (const f of FOREFOOT) low = Math.min(low, b.toes![S].localToWorld(f.clone()).y);
         }

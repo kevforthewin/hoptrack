@@ -138,6 +138,8 @@ export interface Cfg {
   period?: number;
   /** Handgelenk seitlich abknicken lassen, damit die Knöchel entlang der Stange liegen (Standard: an; false schaltet ab) */
   wristDev?: boolean;
+  /** ruhender Oberarm: dreht beim Strecken nicht um die eigene Achse */
+  calmArm?: boolean;
   /** Hängen: Hände bleiben an der Stange (Pose 0, um so viel m angehoben – Füße frei), der Körper bewegt sich */
   hang?: number;
   /** Arme bis auf wenige Grad gestreckt, wenn die Hand weit weg ist (Heben, Hängen) – sonst endet die Bewegung mit ~20° Beugung */
@@ -239,7 +241,8 @@ const CFG: Record<string, Cfg> = {
     },
   },
   pushdown: { handX: 0.17, elbowOut: 0.1, grip: 'over', az: 100 },
-  'overhead-triceps': { handX: 0.13, elbowOut: 0.25, grip: null, fist: 60, az: 60 },
+  // Unterarme laufen in der Ebene des Oberarms (Hände schulterbreit, Ellenbogen nach vorne) – sonst dreht der Oberarm beim Strecken
+  'overhead-triceps': { calmArm: true, handX: 0.19, elbowOut: 0, armPole: [0.1, 0.2, 1], grip: null, fist: 60, az: 60 },
   // Rücken
   // feste Griffbreite (~2× Schulterbreite): die Stange ist starr
   pulldown: { front: 'pulldown-back', grip: 'over', fixedHandX: 0.37, armPole: [0.6, -1, -0.1], az: 145, wristDev: false },
@@ -273,6 +276,7 @@ const CFG: Record<string, Cfg> = {
   // Face Pull: Seil auf Stirnhöhe; Ellenbogen gehen auf Schulterhöhe weit nach außen-hinten,
   // am Ende drehen die Unterarme nach oben (Hände neben den Ohren, „Doppelbizeps“). Schulter-relativ, x nach außen
   'face-pull': {
+    calmArm: true,
     grip: [0, 1, 0],
     fist: 75,
     az: 150,
@@ -296,8 +300,8 @@ const CFG: Record<string, Cfg> = {
   // Bizeps
   curl: { handX: 0.21, elbowOut: 0, grip: 'under', az: 35, wristDev: false },
   'cable-curl': { handX: 0.2, elbowOut: 0, grip: 'under', az: 78 },
-  preacher: { handX: 0.18, elbowOut: 0, grip: 'under', az: 50 },
-  'hammer-curl': { handX: 0.21, elbowOut: 0, grip: 'hammer', az: 35 },
+  preacher: { calmArm: true, handX: 0.18, elbowOut: 0, grip: 'under', az: 50 },
+  'hammer-curl': { handX: 0.21, elbowOut: 0, grip: 'hammer', calmArm: true, az: 35 },
   // Beine
   squat: {
     front: 'squat-front',
@@ -723,6 +727,7 @@ CFG['lateral-raise-machine'] = {
   arms: { start: { elbow: [0.03, -0.29, 0.02], hand: [0.05, -0.28, 0.36] }, end: { elbow: [0.28, -0.05, 0.03], hand: [0.3, -0.03, 0.38] } },
 };
 CFG['cable-lateral-raise'] = {
+  calmArm: true,
   base: SIT_STAND,
   grip: 'neutral',
   fwd: 0.14,
@@ -743,7 +748,7 @@ CFG['incline-db-curl'] = { ...CFG.curl, az: 50 };
 CFG['db-fly'] = { ...CFG.bench, grip: 'neutral', arms: undefined, arc: { bend: 25, from: 84, to: -5, up: -0.03 } };
 // Hantel vor der Brust: Hände dicht beieinander unter dem Kinn
 CFG['goblet-squat'] = { ...CFG.squat, handsAt: { space: 'chest', at: [0.06, 0.32, 0.24], pole: [0.3, -1, 0.3] }, grip: 'neutral', wristDev: false, toeOut: 25, footX: 0.23 };
-CFG['db-overhead-triceps'] = { ...CFG['overhead-triceps'], handX: 0.16, az: 40 };
+CFG['db-overhead-triceps'] = { ...CFG['overhead-triceps'], az: 40 };
 // Sumo: Füße weit, Zehen nach außen, Hände schulterbreit innerhalb der Knie
 CFG['sumo-deadlift'] = { ...CFG.deadlift, footX: 0.4, toeOut: 38, kneeOut: 0.9, adjust: hangingBar({ x: 0.16, z: 0.1, legs: true }) };
 // eng: Hände gut schulterbreit, Ellenbogen am Körper, Stange unten an der unteren Brust, oben über der Schulter
@@ -838,9 +843,10 @@ CFG['upright-row'] = {
     end: { elbow: [0.25, -0.04, -0.03], hand: [-0.03, -0.14, 0.17] },
   },
 };
-CFG['skullcrusher'] = { handX: 0.14, elbowOut: 0.1, grip: 'over', share: 1, az: 40 };
+CFG['skullcrusher'] = { handX: 0.14, elbowOut: 0.1, calmArm: true, grip: 'over', share: 1, az: 40 };
 // Ellenbogen innen am rechten Oberschenkel, linke Hand stützt sich auf dem linken Knie ab
 CFG['concentration-curl'] = {
+  calmArm: true,
   handX: 0.05,
   elbowOut: 0,
   grip: 'under',
@@ -975,7 +981,7 @@ export function spec3D(id: string): Spec3D | undefined {
       frames: ((fr: P3[]) =>
         steadyElbows(cfg.hang !== undefined ? fr.map((f) => ({ ...f, anchor: { pose: fr[0], lift: cfg.hang! } })) : cfg.ballPivot ? pivotOnBall(fr) : fr, loop))(
         side2d
-          .map((p, i) => ({ ...sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]), wristDev: cfg.wristDev !== false }))
+          .map((p, i) => ({ ...sideToP3(p, cfg, front2d?.[i], fm?.seated, ks[i], left2d[i]), wristDev: cfg.wristDev !== false, calmArm: cfg.calmArm }))
           .map((f, i) => (cfg.adjust ? cfg.adjust(f, ks[i]) : f)),
       ),
       highlight: m.highlight,
@@ -991,7 +997,13 @@ export function spec3D(id: string): Spec3D | undefined {
     spec = {
       id,
       title: m.title,
-      frames: steadyElbows(id === 'ext-rotation' ? ks.map(extRotation) : RAISES[id] ? ks.map(RAISES[id]) : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i]))),
+      frames: steadyElbows(
+        id === 'ext-rotation'
+          ? ks.map(extRotation)
+          : RAISES[id]
+            ? ks.map(RAISES[id]).map((f) => ({ ...f, calmArm: cfg.calmArm }))
+            : front2d.map((fp, i) => frontToP3(m, fp, cfg, ks[i])),
+      ),
       highlight: m.highlight,
       secondary: m.secondary ?? [],
       src: m,

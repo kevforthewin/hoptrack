@@ -57,6 +57,8 @@ export interface P3 {
   L: { arm: Arm3; leg: Leg3 };
   /** Handgelenk darf seitlich abknicken, damit die Knöchellinie dem Griff folgt (Stange im Nacken) */
   wristDev?: boolean;
+  /** Oberarm ruht (Curls, Trizeps, Seitheben): bei fast gestrecktem Arm gilt die Ellenbogen-Vorgabe statt der seitlichen Handlage */
+  calmArm?: boolean;
   /** Hängen (Klimmzug): Griffe bleiben, wo sie in `pose` sind (plus `lift` nach oben) – der ganze Körper wird verschoben */
   anchor?: { pose: P3; lift: number };
 }
@@ -99,6 +101,7 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
     L: side('L'),
     anchor: a.anchor,
     wristDev: a.wristDev,
+    calmArm: a.calmArm,
   };
 }
 
@@ -176,7 +179,7 @@ function solveChain(b: Body3D, c: Chain, target: THREE.Vector3, pole: THREE.Vect
 }
 
 /** Oberarm/Oberschenkel auf `midTarget` richten, Unterarm/Unterschenkel auf `aim` (feste Gelenkposition statt IK) */
-function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vector3, pole: THREE.Vector3) {
+function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vector3, pole: THREE.Vector3, calm = false) {
   const J = b.joints;
   const s = J[c.root].getWorldPosition(new THREE.Vector3());
   const u = midTarget.clone().sub(s).normalize();
@@ -186,7 +189,8 @@ function aimChain(b: Body3D, c: Chain, midTarget: THREE.Vector3, aim: THREE.Vect
   // gestrecktem Gelenk nicht hin- und herspringt (sonst dreht sich der Oberarm schlagartig um bis zu 180°)
   const p = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u)));
   const kp = p.lengthSq() > 1e-8 ? new THREE.Vector3().crossVectors(p.normalize(), u) : new THREE.Vector3();
-  let k = new THREE.Vector3().crossVectors(u, f).addScaledVector(kp, 0.15);
+  let k = new THREE.Vector3().crossVectors(u, f);
+  k.addScaledVector(kp, 0.15 + (calm ? 0.85 : 0) * (1 - THREE.MathUtils.smoothstep(k.length(), 0.1, 0.7)));
   if (k.lengthSq() < 1e-8) k = kp.lengthSq() > 1e-8 ? kp : new THREE.Vector3(1, 0, 0);
   const axis = k.normalize().multiplyScalar(-c.bend);
   setWorldQuat(J[c.root], straightFrame(u, axis, qB).multiply(b.rest[c.root] ?? qA.identity()));
@@ -553,6 +557,20 @@ function deviateWrist(b: Body3D, side: Side, grip: THREE.Vector3) {
   setWorldQuat(wrist, qB.setFromAxisAngle(n, ang).multiply(qA));
 }
 
+/**
+ * Halbe Drehung des Oberarms. Über Kopf ist der Arm insgesamt um mehr als 180° gedreht; der kürzere Weg läge dann auf der
+ * anderen Seite und die Schulter klappte schlagartig um. Der Arm dreht aus der Ruhelage weit nach außen, kaum nach innen:
+ * was wie mehr als 135° Innendrehung aussieht, ist die Fortsetzung der Außendrehung.
+ */
+function halfTurn(q: THREE.Quaternion, armDir: THREE.Vector3, side: Side, out: THREE.Quaternion) {
+  const s = q.w < 0 ? -1 : 1;
+  const along = (s * (q.x * armDir.x + q.y * armDir.y + q.z * armDir.z)) / armDir.length();
+  const inward = 2 * Math.atan2(along, s * q.w) * (side === 'R' ? 1 : -1) < -Math.PI * 0.75;
+  const f = inward ? -s : s;
+  // halber Winkel = Mittel aus Ruhelage und Drehung; bei fast 360° kämen beide zur Deckung, so weit dreht kein Arm
+  return out.set(q.x * f, q.y * f, q.z * f, q.w * f + 1).normalize();
+}
+
 /** Arme per IK auf die Ziele der Pose stellen (Schlüsselbeine müssen schon stehen) */
 function solveArms(b: Body3D, p: P3) {
   const J = b.joints;
@@ -572,7 +590,7 @@ function solveArms(b: Body3D, p: P3) {
     // Der Versatz ändert sich von Schritt zu Schritt kaum → konvergiert auch bei gestrecktem oder stark gebeugtem Arm.
     for (let it = 0; it < 5; it++) {
       J[`wrist${side}`].quaternion.identity();
-      if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole);
+      if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole, p.calmArm);
       else solveChain(b, chain, wristTarget, pole);
       if (arm.grip) {
         twistForGrip(b, side, v(arm.grip));
@@ -590,7 +608,7 @@ function solveArms(b: Body3D, p: P3) {
     // Deltamuskel-Hilfsgelenk: halbe Drehung des Oberarms
     const h = b.delt?.[side];
     if (h) {
-      h.quaternion.identity().slerp(J[`shoulder${side}`].quaternion, 0.5);
+      halfTurn(J[`shoulder${side}`].quaternion, J[`elbow${side}`].position, side, h.quaternion);
       h.updateMatrixWorld(true);
     }
   }

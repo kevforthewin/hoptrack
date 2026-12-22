@@ -57,6 +57,7 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from(dec('si', 4, n, 'ATTRIBUTES')), 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(dec('sw', 4, n, 'ATTRIBUTES'), 4, true));
   bendableToes(g, skeleton);
+  tuckArmMuscles(g, skeleton, region, regions);
   g.setAttribute('tendon', new THREE.BufferAttribute(ten, 1, true));
   g.setAttribute('tenHl', new THREE.BufferAttribute(tenHl, 1, true));
   g.setAttribute('skinPart', new THREE.BufferAttribute(skinPart, 1, false));
@@ -139,6 +140,44 @@ function bendableToes(g: THREE.BufferGeometry, skeleton: THREE.Skeleton) {
     }
   }
 }
+
+/**
+ * Oberarmmuskeln enden am Schulterblatt, nicht am Oberarm: ihr oberes Ende folgt dem halb mitdrehenden Schultergelenk.
+ * Sonst steht bei Armen über Kopf der Trizeps als offene Schnittkante vorne auf der Brust.
+ */
+function tuckArmMuscles(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, region: Uint8Array, regions: string[]) {
+  const pos = g.attributes.position.array as Float32Array;
+  const si = g.attributes.skinIndex.array as Uint16Array;
+  const sw = g.attributes.skinWeight.array as Uint8Array;
+  const at = (n: string) => skeleton.bones.findIndex((b) => b.name === n);
+  const bind = (i: number) => new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[i].clone().invert());
+  const arm = new Set(['triceps', 'biceps'].map((r) => regions.indexOf(r)));
+  const p = new THREE.Vector3();
+  for (const S of ['R', 'L']) {
+    const shoulder = at(`shoulder${S}`);
+    const delt = at(`delt${S}`);
+    if (delt < 0) continue;
+    const o = bind(shoulder);
+    const axis = bind(at(`elbow${S}`))
+      .sub(o)
+      .normalize();
+    for (let v = 0; v < pos.length / 3; v++) {
+      if (!arm.has(region[v])) continue;
+      p.fromArray(pos, v * 3);
+      if (Math.sign(p.x) !== Math.sign(o.x)) continue;
+      const keep = THREE.MathUtils.smoothstep(p.sub(o).dot(axis), TUCK[0], TUCK[1]);
+      if (keep >= 1) continue;
+      // alle Anteile auf Oberarm + Schultergelenk vereinen (Rumpfanteile zögen die Kante zurück auf die Brust)
+      const w = Math.round(255 * keep);
+      for (let j = 0; j < 4; j++) sw[v * 4 + j] = 0;
+      si[v * 4] = shoulder;
+      sw[v * 4] = w;
+      si[v * 4 + 1] = delt;
+      sw[v * 4 + 1] = 255 - w;
+    }
+  }
+}
+const TUCK = [-0.02, 0.1];
 
 /** Muskelmasse um den Faktor k (z. B. 0,85) zu den Knochenachsen ziehen */
 function slimToBones(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, k: number) {

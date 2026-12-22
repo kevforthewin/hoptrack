@@ -147,6 +147,17 @@ describe('Biomechanik: was stehen muss, steht', () => {
       expect(Math.abs(grip().z - start.z), `k=${i / 20}`).toBeLessThan(0.05);
     }
   });
+  it('Rudergerät: erst Beine, dann Arme – und umgekehrt zurück', () => {
+    let pull = 0;
+    for (let i = 0; i <= 40; i++) {
+      pose('rower', i / 40);
+      const m = measure(b);
+      // solange die Knie deutlich gebeugt sind, bleiben die Arme lang
+      if (m.kneeFlex > 65) expect(m.elbowFlex, `k=${i / 40}, Knie ${m.kneeFlex}°`).toBeLessThan(30);
+      pull = Math.max(pull, m.elbowFlex);
+    }
+    expect(pull).toBeGreaterThan(100);
+  });
   it('Crunch: Becken bleibt liegen, die Schultern kommen hoch', () => {
     expect(drift('crunch-floor', () => at('hipR'))).toBeLessThan(0.01);
     pose('crunch-floor', 0);

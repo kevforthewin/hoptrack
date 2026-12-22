@@ -35,6 +35,22 @@ const stand = (torso: number, thigh: number, shin: number, arms: Partial<Pose> =
   ...arms,
 });
 
+/** Rudergerät: Sitz bei x = `seat`, Rumpfwinkel, Abstand der Hände vor der Schulter; die Füße stehen fest */
+const rowing = (seat: number, torso: number, reach: number, elbow: 'down' | 'back'): Pose => ({
+  root: [seat, 151],
+  rootAt: 'pelvis',
+  torso,
+  upperArm: 0,
+  forearm: 0,
+  thigh: 0,
+  shin: 0,
+  foot: [150 - seat, 13],
+  knee: 'up',
+  footAngle: 130,
+  hand: [reach, 23],
+  elbow,
+});
+
 const SIDE: Movement[] = [
   // ---------------- Brust ----------------
   {
@@ -1109,27 +1125,19 @@ SIDE.push(
   {
     id: 'rower',
     title: 'Rudergerät',
-    // Durchzug (Beine → Oberkörper → Arme) schneller als das Vorrollen (Arme → Oberkörper → Beine)
-    start: {
-      root: [113, 151],
-      rootAt: 'pelvis',
-      torso: 154,
-      upperArm: 0,
-      forearm: 0,
-      thigh: 0,
-      shin: 0,
-      foot: [37, 13],
-      knee: 'up',
-      footAngle: 130,
-      hand: [49.8, 22.5],
-      elbow: 'down',
-    },
+    // Reihenfolge wie beim Rudern gelehrt: Durchzug Beine → Rumpf → Arme, Vorrollen Arme → Rumpf → Beine
+    start: rowing(113, 154, 49.8, 'down'),
     keys: [
-      { root: [95, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [55, 13], knee: 'up', footAngle: 130, hand: [46.5, 23], elbow: 'down' },
-      { root: [71, 151], rootAt: 'pelvis', torso: 203, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [15.5, 24], elbow: 'back' },
-      { root: [71, 151], rootAt: 'pelvis', torso: 188, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [79, 13], knee: 'up', footAngle: 130, hand: [44.5, 23.5], elbow: 'down' },
+      rowing(101, 155, 50.3, 'down'),
+      rowing(85, 161, 50, 'down'),
+      rowing(73, 181, 46.5, 'down'),
+      rowing(69.5, 199, 30, 'back'),
+      rowing(69.5, 202, 18.5, 'back'),
+      rowing(69.5, 199, 31, 'back'),
+      rowing(71, 182, 46.5, 'down'),
+      rowing(82, 161, 50, 'down'),
     ],
-    end: { root: [76, 151], rootAt: 'pelvis', torso: 156, upperArm: 0, forearm: 0, thigh: 0, shin: 0, foot: [75, 13], knee: 'up', footAngle: 130, hand: [49.6, 23], elbow: 'down' },
+    end: rowing(100, 155, 50.3, 'down'),
     loop: true,
     highlight: ['lats', 'quads', 'glutes'],
     secondary: ['biceps', 'rearDelt', 'hamstrings', 'lowerBack'],
