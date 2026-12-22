@@ -1,10 +1,9 @@
 import { tr, trName } from '../i18n';
-/** „Technik“: drehbare 3D-Figur (Standard), 2D-Ansichten und kurze Anleitung zu einer Übung */
+/** „Technik“: drehbare 3D-Figur (bei einigen Übungen zusätzlich eine Videoschleife) und kurze Anleitung zu einer Übung */
 import { lazy, Suspense, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal, Segmented } from './ui';
-import { ExerciseDemo } from './ExerciseDemo';
-import { type AnyMovement } from '../domain/movement';
+import { isFront, type AnyMovement } from '../domain/movement';
 import { type Roles } from '../domain/muscleMap';
 import { MuscleLegend, MuscleMap } from './MuscleMap';
 import { tipsFor } from '../domain/exerciseTips';
@@ -30,25 +29,25 @@ export const videoFor = (views: AnyMovement[]): Video | undefined => {
 // kurz, eine Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen
 const CREDIT = 'Figur: „Ecorche“ von Galan, CC BY 4.0 (verändert)';
 
-/** Mehrere Ansichten (z. B. von hinten / von der Seite) per Umschalter */
 export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovement[]; title: string; roles?: Roles; onClose: () => void }) {
-  // Video (falls vorhanden) bzw. 3D ist der Standard; die 2D-Ansichten folgen als weitere Reiter
+  // Videoschleife ist, falls vorhanden, der Standard; 3D bleibt als zweiter Reiter
   const video = videoFor(views);
-  const [idx, setIdx] = useState(video ? -1 : views.length);
-  const isVideo = idx === -1;
-  const is3d = idx === views.length;
-  const movement = views[Math.min(Math.max(idx, 0), views.length - 1)] ?? views[0];
-  const options = [
-    ...(video ? [{ value: '-1', label: tr('Animation') }] : []),
-    { value: String(views.length), label: '3D' },
-    ...views.map((v, i) => ({ value: String(i), label: v.view === 'front' ? tr('vorne') : v.view === 'back' ? tr('hinten') : tr('Seite') })),
-  ];
+  const [isVideo, setIsVideo] = useState(!!video);
+  // Texte aus der Seitenansicht: dieselbe Bewegung zeigt auch die 3D-Figur
+  const movement = views.find((v) => !isFront(v)) ?? views[0];
   return (
     <Modal open onClose={onClose} title={trName(title)}>
       <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-orange-400">{tr('Technik')}</p>
-      {options.length > 1 && (
+      {video && (
         <div className="mb-3">
-          <Segmented value={String(idx)} onChange={(v) => setIdx(Number(v))} options={options} />
+          <Segmented
+            value={isVideo ? 'video' : '3d'}
+            onChange={(v) => setIsVideo(v === 'video')}
+            options={[
+              { value: 'video', label: tr('Animation') },
+              { value: '3d', label: '3D' },
+            ]}
+          />
         </div>
       )}
       <div className={`overflow-hidden rounded-2xl ${isVideo ? '' : 'bg-black/60 py-2'}`}>
@@ -63,28 +62,21 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
             className={`block w-full ${video!.movekit ? 'aspect-square bg-[#ECECE9]' : 'aspect-[9/10] bg-[#161618]'}`}
             aria-label={tr('Animation: {0}', [trName(title)])}
           />
-        ) : is3d ? (
+        ) : (
           <Suspense fallback={<div className="flex h-80 items-center justify-center text-sm text-slate-500">{tr('3D wird geladen …')}</div>}>
             <Exercise3D ids={views.map((v) => v.id)} />
           </Suspense>
-        ) : (
-          <ExerciseDemo key={movement.id} movement={movement} />
         )}
       </div>
-      {is3d && (
+      {!isVideo && (
         <p className="mt-1 text-center text-xs text-slate-400">
           {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
           <span className="mt-0.5 block text-xs text-slate-500">{tr(CREDIT)}</span>
         </p>
       )}
       {isVideo && !video!.movekit && <p className="mt-1 text-center text-xs text-slate-500">{tr(CREDIT)}</p>}
-      {!is3d && !isVideo && views.length === 1 && movement.view && movement.view !== 'side' && (
-        <p className="mt-1 text-center text-xs font-semibold text-slate-400">{tr('Ansicht {0}', [movement.view === 'front' ? 'von vorne' : 'von hinten'])}</p>
-      )}
       <p className="mt-1 text-center text-xs text-slate-500">
-        {isVideo && video!.movekit
-          ? tr('Rot: trainierte Muskeln')
-          : tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert){0}', [is3d || isVideo ? '' : ` · ${tr('Schatten: Startposition')}`])}
+        {isVideo && video!.movekit ? tr('Rot: trainierte Muskeln') : tr('Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)')}
       </p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">

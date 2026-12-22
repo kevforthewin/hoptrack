@@ -338,8 +338,13 @@ test('Technik als Videoschleife (Brustpresse): spielt ab, 3D bleibt als Reiter',
   await expect(video).toHaveAttribute('src', /technik-video\/press\.mp4$/);
   // läuft wirklich (Datei geladen, Zeit schreitet voran)
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10000 }).toBeGreaterThan(0.2);
-  await expect(page.getByRole('button', { name: '3D', exact: true })).toBeVisible();
   await expect(page.getByText(/Ecorche/)).toBeVisible();
+  // nur diese zwei Reiter (keine gezeichneten Ansichten „Seite/vorne/hinten“)
+  const dialog = page.getByRole('dialog', { name: 'Brustpresse' });
+  await expect(dialog.getByRole('button', { name: /^(Animation|3D|Seite|vorne|hinten)$/ })).toHaveText(['Animation', '3D']);
+  await dialog.getByRole('button', { name: '3D', exact: true }).click();
+  await expect(video).toHaveCount(0);
+  await expect(dialog.getByRole('img', { name: /3D-Animation/ }).locator('canvas')).toBeVisible();
 });
 
 test('Technik als MoveKit-Clip (Klimmzüge): spielt ab, ohne Figur-Lizenzzeile', async ({ page }) => {
@@ -369,6 +374,9 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   await expect(card).toBeVisible();
   await sheet.getByRole('button', { name: 'Technik: Hammercurl', exact: true }).click();
   await expect(page.getByText('Orientierung, keine Trainerberatung', { exact: false })).toBeVisible();
+  // ohne Videoschleife: direkt die 3D-Figur, keine Reiter
+  await expect(page.getByRole('img', { name: /3D-Animation/ }).locator('canvas')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Hammercurl' }).getByRole('button', { name: /^(3D|Seite|vorne|hinten)$/ })).toHaveCount(0);
   // eigene Tipps zur Übung
   await expect(page.getByRole('heading', { name: 'Tipps' })).toBeVisible();
   await expect(page.getByText('Daumen zeigen die ganze Zeit nach oben.')).toBeVisible();

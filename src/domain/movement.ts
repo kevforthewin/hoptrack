@@ -1,4 +1,3 @@
-import { tr } from '../i18n';
 /**
  * Bewegungs-Animationen für Übungserklärungen: eine 2D-Figur (Seitenansicht, Blick nach rechts),
  * deren Gelenkwinkel zwischen Start- und Endposition interpoliert werden.
@@ -267,4 +266,3 @@ export interface Movement {
 /** Seiten- oder Front-/Rückansicht */
 export type AnyMovement = Movement | FrontMovement;
 export const isFront = (m: AnyMovement): m is FrontMovement => m.view === 'front' || m.view === 'back';
-export const viewLabel = (m: AnyMovement) => (m.view === 'front' ? tr('Von vorne') : m.view === 'back' ? tr('Von hinten') : tr('Von der Seite'));
