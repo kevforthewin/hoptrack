@@ -9,7 +9,7 @@ import { sideGap, type Lift } from '../../domain/lifts';
 import { fmtDate, fmtShortDate } from '../../domain/units';
 import type { Exercise } from '../../model/types';
 import { ExerciseDetailInfo } from './infoTexts';
-import { deviceLabel, FilterPill, LiftCurve, setsLine, setText, useNextTargets } from './liftParts';
+import { changeText, deviceLabel, FilterPill, headline, LiftCurve, setsLine, setText, useNextTargets, type NextTarget } from './liftParts';
 import { ALL_GYMS, type ProgressData } from './progressData';
 
 /** Trainings in der Liste, bevor „Alle anzeigen“ kommt */
@@ -29,8 +29,7 @@ export function ExerciseView({ exercise, data, gym, range, back }: { exercise: E
       <PageHeader title={name.title} subtitle={[...name.tags, muscle, lifts.length === 1 && label].filter(Boolean).join(' · ')} back={back} />
       {!lift ? (
         <Card>
-          <p className="text-[19px] font-bold">{tr('Noch nicht trainiert.')}</p>
-          <p className="mt-1 text-[15px] text-slate-400">{tr('Nach dem ersten Training siehst du hier deine Sets.')}</p>
+          <p className="text-[19px] font-bold">{tr('Noch nicht trainiert')}</p>
         </Card>
       ) : (
         <>
@@ -48,20 +47,7 @@ export function ExerciseView({ exercise, data, gym, range, back }: { exercise: E
           </div>
           <div className="space-y-3">
             <Progress lift={lift} type={exercise.type} />
-            <div className="grid grid-cols-2 gap-3">
-              <BestSet lift={lift} type={exercise.type} wide={!next} />
-              {next && (
-                <Card>
-                  <p className="text-[13px] text-slate-500">{tr('Nächstes Mal')}</p>
-                  <p
-                    className={`mt-0.5 whitespace-pre-line font-bold leading-tight tabular-nums text-goal ${next.text.includes('\n') ? 'text-[16px]' : 'text-[17px] min-[360px]:text-[20px]'}`}
-                  >
-                    {next.text}
-                  </p>
-                  <p className="text-[13px] text-slate-500">{next.lighter ? tr('leichter, dann neu aufbauen') : next.more ? tr('mehr Gewicht') : tr('1. Set')}</p>
-                </Card>
-              )}
-            </div>
+            <Facts lift={lift} type={exercise.type} next={next} />
             <Sides lift={lift} type={exercise.type} />
             <Recent key={lift.key} lift={lift} type={exercise.type} />
           </div>
@@ -72,47 +58,35 @@ export function ExerciseView({ exercise, data, gym, range, back }: { exercise: E
 }
 
 function Progress({ lift, type }: { lift: Lift; type: Exercise['type'] }) {
-  const { pts, peak } = lift;
-  const last = lift.all.at(-1)!;
-  const strong = (s: string) => <span className="whitespace-nowrap text-goal">{s}</span>;
-  // „Gesteigert auf {0}“ mit hervorgehobenem Set
-  const around = (text: string, value: string) => {
-    const [a, b] = text.split('{0}');
-    return (
-      <>
-        {a}
-        {strong(value)}
-        {b}
-      </>
-    );
-  };
-  const start = pts[0] && tr('Am {0}: {1}', [fmtShortDate(pts[0].ts), setText(type, pts[0].top)]);
-  const [title, sub] =
-    lift.state === 'up'
-      ? [around(tr('Gesteigert auf {0}'), setText(type, peak!.top)), start]
-      : lift.state === 'stall'
-        ? [tr('Seit {0} Trainings nicht gesteigert.', [lift.since]), tr('Stand: {0}', [setText(type, peak!.top)])]
-        : lift.state === 'down'
-          ? [tr('Zuletzt schwächer.'), tr('{0}, vorher schon {1}', [setText(type, pts.at(-1)!.top), setText(type, peak!.top)])]
-          : lift.state === 'flat'
-            ? [tr('Gleich geblieben: {0}', [setText(type, peak!.top)]), start]
-            : [
-                tr('Zuletzt {0}', [setText(type, last.top)]),
-                !lift.comparable
-                  ? tr('Unterwegs an fremden Geräten, deshalb ohne Vergleich.')
-                  : lift.all.length > 1
-                    ? tr('In diesem Zeitraum gibt es noch nichts zu vergleichen.')
-                    : tr('Ab dem zweiten Training siehst du hier deine Entwicklung.'),
-              ];
+  const { pts } = lift;
+  const change = changeText(lift);
+  const since = pts[0] && tr('seit {0}', [fmtShortDate(pts[0].ts)]);
+  const [label, sub] = {
+    up: () => [tr('Progress'), [change, since].filter(Boolean).join(' ')],
+    stall: () => [tr('Stagnation'), change],
+    down: () => [tr('Stagnation'), change && tr('{0} seit dem besten Set', [change])],
+    flat: () => [tr('Unverändert'), since],
+    single: () => [
+      tr('Letztes Training'),
+      !lift.comparable
+        ? tr('An fremden Geräten ohne Vergleich')
+        : lift.all.length > 1
+          ? tr('Zu wenig Trainings im Zeitraum für einen Vergleich')
+          : tr('Vergleich ab dem zweiten Training'),
+    ],
+  }[lift.state]();
   return (
     <Card>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[24px] font-bold leading-tight" data-testid="lift-title">
-          {title}
+      <div className="-mt-1 flex min-h-7 items-center justify-between gap-2">
+        <p className={`text-[15px] font-semibold ${lift.state === 'up' ? 'text-goal' : 'text-slate-400'}`} data-testid="lift-state">
+          {label}
         </p>
         <ExerciseDetailInfo />
       </div>
-      <p className="mt-1 text-[15px] leading-snug text-slate-400">{sub}</p>
+      <p className="text-[28px] font-bold leading-tight tabular-nums" data-testid="lift-title">
+        {setText(type, headline(lift))}
+      </p>
+      {sub && <p className="mt-0.5 text-[14px] text-slate-400">{sub}</p>}
       {lift.state !== 'single' && (
         <>
           <LiftCurve lift={lift} type={type} />
@@ -128,13 +102,26 @@ function Progress({ lift, type }: { lift: Lift; type: Exercise['type'] }) {
   );
 }
 
-function BestSet({ lift, type, wide }: { lift: Lift; type: Exercise['type']; wide: boolean }) {
+/** Nächstes Ziel und bestes Set, je eine Zeile – das beste Set nur, wenn es nicht schon oben steht */
+function Facts({ lift, type, next }: { lift: Lift; type: Exercise['type']; next?: NextTarget }) {
   const best = lift.all.reduce((a, b) => (b.v > a.v + 1e-9 ? b : a));
+  const showBest = setText(type, best.top) !== setText(type, headline(lift));
+  if (!next && !showBest) return null;
+  const row = (label: string, sub: string | undefined, value: string, color = '') => (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <dt className="text-[15px]">
+        {label}
+        {sub && <span className="block text-[13px] text-slate-500">{sub}</span>}
+      </dt>
+      <dd className={`whitespace-pre-line text-right text-[18px] font-bold tabular-nums ${color}`}>{value}</dd>
+    </div>
+  );
   return (
-    <Card className={wide ? 'col-span-2' : ''}>
-      <p className="text-[13px] text-slate-500">{tr('Bestes Set')}</p>
-      <p className="mt-0.5 text-[17px] font-bold leading-tight tabular-nums min-[360px]:text-[20px]">{setText(type, best.top)}</p>
-      <p className="text-[13px] text-slate-500">{fmtDate(best.ts)}</p>
+    <Card className="!py-1.5">
+      <dl className="divide-y divide-slate-800">
+        {next && row(tr('Nächstes Ziel'), next.lighter ? tr('bewusst leichter') : undefined, next.text, 'text-goal')}
+        {showBest && row(tr('Bestes Set'), fmtDate(best.ts), setText(type, best.top))}
+      </dl>
     </Card>
   );
 }
@@ -145,7 +132,7 @@ function Sides({ lift, type }: { lift: Lift; type: Exercise['type'] }) {
   if (!gap) return null;
   return (
     <Card>
-      <p className="text-[15px] font-bold">{gap.weak === 'links' ? tr('Links ist schwächer als rechts.') : tr('Rechts ist schwächer als links.')}</p>
+      <p className="text-[15px] font-bold">{gap.weak === 'links' ? tr('Links schwächer') : tr('Rechts schwächer')}</p>
       <dl className="mt-2 grid grid-cols-2 gap-3">
         {(['links', 'rechts'] as const).map((side) => (
           <div key={side}>

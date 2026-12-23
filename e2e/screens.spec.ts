@@ -206,31 +206,29 @@ async function openDemoProgress(page: Page) {
   await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
 }
 
-test('Fortschritt: gezählte Antworten, echte Sets statt Prozente, was hängt mit nächstem Ziel', async ({ page }) => {
+test('Fortschritt: gezählte Antworten, echte Sets statt Prozente, Progress und Stagnation', async ({ page }) => {
   await openDemoProgress(page);
   const answers = page.getByTestId('answers');
   await expect(answers.getByRole('button')).toHaveCount(3);
   const lifts = page.locator('#lifts-card');
-  const stuck = lifts.getByRole('region', { name: 'Hängt gerade' });
-  // was hängt, zählt oben nicht als gesteigert
-  const [n, of] = (await answers.getByRole('button', { name: /Übungen gesteigert/ }).getAttribute('aria-label'))!.match(/\d+/g)!.map(Number);
+  const stuck = lifts.getByRole('region', { name: 'Stagnation' });
+  // was stagniert, zählt oben nicht als Progress
+  const [n, of] = (await answers.getByRole('button', { name: /Übungen mit Progress/ }).getAttribute('aria-label'))!.match(/\d+/g)!.map(Number);
   expect(n + (await stuck.getByRole('button').count())).toBe(of);
   await expect(page.getByRole('main').getByText('%')).toHaveCount(0);
-  await expect(lifts.getByRole('region', { name: 'Zuletzt gesteigert' }).getByRole('button').first()).toContainText(/\d+\s×\s\d+ → [\d,]+\skg\s×\s\d+/);
+  // jede Zeile: echtes Set und darunter, was sich getan hat
+  await expect(lifts.getByRole('region', { name: 'Progress' }).getByRole('button').first()).toContainText(/[\d,]+\skg\s×\s\d+\+[\d,]+\s(kg|Reps?)/);
 
-  // Übung, die hängt: überall dasselbe nächste Ziel
+  // Übung, die stagniert: in der Übung dasselbe Set und das nächste Ziel
   const row = stuck.getByRole('button', { name: /Schulterpresse/ });
-  await expect(row).toContainText(/\d+× nicht gesteigert/);
-  await expect(row).toContainText(/Nächstes Mal: [\d,]+\skg\s×\s\d+/);
-  const target = (await row.innerText())
-    .match(/Nächstes Mal: (.+)/)![1]
-    .replace(/\s/g, ' ')
-    .trim();
+  await expect(row).toContainText(/seit \d+ Trainings/);
+  const set = (await row.innerText()).match(/[\d,]+\skg\s×\s\d+/)![0].replace(/\s/g, ' ');
   await row.click();
   await expect(page.getByRole('heading', { name: 'Schulterpresse', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('lift-title')).toHaveText(/^Seit \d+ Trainings nicht gesteigert\.$/);
+  await expect(page.getByTestId('lift-state')).toHaveText('Stagnation');
+  await expect(page.getByTestId('lift-title')).toHaveText(set);
+  await expect(page.locator('dl', { hasText: 'Nächstes Ziel' })).toContainText(/[\d,]+\skg\s×\s\d+/);
   await expect(page.getByTestId('lift-curve')).toBeVisible();
-  await expect(page.getByText(target, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Info: Verlauf der Übung' }).click();
   await expect(page.getByRole('dialog').getByText(/Machine Matching/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
@@ -263,7 +261,7 @@ test('Fortschritt: Muskel antippen zeigt, woher die Sets kommen, und nimmt eine 
   await expect(muscles.getByText('zu wenig', { exact: true })).toBeVisible();
   await muscles.getByRole('button', { name: /^Beinbeuger/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Beinbeuger' });
-  await expect(sheet.getByText('Woher die Sets kommen')).toBeVisible();
+  await expect(sheet.getByText('Deine Übungen')).toBeVisible();
   await expect(sheet.getByRole('button', { name: /^Beinbeuger sitzend [\d,]+$/ })).toBeVisible();
   await sheet.getByRole('button', { name: 'Beinbeuger liegend zum Plan hinzufügen' }).click();
   await sheet.getByRole('button', { name: 'Legs', exact: true }).click();
@@ -299,10 +297,10 @@ test('Fortschritt: Links/Rechts-Vergleich erscheint nur, wenn eine Seite hinterh
   await page.goto('./#/progress?ex=leg-extension');
   await page.reload();
   await expect(page.getByTestId('lift-curve')).toBeVisible();
-  await expect(page.getByText('Links ist schwächer als rechts.')).toHaveCount(0);
+  await expect(page.getByText('Links schwächer')).toHaveCount(0);
   await split(3);
   await page.reload();
-  await expect(page.getByText('Links ist schwächer als rechts.')).toBeVisible();
+  await expect(page.getByText('Links schwächer')).toBeVisible();
 });
 
 test('Sheet (Cardio): Seite dahinter scrollt nicht mit, Sheet im sichtbaren Bereich, Datum nicht breiter als das Sheet', async ({ page }) => {

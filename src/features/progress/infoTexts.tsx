@@ -10,36 +10,16 @@ const P = ({ children }: { children: string }) => <p>{children}</p>;
 export function LiftsInfo() {
   return (
     <InfoButton title={tr('Übungen')}>
-      <InfoSection title={tr('Wann ist eine Übung gesteigert?')}>
-        <P>
-          {tr(
-            'Wenn du im gewählten Zeitraum mehr geschafft hast als am Anfang: mehr Gewicht oder mehr Reps. Du siehst immer deine echten Sets, keine Prozente. Sonst würde eine schwere Beinpresse mehr zählen als Seitheben.',
-          )}
-        </P>
+      <InfoSection title={tr('Progress')}>
+        <P>{tr('Du hast im gewählten Zeitraum mehr geschafft als am Anfang: mehr Gewicht oder mehr Reps.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Was heißt „Hängt gerade“?')}>
-        <P>
-          {tr(
-            'Entweder hast du dich seit mindestens 3 Trainings nicht gesteigert, oder die letzten zwei Trainings waren beide schwächer als dein bestes. Ein einzelner schlechter Tag zählt nicht, das ist normale Tagesform. Übungen, die du seit 4 Wochen nicht gemacht hast, stehen hier nicht.',
-          )}
-        </P>
-        <P>
-          {tr(
-            'Darunter steht, was beim nächsten Training ansteht. Es ist dasselbe Ziel wie auf der Übungskarte. Manchmal ist das weniger Gewicht: kurz leichter trainieren und dann neu aufbauen hilft oft besser, als immer wieder dasselbe zu versuchen.',
-          )}
-        </P>
+      <InfoSection title={tr('Stagnation')}>
+        <P>{tr('Seit mindestens 3 Trainings keine Steigerung, oder zweimal hintereinander schwächer. Ein einzelner schlechter Tag zählt nicht.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Wie werden Sets verglichen?')}>
+      <InfoSection title={tr('Vergleich')}>
         <P>
           {tr(
-            'Pro Training zählt dein bestes Set. Ob 60 kg × 10 oder 65 kg × 8 mehr ist, rechnen wir mit der Epley-Formel aus: Gewicht × (1 + Reps ÷ 30). Bei Übungen nur mit Körpergewicht zählen die Reps.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Mehrere Gyms')}>
-        <P>
-          {tr(
-            '50 kg an der einen Beinpresse sind nicht 50 kg an der anderen. Deshalb wird jedes Gerät nur mit sich selbst verglichen. Gezeigt wird das Gerät, an dem du am meisten trainierst. Geräte, die du per Machine Matching verbunden hast, zählen als eines. Free Weights gelten überall. Fremde Maschinen unterwegs zählen nicht, Deload-Trainings auch nicht.',
+            'Pro Training zählt dein bestes Set, umgerechnet mit der Epley-Formel: Gewicht × (1 + Reps ÷ 30). Jedes Gerät wird nur mit sich selbst verglichen, gezeigt wird dein meistgenutztes. Geräte aus dem Machine Matching zählen als eines.',
           )}
         </P>
       </InfoSection>
@@ -49,23 +29,15 @@ export function LiftsInfo() {
 
 export function WeeksInfo() {
   return (
-    <InfoButton title={tr('Regelmäßigkeit')}>
+    <InfoButton title={tr('Wochenziel')}>
       <InfoSection title={tr('Was zeigt die Kachel?')}>
-        <P>{tr('Jede Säule ist eine Woche, jeder orange Block ein Krafttraining. Ein lila Strich darunter heißt: In dieser Woche hast du auch Cardio gemacht.')}</P>
+        <P>{tr('Eine Säule ist eine Woche, ein oranger Block ein Krafttraining. Der lila Strich darunter steht für Cardio.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Welche Wochen zählen für das Ziel?')}>
-        <P>
-          {tr(
-            'Alle abgeschlossenen Wochen im Zeitraum. Die laufende Woche und deine allererste kommen nur dazu, wenn du das Ziel geschafft hast. Eine verpasste Woche setzt nichts zurück. Cardio zählt nicht zum Wochenziel.',
-          )}
-        </P>
+      <InfoSection title={tr('Welche Wochen zählen?')}>
+        <P>{tr('Alle abgeschlossenen Wochen. Die laufende und deine allererste nur, wenn du das Ziel geschafft hast. Eine verpasste Woche setzt nichts zurück.')}</P>
       </InfoSection>
-      <InfoSection title={tr('Warum ist das wichtig?')}>
-        <P>
-          {tr(
-            'Muskeln wachsen nicht von einem harten Training, sondern davon, dass du über Monate dranbleibst. Setz dir lieber ein Ziel, das du fast jede Woche schaffst. Ändern kannst du es unter „Plan“.',
-          )}
-        </P>
+      <InfoSection title={tr('Ziel ändern')}>
+        <P>{tr('Unter „Plan“. Am besten ein Ziel, das du fast jede Woche schaffst.')}</P>
       </InfoSection>
     </InfoButton>
   );
@@ -110,8 +82,12 @@ export function ExerciseDetailInfo() {
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Nächstes Mal')}>
-        <P>{tr('Dasselbe Ziel, das im Training auf der Übungskarte steht. Es richtet sich nach deinem letzten Training und der Rep-Range in deinem Plan.')}</P>
+      <InfoSection title={tr('Nächstes Ziel')}>
+        <P>
+          {tr(
+            'Dasselbe Ziel, das im Training auf der Übungskarte steht. Es richtet sich nach deinem letzten Training und der Rep-Range in deinem Plan. Manchmal ist es bewusst leichter, damit du danach neu aufbauen kannst.',
+          )}
+        </P>
       </InfoSection>
       <InfoSection title={tr('Mehrere Geräte')}>
         <P>

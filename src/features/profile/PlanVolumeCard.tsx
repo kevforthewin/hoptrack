@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { tr, trName } from '../../i18n';
 import { defaultReps } from '../../domain/slots';
 import { BRAND, LOW, WHITE } from '../../domain/palette';
 /**
@@ -191,7 +191,7 @@ export function MuscleOptions({ muscle, days, pdes, exercises }: { muscle: strin
 
   return (
     <>
-      <p className="label mt-3">{tr('Übungen für {0}', [muscle])}</p>
+      <p className="label mt-3">{tr('Übungen für {0}', [trName(muscle)])}</p>
       <ul className="divide-y divide-slate-700/60">
         {options.map((e) => {
           const plannedOn = inPlan.get(e.id);

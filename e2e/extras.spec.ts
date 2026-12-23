@@ -194,15 +194,15 @@ test('Fortschritt: Filter „Unterwegs“ zeigt Unterwegs-Trainings ohne Bewertu
   const gym = page.getByLabel('Gym', { exact: true });
   await expect(gym.locator('option')).toHaveCount(3);
   await gym.selectOption({ label: 'Unterwegs' });
-  await expect(page.locator('#lifts-card')).toContainText('Unterwegs noch kein Vergleich');
+  await expect(page.locator('#lifts-card')).toContainText('Unterwegs werden nur Free Weights verglichen.');
   // Wochenziel und Muskeln gelten für alles zusammen – hier keine Bewertung
-  await expect(page.locator('#weeks-card')).toContainText('1 Training hier');
+  await expect(page.locator('#weeks-card')).toContainText('1 Training');
   await expect(page.locator('#muscles-card')).toHaveCount(0);
   // Liste: das Unterwegs-Training steht da, in der Übung ohne Vergleich
   await page.locator('#lifts-card').getByRole('button', { name: 'Alle 1' }).click();
   await expect(page.getByText('Zuletzt trainiert')).toBeVisible();
-  await page.getByRole('button', { name: /1 Training · zuletzt/ }).click();
-  await expect(page.getByText('Unterwegs an fremden Geräten, deshalb ohne Vergleich.')).toBeVisible();
+  await page.getByRole('button', { name: /1 Training/ }).click();
+  await expect(page.getByText('An fremden Geräten ohne Vergleich')).toBeVisible();
   await expect(page.getByTestId('lift-curve')).toHaveCount(0);
 });
 

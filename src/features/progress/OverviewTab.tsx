@@ -7,7 +7,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
-import { ExerciseName } from '../../components/ExerciseName';
 import { MuscleShot } from '../../components/MuscleShot';
 import { MuscleMap } from '../../components/MuscleMap';
 import { isTravel } from '../../domain/travel';
@@ -16,7 +15,7 @@ import { lacking, muscleSupply, weeksInGoal, weekStats, type MuscleSupply, type 
 import { BRAND, CARDIO, LOW } from '../../domain/palette';
 import { BodyRows } from './BodyRows';
 import { LiftsInfo, MusclesInfo, WeeksInfo } from './infoTexts';
-import { Spark, stepText, useNextTargets, type NextTarget } from './liftParts';
+import { LiftResult, NameLines } from './liftParts';
 import { MuscleSheet } from './MuscleSheet';
 import { ALL_GYMS, type ProgressData } from './progressData';
 
@@ -41,9 +40,9 @@ export function OverviewTab({ data, weeks, onOpen, onList }: { data: ProgressDat
   const up = data.lifts.filter((l) => l.state === 'up').length;
   const enough = supply?.muscles.filter((m) => m.enough).length ?? 0;
   const rows = [
-    data.lifts.length > 0 && { id: 'lifts-card', n: up, of: data.lifts.length, title: tr('Übungen gesteigert'), sub: tr('mehr Reps oder mehr Gewicht') },
-    goal && goal.of > 0 && { id: 'weeks-card', n: goal.hit, of: goal.of, title: tr('Wochen im Ziel'), sub: tr('{0} Trainings pro Woche', [data.goal]) },
-    supply && { id: 'muscles-card', n: enough, of: supply.muscles.length, title: tr('Muskeln mit genug Sets'), sub: tr('pro Woche im Schnitt') },
+    data.lifts.length > 0 && { id: 'lifts-card', n: up, of: data.lifts.length, title: tr('Übungen mit Progress') },
+    goal && goal.of > 0 && { id: 'weeks-card', n: goal.hit, of: goal.of, title: tr('Wochen mit {0}+ Trainings', [data.goal]) },
+    supply && { id: 'muscles-card', n: enough, of: supply.muscles.length, title: tr('Muskeln genug trainiert') },
   ].filter((x) => !!x);
   return (
     <div className="space-y-3">
@@ -51,7 +50,7 @@ export function OverviewTab({ data, weeks, onOpen, onList }: { data: ProgressDat
       <LiftsCard data={data} onOpen={onOpen} onList={onList} />
       {(data.lifts.length > 0 || !everywhere) && <WeeksCard stats={stats} goal={everywhere ? data.goal : undefined} />}
       {supply && <MusclesCard data={data} supply={supply} onOpen={onOpen} />}
-      {everywhere ? <BodyRows data={data} /> : <p className="px-1 text-[13px] text-slate-500">{tr('Wochenziel und Muskeln zählen über alle Gyms.')}</p>}
+      {everywhere ? <BodyRows data={data} /> : <p className="px-1 text-[13px] text-slate-500">{tr('Wochenziel und Muskeln siehst du unter „Alle Gyms“.')}</p>}
     </div>
   );
 }
@@ -76,7 +75,7 @@ function FirstSteps({ data, thisWeek }: { data: ProgressData; thisWeek: number }
   return (
     <Card>
       <p className="text-[24px] font-bold leading-tight">{n === 1 ? tr('Erstes Training geschafft.') : tr('{0} Trainings geschafft.', [n])}</p>
-      <p className="mt-1.5 text-[15px] leading-snug text-slate-400">{tr('Sobald du eine Übung zum zweiten Mal machst, siehst du hier, ob du stärker wirst.')}</p>
+      <p className="mt-1.5 text-[15px] leading-snug text-slate-400">{tr('Ab dem zweiten Training einer Übung siehst du hier, ob du stärker wirst.')}</p>
       <Pips n={Math.min(thisWeek, data.goal)} of={data.goal} className="mt-4" />
       <p className="mt-2 text-[13px] text-slate-500">{tr('Diese Woche {0} von {1}', [thisWeek, data.goal])}</p>
     </Card>
@@ -94,7 +93,7 @@ function Pips({ n, of, className = '' }: { n: number; of: number; className?: st
 }
 
 /** Die Antworten auf einen Blick; antippen springt zur Karte mit den Details */
-function Answers({ rows }: { rows: { id: string; n: number; of: number; title: string; sub: string }[] }) {
+function Answers({ rows }: { rows: { id: string; n: number; of: number; title: string }[] }) {
   return (
     <Card className="!py-1">
       <ul className="divide-y divide-slate-800" data-testid="answers">
@@ -112,7 +111,6 @@ function Answers({ rows }: { rows: { id: string; n: number; of: number; title: s
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold leading-tight">{r.title}</span>
-                <span className="block text-[13px] text-slate-400">{r.sub}</span>
                 <Pips n={r.n} of={r.of} className="mt-2" />
               </span>
             </button>
@@ -126,7 +124,6 @@ function Answers({ rows }: { rows: { id: string; n: number; of: number; title: s
 function LiftsCard({ data, onOpen, onList }: { data: ProgressData; onOpen: (exerciseId: string) => void; onList: () => void }) {
   const stuck = data.lifts.filter(isStuck).sort((a, b) => Number(b.state === 'down') - Number(a.state === 'down') || b.since - a.since);
   const gained = data.lifts.filter((l) => l.state === 'up').sort((a, b) => lastGain(b) - lastGain(a));
-  const next = useNextTargets(stuck.slice(0, SHOW), data.exercises);
   const count = [...data.liftsOf.values()].filter((l) => data.exercises.get(l[0].exerciseId)?.type !== 'time_distance').length;
   if (!count) return null;
   const list = (title: string, items: Lift[], more?: boolean) =>
@@ -136,7 +133,7 @@ function LiftsCard({ data, onOpen, onList }: { data: ProgressData; onOpen: (exer
         <ul>
           {items.slice(0, SHOW).map((l) => (
             <li key={l.exerciseId}>
-              <LiftRow lift={l} data={data} next={next?.get(l.exerciseId)} onOpen={onOpen} />
+              <LiftRow lift={l} data={data} onOpen={onOpen} />
             </li>
           ))}
         </ul>
@@ -157,34 +154,23 @@ function LiftsCard({ data, onOpen, onList }: { data: ProgressData; onOpen: (exer
       </Head>
       {data.lifts.length === 0 && (
         <p className="mt-1 text-[14px] leading-snug text-slate-400">
-          {isTravel(data.filter)
-            ? tr('Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.')
-            : tr('Noch nichts zu vergleichen. Das geht ab dem zweiten Training am selben Gerät.')}
+          {isTravel(data.filter) ? tr('Unterwegs werden nur Free Weights verglichen.') : tr('Vergleich ab dem zweiten Training am selben Gerät.')}
         </p>
       )}
-      {list(tr('Zuletzt gesteigert'), gained)}
-      {list(tr('Hängt gerade'), stuck, true)}
-      {data.lifts.length > 0 && !gained.length && !stuck.length && <p className="mt-1 text-[14px] text-slate-400">{tr('Bisher überall gleich geblieben.')}</p>}
+      {list(tr('Progress'), gained)}
+      {list(tr('Stagnation'), stuck, true)}
+      {data.lifts.length > 0 && !gained.length && !stuck.length && <p className="mt-1 text-[14px] text-slate-400">{tr('Alle Übungen unverändert')}</p>}
     </Card>
   );
 }
 
-/** Was los ist und was als Nächstes ansteht – statt nur festzustellen, dass etwas hängt */
-export const stuckText = (l: Lift) => (l.state === 'down' ? tr('zuletzt schwächer') : tr('{0}× nicht gesteigert', [l.since]));
-export const nextText = (n: NextTarget) => tr('Nächstes Mal: {0}', [n.text.replace('\n', ' · ')]);
-
-function LiftRow({ lift, data, next, onOpen }: { lift: Lift; data: ProgressData; next?: NextTarget; onOpen: (id: string) => void }) {
+function LiftRow({ lift, data, onOpen }: { lift: Lift; data: ProgressData; onOpen: (id: string) => void }) {
   const ex = data.exercises.get(lift.exerciseId)!;
-  const stuck = isStuck(lift);
   return (
     <button type="button" onClick={() => onOpen(ex.id)} className="flex w-full items-center gap-3 py-2 text-left">
       <MuscleShot exercise={ex} />
-      <span className="min-w-0 flex-1">
-        <ExerciseName name={ex.name} className="text-[15px] font-semibold leading-snug" />
-        <span className="block text-[13px] tabular-nums text-slate-400">{stuck ? stuckText(lift) : stepText(ex.type, lift.pts[0].top, lift.peak!.top)}</span>
-        {stuck && <span className="block min-h-5 text-[13px] tabular-nums text-slate-200">{next && nextText(next)}</span>}
-      </span>
-      <Spark lift={lift} />
+      <NameLines name={ex.name} />
+      <LiftResult lift={lift} type={ex.type} />
     </button>
   );
 }
@@ -200,14 +186,18 @@ function WeeksCard({ stats, goal }: { stats: WeekStat[]; goal?: number }) {
   const total = stats.reduce((a, w) => a + w.sessions, 0);
   return (
     <Card id="weeks-card" className="scroll-mt-3">
-      <Head title={tr('Regelmäßigkeit')} info={<WeeksInfo />}>
+      <Head title={goal ? tr('Wochenziel') : tr('Trainings')} info={<WeeksInfo />}>
         <Link to="/progress?tab=history" className={MORE}>
-          {tr('Trainings')}
+          {tr('Alle Trainings')}
           <ChevronRight size={15} />
         </Link>
       </Head>
       <p className="mt-1 text-[19px] font-bold leading-snug">
-        {goal ? tr('Diese Woche {0} von {1} Trainings', [now.sessions, goal]) : tn(total, '{0} Training hier', '{0} Trainings hier')}
+        {goal
+          ? now.sessions >= goal
+            ? tr('Diese Woche geschafft')
+            : tn(goal - now.sessions, 'Diese Woche noch {0} Training', 'Diese Woche noch {0} Trainings')
+          : tn(total, '{0} Training', '{0} Trainings')}
       </p>
       <div className={`mt-4 flex ${cols.length > 16 ? 'gap-[3px]' : 'gap-1.5'}`} data-testid="weeks" aria-hidden>
         {cols.map((w, i) => {
@@ -286,12 +276,12 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
       </Head>
       <p className="mt-1 text-[19px] font-bold leading-snug">
         {low.length === 0
-          ? tr('Alle Muskeln bekommen genug.')
+          ? tr('Alle Muskeln genug trainiert')
           : low.length === 1
-            ? tr('{0} kommt zu kurz.', names)
+            ? tr('{0} zu wenig trainiert', names)
             : low.length === 2
-              ? tr('{0} und {1} kommen zu kurz.', names)
-              : tr('{0} Muskeln kommen zu kurz.', [low.length])}
+              ? tr('{0} und {1} zu wenig trainiert', names)
+              : tr('{0} Muskeln zu wenig trainiert', [low.length])}
       </p>
       <div className="mt-3 flex items-center gap-4">
         <div className="w-[42%] shrink-0">
@@ -300,7 +290,7 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
         <div className="min-w-0 flex-1">
           <ul className="space-y-1">{side.map(bar)}</ul>
           <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-slate-400">
-            {[tr('genug Sets'), ...(low.length ? [tr('zu wenig')] : [])].map((t, i) => (
+            {[tr('genug'), ...(low.length ? [tr('zu wenig')] : [])].map((t, i) => (
               <span key={t} className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: i ? LOW : BRAND }} />
                 {t}
@@ -311,7 +301,7 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
       </div>
       {all && <ul className="mt-3 space-y-1 border-t border-slate-800 pt-3">{rest.map(bar)}</ul>}
       <p className="mt-3 text-[12px] text-slate-500">
-        {supply.weeks === 1 ? tr('Sets pro Woche, letzte volle Woche') : tr('Sets pro Woche im Schnitt, letzte {0} volle Wochen', [supply.weeks])}
+        {supply.weeks === 1 ? tr('Sets in der letzten Woche') : tr('Sets pro Woche, Schnitt der letzten {0} Wochen', [supply.weeks])}
       </p>
       <MuscleSheet
         muscle={supply.muscles.find((m) => m.muscle === sel)}

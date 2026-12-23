@@ -70,8 +70,9 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await expect(free).toHaveCount(0);
   await page.getByLabel('Gym wählen').selectOption({ label: 'McFit Test' });
   await free.getByRole('button', { name: 'Frei starten' }).click();
-  await expect(page.getByText('Freies Training')).toBeVisible();
+  // erst der Trainingsbildschirm: „Freies Training“ steht kurz auch noch auf der Startseite
   await expect(page.getByTestId('free-empty')).toBeVisible();
+  await expect(page.getByText('Freies Training')).toBeVisible();
   // Gerät entdeckt → Übung hinzufügen, ein Set
   await page.getByRole('button', { name: '+ Übung' }).click();
   await page.getByRole('dialog').getByRole('tab', { name: 'Bizeps' }).click();

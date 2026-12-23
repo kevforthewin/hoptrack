@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 /** Bausteine für die Entwicklung einer Übung: echte Sets als Text, Mini-Verlauf, Kurve, nächstes Ziel. */
 import { useId, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -6,9 +6,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { all, db } from '../../local/db';
 import { activePlan } from '../../local/plans';
 import { prescriptionOf, targetFor } from '../../local/queries';
+import { splitName } from '../../components/ExerciseName';
 import { defaultReps } from '../../domain/slots';
 import { isStuck, type Lift, type LiftPoint, type LiftSet } from '../../domain/lifts';
-import { BEST, BRAND, LIGHT_GREY } from '../../domain/palette';
+import { BEST, BRAND } from '../../domain/palette';
 import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { fmtSet } from '../session/format';
 import type { Exercise, ExerciseType } from '../../model/types';
@@ -22,10 +23,48 @@ export function setText(type: ExerciseType, s: LiftSet): string {
   // geschützte Leerzeichen: ein Set bricht nie mitten im Gewicht um
   return `${type === 'bodyweight' ? '+' : ''}${fmtNumber(s.weightKg)}\u00a0kg\u00a0×\u00a0${reps}`;
 }
-/** „45 × 7 → 52,5 kg × 9“ (Einheit nur einmal) */
-export function stepText(type: ExerciseType, a: LiftSet, b: LiftSet): string {
-  const from = setText(type, a);
-  return `${type === 'time_distance' ? from : a.weightKg ? from.replace('\u00a0kg', '') : fmtNumber(a.reps ?? 0, 1)} → ${setText(type, b)}`;
+
+/** Unterschied in einem Wort: „+7,5 kg“, bei gleichem Gewicht „+2 Reps“; schwächer entsprechend „−2,5 kg“ */
+export function diffText(a: LiftSet, b: LiftSet, down = false): string {
+  const sign = down ? -1 : 1;
+  const mark = down ? '−' : '+';
+  const kg = ((b.weightKg ?? 0) - (a.weightKg ?? 0)) * sign;
+  if (kg > 1e-9) return `${mark}${fmtNumber(kg)}\u00a0kg`;
+  const reps = ((b.reps ?? 0) - (a.reps ?? 0)) * sign;
+  return reps > 0 ? mark + tn(reps, '{0} Rep', '{0} Reps') : '';
+}
+/** Das Set, um das es geht: bei „schwächer“ das letzte, sonst das beste im Zeitraum */
+export const headline = (l: Lift): LiftSet => (l.state === 'down' ? l.pts.at(-1)! : (l.state !== 'single' && l.peak) || l.all.at(-1)!).top;
+/** Was sich getan hat: Zuwachs, Abstand zum besten Set oder wie lange nichts – leer, wenn es nichts zu sagen gibt */
+export const changeText = (l: Lift): string =>
+  l.state === 'up'
+    ? diffText(l.pts[0].top, l.peak!.top)
+    : l.state === 'down'
+      ? diffText(l.peak!.top, l.pts.at(-1)!.top, true)
+      : l.state === 'stall'
+        ? tr('seit {0} Trainings', [l.since])
+        : '';
+
+/** Rechts in jeder Übungszeile: aktuelles Set, darunter was sich getan hat */
+export function LiftResult({ lift, type }: { lift: Lift; type: ExerciseType }) {
+  const change = lift.state === 'up' || isStuck(lift) ? changeText(lift) : '';
+  return (
+    <span className="shrink-0 text-right tabular-nums">
+      <span className="block text-[15px] font-bold leading-snug">{setText(type, headline(lift))}</span>
+      {change && <span className={`block text-[13px] ${lift.state === 'up' ? 'font-semibold text-goal' : 'text-slate-400'}`}>{change}</span>}
+    </span>
+  );
+}
+/** Übungsname ohne Klammern; Gerät und Variante stehen klein darunter statt als Chip im Umbruch */
+export function NameLines({ name, extra }: { name: string; extra?: string }) {
+  const n = splitName(name);
+  const sub = [...n.tags.filter((t) => t !== 'Maschine').map((t) => trName(t)), extra].filter(Boolean).join(' · ');
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block hyphens-auto break-words text-[15px] font-semibold leading-snug">{trName(n.title)}</span>
+      {sub && <span className="block text-[13px] text-slate-500">{sub}</span>}
+    </span>
+  );
 }
 /** Sets eines Trainings kurz: gleiches Gewicht nur einmal („42,5 kg × 13 · 13 · 12“), einseitige je Seite eine Zeile */
 export function setsLine(type: ExerciseType, sets: LiftSet[]): string {
@@ -58,17 +97,6 @@ function place(pts: LiftPoint[], box: { x0: number; x1: number; y0: number; y1: 
   const range = Math.max(hi - lo, hi * 0.06);
   const top = hi - lo < 1e-9 ? hi + range / 2 : hi;
   return pts.map((p) => ({ x: box.x0 + ((p.ts - t0) / span) * (box.x1 - box.x0), y: box.y0 + ((top - p.v) / range) * (box.y1 - box.y0), pr: p.pr }));
-}
-
-export function Spark({ lift }: { lift: Lift }) {
-  const q = place(lift.pts, { x0: 3, x1: 54, y0: 4, y1: 24 });
-  const c = isStuck(lift) || lift.state === 'flat' ? LIGHT_GREY : BRAND;
-  return (
-    <svg viewBox="0 0 58 28" className="h-7 w-[58px] shrink-0" aria-hidden>
-      <path d={line(q)} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={q.at(-1)!.x} cy={q.at(-1)!.y} r="2.8" fill={c} />
-    </svg>
-  );
 }
 
 /** Verlauf einer Übung: beschriftet mit echten Sets (Anfang und Ende), PRs als gelbe Punkte */
@@ -119,7 +147,6 @@ export interface NextTarget {
   text: string;
   /** Neuaufbau mit weniger Gewicht */
   lighter: boolean;
-  more: boolean;
 }
 
 /** Dasselbe Ziel, das beim nächsten Training auf der Übungskarte steht (gleicher Plan, gleiches Gerät) */
@@ -142,7 +169,6 @@ export function useNextTargets(lifts: Lift[], exercises: Map<string, Exercise>):
         out.set(ex.id, {
           text: new Set(texts).size > 1 ? `L\u00a0${texts[0]}\nR\u00a0${texts[1]}` : texts[0],
           lighter: targets.some((t) => t.target.reason === 'deload'),
-          more: targets.every((t) => t.target.reason === 'increase'),
         });
       }
       return out;

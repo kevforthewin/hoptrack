@@ -1,4 +1,4 @@
-import { tr, trName } from '../../i18n';
+import { tn, tr, trName } from '../../i18n';
 /** Muskel im Fortschritt angetippt: wie viele Sets er bekommt, woher sie kommen und was sich in den Plan übernehmen lässt. */
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -30,10 +30,10 @@ export function MuscleSheet({ muscle, data, onClose, onOpen }: { muscle?: Muscle
       {m && (
         <div className="pb-2">
           <SupplyBar m={m} label={tr('Sets pro Woche')} />
-          <p className="mt-2 text-[13px] text-slate-400">{m.enough ? tr('Bekommt pro Woche genug.') : tr('Pro Woche fehlen etwa {0} Sets.', [m.min - m.sets])}</p>
+          <p className="mt-2 text-[13px] text-slate-400">{m.enough ? tr('genug trainiert') : tn(m.min - m.sets, 'Es fehlt {0} Set pro Woche.', 'Es fehlen {0} Sets pro Woche.')}</p>
           {m.from.length > 0 && (
             <>
-              <h3 className="label mt-5">{tr('Woher die Sets kommen')}</h3>
+              <h3 className="label mt-5">{tr('Deine Übungen')}</h3>
               <ul className="divide-y divide-slate-800">
                 {m.from.slice(0, 6).map((f) => {
                   const ex = data.exercises.get(f.exerciseId);
