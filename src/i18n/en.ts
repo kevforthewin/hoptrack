@@ -87,6 +87,8 @@ export const en: Record<string, string> = {
   'An der Stange hängen, Schultern aktiv.': 'Hang from the bar, shoulders engaged.',
   'An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, gespeichert – HopTrack markiert PRs und sagt dir, wann du steigern kannst.':
     "Every set shows what you did last time. Tap your reps and it's saved – HopTrack marks PRs and tells you when to go heavier.",
+  'An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, speichern – HopTrack markiert PRs und sagt dir, wann du steigern kannst.':
+    'Every set shows what you did last time. Tap your reps, save – HopTrack marks PRs and tells you when to go heavier.',
   'Andere E-Mail': 'Different email',
   'Andere Übung': 'Other exercise',
   'Andere Übung suchen': 'Search another exercise',
@@ -1472,6 +1474,7 @@ export const en: Record<string, string> = {
   Reps: 'Reps',
   'Reps Set {0}': 'Reps set {0}',
   'Reps Set {0}: {1}': 'Reps set {0}: {1}',
+  'Reps eintippen': 'Type reps',
   'Reps in Reserve (RIR)': 'Reps in reserve (RIR)',
   'Reps noch drin': 'Reps left',
   'Reverse Butterfly': 'Reverse fly',
@@ -1732,6 +1735,7 @@ export const en: Record<string, string> = {
   'Stange über der Fußmitte, Schienbeine berühren sie fast.': 'Bar over mid-foot, shins almost touching it.',
   'Starkes Training': 'Strong workout',
   'Starten, Reps antippen, fertig.': 'Start, tap your reps, done.',
+  'Starten, Sets speichern, fertig.': 'Start, save sets, done.',
   'Statt {0}': 'Instead of {0}',
   'Steht hier dieselbe Maschine? Dann tippe auf Match und starte mit deinen Gewichten von dort.': 'Same machine here? Tap Match and start with your weights from there.',
   'Steht in der Mail nur ein Link? Tippe darauf und melde dich danach hier mit E-Mail und Passwort an.':
@@ -2163,6 +2167,7 @@ export const en: Record<string, string> = {
   '{0} mehr': 'More {0}',
   '{0} melden': 'Report {0}',
   '{0} min': '{0} min',
+  '{0} speichern': 'Save {0}',
   '{0} starten': 'Start {0}',
   '{0} tauschen': 'Swap {0}',
   '{0} verringern': 'Decrease {0}',
@@ -2190,6 +2195,7 @@ export const en: Record<string, string> = {
   '{0} Übungen pro Training': '{0} exercises per workout',
   '{0} Übungen zusammengeführt. ': '{0} exercises merged. ',
   '{0} Übung{1} hier ausgeblendet. ': '{0} exercise{1} hidden here. ',
+  '{0} ändern': 'Edit {0}',
   '{0} ändern: Reps antippen': 'Edit {0}: tap the reps',
   '{0} – heute dran': '{0} – due today',
   '{0}/{1} Sets': '{0}/{1} sets',
@@ -2214,6 +2220,7 @@ export const en: Record<string, string> = {
   '· {0} neu in diesem Gym': '· {0} new at this gym',
   '· {0} Übungen à {1} Sets': '· {0} exercises × {1} sets',
   Ändern: 'Change',
+  'Änderung speichern': 'Save change',
   'Öffnet das Teilen-Menü – schick es per Mail oder Messenger. App-Version wird angehängt.': 'Opens the share menu – send it by email or messenger. The app version is attached.',
   'Ø pro Woche (4 W.)': 'Avg per week (4 wks)',
   'Über den Kopf drücken, bis die Arme fast gestreckt sind': 'Press overhead until your arms are almost straight',

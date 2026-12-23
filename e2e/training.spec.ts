@@ -199,7 +199,8 @@ test('nach dem letzten Set ist die nächste Übung dran; „Alle Übungen“ fü
   await expect(title).toHaveText(['Beinpresse']);
   // Set 2 ändern: danach geht es mit der offenen Übung weiter, die Zahl der Sets bleibt
   await page.getByRole('button', { name: /^Set 2:/ }).click();
-  await page.getByRole('button', { name: 'Auf 11 Reps ändern', exact: true }).click();
+  await page.getByRole('button', { name: '11 Reps', exact: true }).click();
+  await page.getByRole('button', { name: 'Änderung speichern' }).click();
   await expect(title).toHaveText(['Brustpresse']);
   await expect(page.getByLabel('3 von 21 Sets')).toBeVisible();
   await page.getByRole('button', { name: 'Alle Übungen' }).click();
@@ -210,23 +211,61 @@ test('Set speichern: Doppeltipp speichert nur eins, Rückgängig nimmt es zurüc
   await setupNewUser(page);
   await startTraining(page);
   const card = page.locator('section').first();
-  // ohne Gewicht: Reps speichern nichts, das Eingabefeld geht auf
-  await card.getByRole('button', { name: '8 Reps speichern', exact: true }).click();
+  // ohne Gewicht wird nichts gespeichert, das Eingabefeld geht auf
+  await card.getByRole('button', { name: 'Set 1 speichern' }).click();
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toBeFocused();
   await page.keyboard.type('42,5');
-  await card.getByRole('button', { name: '9 Reps speichern', exact: true }).dblclick();
+  await card.getByRole('button', { name: '9 Reps', exact: true }).click();
+  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await card.getByTestId('save-set').dblclick();
   await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
   await page.waitForTimeout(800);
   await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
   await expect(card.getByRole('button', { name: /^Set 1: 42,5\s×\s9/ })).toBeVisible();
   // nächstes Set übernimmt Gewicht und Reps
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('42,5');
-  await expect(card.locator('[data-goal]')).toContainText('9');
+  await expect(card.getByTestId('reps')).toHaveAttribute('data-value', '9');
+  await expect(card.getByRole('button', { name: 'Set 2 speichern' })).toBeVisible();
   await card.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
   await card.getByRole('button', { name: 'Set hinzufügen' }).click();
   await expect(page.getByLabel('0 von 22 Sets')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Set 4', exact: true })).toBeVisible();
+});
+
+test('Gewicht und Reps einstellen: Schrittweite an −/+, Reps wischen oder eintippen, erst der Knopf speichert', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const card = page.locator('section').first();
+  const dial = card.getByTestId('reps');
+  await expect(card.getByRole('button', { name: 'Gewicht erhöhen' })).toHaveText('2,5');
+  await card.getByRole('button', { name: 'Gewicht erhöhen' }).click();
+  await expect(dial).toHaveAttribute('data-value', '8');
+  // der eingestellte Wert steht in der Mitte, auch nachdem die Leiste dorthin geglitten ist
+  const offCenter = async (n: number) => {
+    const [d, b] = [(await dial.boundingBox())!, (await dial.getByRole('button', { name: `${n} Reps`, exact: true }).boundingBox())!];
+    return Math.abs(b.x + b.width / 2 - d.x - d.width / 2);
+  };
+  expect(await offCenter(8)).toBeLessThan(2);
+  await dial.getByRole('button', { name: '6 Reps', exact: true }).click();
+  await expect(dial).toHaveAttribute('data-value', '6');
+  await expect.poll(() => offCenter(6)).toBeLessThan(2);
+  await expect(dial).toHaveAttribute('data-value', '6');
+  // wischen: der Wert folgt der Mitte
+  await dial.hover();
+  await page.mouse.wheel((await dial.boundingBox())!.width / 5, 0);
+  await expect(dial).toHaveAttribute('data-value', '7');
+  await expect.poll(() => offCenter(7)).toBeLessThan(2);
+  // graues Feld antippen: eintippen, auch über das Ende der Leiste hinaus
+  await dial.getByRole('button', { name: '7 Reps', exact: true }).click();
+  await expect(card.getByRole('textbox', { name: 'Reps eintippen' })).toBeFocused();
+  await page.keyboard.type('60');
+  await page.keyboard.press('Enter');
+  await expect(dial).toHaveAttribute('data-value', '60');
+  await expect.poll(() => offCenter(60)).toBeLessThan(2);
+  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await card.getByRole('button', { name: 'Set 1 speichern' }).click();
+  await expect(card.getByRole('button', { name: /^Set 1: 2,5\s×\s60/ })).toHaveText(/2,5\s×\s60/);
 });
 
 test('Set-Optionen: Warm-up zählt nicht mit, Löschen entfernt es', async ({ page }) => {
@@ -411,6 +450,17 @@ test('Übung unter „Danach“ wegwischen: ohne Set heute weglassen, Rückgäng
   await page.getByRole('button', { name: /Brustpresse.*3 ×/ }).click();
   await swipeLeft(page, page.getByRole('button', { name: /Beinpresse.*1\/3/ }));
   await expect(page.getByLabel('1 von 19 Sets')).toBeVisible();
+});
+
+test('Wisch-Hinweis: Antippen mittendrin lässt die Zeile nicht schief stehen', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const front = page.locator('[data-swipe] > :nth-child(2)').first();
+  const shift = () => front.evaluate((el: HTMLElement) => el.style.transform);
+  await expect.poll(shift, { timeout: 4000 }).toContain('translate3d(-');
+  // nur aufsetzen und loslassen – ein echter Klick würde die Übung wechseln
+  for (const t of ['pointerdown', 'pointerup']) await front.dispatchEvent(t, { pointerId: 1, clientX: 200, clientY: 600 });
+  await expect.poll(shift).toBe('');
 });
 
 test('Wisch-Hinweis: erste Zeile unter „Danach“ wischt einmal kurz an, danach nie wieder', async ({ page }) => {

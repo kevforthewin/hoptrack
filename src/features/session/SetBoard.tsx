@@ -1,8 +1,9 @@
 /**
  * Ein Set nach dem anderen:
  * - Kacheln: gespeicherte Sets (antippen = ändern), das aktuelle, die offenen, „+“
- * - Gewicht groß mit −/+; die Zahl antippen zum Eintippen
- * - Reihe mit Reps: Zahl antippen speichert das Set. Das Ziel ist groß und orange.
+ * - zwei gleiche Leisten für Gewicht und Reps: Grau unterlegt ist der aktuelle Wert (antippen = eintippen), daneben ändert man ihn.
+ *   Gewicht mit −/+ (die Schrittweite steht dran), weil man nicht weiß, um wie viel es sich ändert; Reps als Zahlen zum Antippen.
+ * - ein Knopf speichert; das Ziel bzw. das letzte Set ist schon eingestellt
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
@@ -10,10 +11,11 @@ import { tr } from '../../i18n';
 import { inputStep } from '../../domain/loadStep';
 import { isBarbell } from '../../domain/plates';
 import { stepDown, stepUp, type WorkSet } from '../../domain/progression';
-import { parseNum } from '../../domain/units';
+import { fmtNumber, parseNum } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { useToggle } from '../../local/settings';
 import { PlateHint } from './PlateHint';
+import { RepsDial } from './RepsDial';
 import { fmtW, scoreOf, shortSet } from './setFormat';
 import { SetMenu } from './SetMenu';
 
@@ -130,25 +132,18 @@ export function SetBoard({
                 i === current ? 'ring-[2.5px] ring-inset ring-slate-50' : 'bg-slate-800'
               }`}
             >
-              <span className={`flex items-center gap-0.5 text-[clamp(14px,4vw,16px)] font-bold tracking-tight ${s?.excluded ? 'line-through' : ''}`}>
-                {s && <Check size={13} strokeWidth={3.6} className="text-goal" aria-hidden />}
-                {s
-                  ? type === 'bodyweight' && !s.weightKg
-                    ? tr('{0} Reps', [s.reps ?? '–'])
-                    : s.weightKg === (editing?.weightKg ?? next.weightKg)
-                      ? tr('{0} Reps', [s.reps ?? '–'])
-                      : shortSet(type, s)
-                  : nameOf(i)}
-              </span>
-              {(sub || (s && best.has(s.id))) && (
+              <span className={`text-[clamp(14px,4vw,16px)] font-bold tracking-tight ${s?.excluded ? 'line-through' : ''}`}>{s ? shortSet(type, s) : nameOf(i)}</span>
+              {(sub || s) && (
                 <span className="flex items-center gap-1 text-[13px] text-slate-400">
-                  {s && best.has(s.id) && (
+                  {s && <Check size={12} strokeWidth={3.8} className="shrink-0 text-goal" aria-hidden />}
+                  {/* mit PR reicht der Platz nur für die Marke */}
+                  {s && best.has(s.id) ? (
                     <span className="rounded-full bg-best px-1.5 text-[10px] font-black leading-4 text-black" aria-label={tr('Neuer PR')}>
                       PR
                     </span>
+                  ) : (
+                    sub
                   )}
-                  {/* mit PR reicht der Platz nur für die Marke */}
-                  {!(s && best.has(s.id)) && sub}
                 </span>
               )}
             </button>
@@ -170,12 +165,11 @@ export function SetBoard({
         exercise={exercise}
         machine={machine}
         start={editing ?? next}
-        goalLabel={editing ? tr('jetzt') : onPlan ? tr('Ziel') : tr('wie eben')}
+        name={nameOf(sets.length)}
         editing={editing && { name: nameOf(sets.indexOf(editing)), onOptions: () => setMenuFor(editing) }}
         saved={editing && editId ? undefined : saved}
         locked={locked}
-        onWeight={editing ? (weightKg) => onSave({ weightKg }, editing) : undefined}
-        onReps={async (weightKg, reps) => {
+        onSave={async (weightKg, reps) => {
           const v = { weightKg, reps };
           setEditId(null);
           if (editing) await onSave(v, editing, { pr: false, label: '' });
@@ -187,86 +181,73 @@ export function SetBoard({
   );
 }
 
-/** Eingabe für ein Set: Gewicht einstellen, Reps antippen */
+/** Eingabe für ein Set: Gewicht und Reps einstellen, speichern */
 function Entry({
   exercise,
   machine,
   start,
-  goalLabel,
+  name,
   editing,
   saved,
   locked,
-  onWeight,
-  onReps,
+  onSave,
 }: {
   exercise: Exercise;
   machine?: GymMachine;
   start: WorkSet;
-  goalLabel: string;
+  /** Name des offenen Sets: „Set 2“ */
+  name: string;
   editing?: { name: string; onOptions: () => void };
   saved?: Saved;
   locked?: boolean;
-  /** gespeichertes Set: Gewicht sofort übernehmen */
-  onWeight?: (kg: number) => void;
-  onReps: (kg: number, reps: number) => Promise<unknown>;
+  onSave: (kg: number, reps: number) => Promise<unknown>;
 }) {
   const bw = exercise.type === 'bodyweight';
   const [kg, setKg] = useState<number | undefined>(start.weightKg ?? (bw ? 0 : undefined));
+  const [reps, setReps] = useState(Math.max(1, Math.round(start.reps ?? 10)));
   const [text, setText] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const plates = !!useToggle('plateCalc') && isBarbell(exercise);
   const label = bw ? tr('Zusatzgewicht') : tr('Gewicht');
   const inc = (w: number) => inputStep(exercise, w, machine?.weightStepKg || 2.5);
-  const change = (w: number) => {
-    setKg(w);
-    onWeight?.(w);
-  };
-  const minus = () => {
-    const w = kg ?? 0;
-    // Schritt nach unten am Zielgewicht bemessen, damit 7 → 6 und nicht 7 → 6,5 → …
-    change(stepDown(w, inc(Math.max(0, w - inc(w))), machine?.weightSteps));
-  };
-
-  const goal = start.reps ? Math.round(start.reps) : undefined;
-  const row = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const box = row.current;
-    const el = box?.querySelector<HTMLElement>('[data-goal]') ?? (box?.children[9] as HTMLElement | undefined);
-    if (box && el) box.scrollLeft = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
-  }, [goal]);
+  const at = kg ?? 0;
+  // Schritt nach unten am Zielgewicht bemessen, damit 7 → 6 und nicht 7 → 6,5 → …
+  const down = stepDown(at, inc(Math.max(0, at - inc(at))), machine?.weightSteps);
+  const up = stepUp(at, inc(at), machine?.weightSteps);
   const busy = useRef(false);
-  const tap = async (reps: number) => {
+  const save = async () => {
     if (busy.current) return;
     // ohne Gewicht wäre das Set wertlos: Eingabe öffnen
     if (kg === undefined) return input.current?.focus();
     busy.current = true;
     navigator.vibrate?.(12);
     try {
-      await onReps(kg, reps);
+      await onSave(kg, reps);
     } finally {
       busy.current = false;
     }
   };
   const shown = text ?? fmtW(kg);
-  const round = 'flex h-[60px] w-[60px] shrink-0 select-none items-center justify-center rounded-full bg-slate-800 active:bg-slate-700';
+  const step = 'flex h-full select-none flex-col items-center justify-center gap-0.5 rounded-[19px] active:bg-slate-800';
+  const by = (d: number) => <span className="h-4 text-[13px] leading-4 text-slate-400">{d > 1e-9 ? fmtNumber(d) : ''}</span>;
 
   return (
     <>
-      <div className="mt-4 flex items-center justify-between">
-        <button type="button" className={round} onClick={minus} aria-label={tr('{0} verringern', [label])}>
-          <Minus size={25} strokeWidth={2.8} />
+      <div className="mt-4 grid h-20 grid-cols-[1fr_2.3fr_1fr] rounded-3xl bg-black/40 p-[5px] tabular-nums">
+        <button type="button" className={step} onClick={() => setKg(down)} aria-label={tr('{0} verringern', [label])}>
+          <Minus size={24} strokeWidth={2.8} className="mt-2" />
+          {by(at - down)}
         </button>
-        <label className="flex min-w-0 cursor-text items-baseline justify-center gap-1.5 focus-within:text-goal">
+        <label className="flex min-w-0 cursor-text flex-col items-center justify-center rounded-[19px] bg-slate-700 ring-inset ring-goal focus-within:ring-[2.5px]">
           <input
             ref={input}
             aria-label={label}
             inputMode="decimal"
             enterKeyHint="done"
             autoComplete="off"
-            className="bg-transparent text-right !text-[clamp(46px,15vw,58px)] font-extrabold leading-none tracking-[-0.04em] tabular-nums caret-goal outline-none placeholder:text-slate-600"
-            style={{ width: `${Math.max(0.72, shown.replace(/[.,]/g, '').length * 0.64 + (/[.,]/.test(shown) ? 0.3 : 0) + 0.08)}em` }}
+            className="w-full bg-transparent text-center !text-[38px] font-extrabold leading-none tracking-[-0.04em] caret-goal outline-none placeholder:text-slate-400"
             value={shown}
-            placeholder="0"
+            placeholder="–"
             onFocus={(e) => {
               setText(shown);
               e.target.select();
@@ -276,66 +257,58 @@ function Entry({
               setKg(parseNum(e.target.value));
             }}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            onBlur={() => {
-              setText(null);
-              if (kg !== undefined && kg !== start.weightKg) onWeight?.(kg);
-            }}
+            onBlur={() => setText(null)}
           />
-          <span className="text-xl font-semibold text-slate-400">{bw ? tr('kg extra') : 'kg'}</span>
+          <span className="mt-0.5 text-[13px] font-semibold leading-none text-slate-300">{bw ? tr('kg extra') : 'kg'}</span>
         </label>
-        <button type="button" className={round} onClick={() => change(stepUp(kg ?? 0, inc(kg ?? 0), machine?.weightSteps))} aria-label={tr('{0} erhöhen', [label])}>
-          <Plus size={25} strokeWidth={2.8} />
+        <button type="button" className={step} onClick={() => setKg(up)} aria-label={tr('{0} erhöhen', [label])}>
+          <Plus size={24} strokeWidth={2.8} className="mt-2" />
+          {by(up - at)}
         </button>
       </div>
       {plates && <PlateHint kg={kg} />}
 
-      <p className="mt-3 flex min-h-[30px] items-center justify-center gap-2 text-center text-[15px] font-semibold leading-snug text-slate-400" aria-live="polite">
-        {saved?.fresh ? (
-          <SavedLine saved={saved} />
-        ) : kg === undefined ? (
-          tr('Tippe aufs Gewicht, um es einzugeben.')
-        ) : editing ? (
-          <>
-            <span>{tr('{0} ändern: Reps antippen', [editing.name])}</span>
-            <button type="button" className="shrink-0 py-1 text-slate-50 underline underline-offset-4" onClick={editing.onOptions} aria-label={tr('{0} Optionen', [editing.name])}>
-              {tr('Optionen')}
-            </button>
-          </>
-        ) : (
-          tr('Wie viele Reps hast du geschafft?')
-        )}
-      </p>
-      <div
-        ref={row}
-        data-testid="reps"
-        className={`relative -mx-4 mt-1 flex h-[98px] items-center gap-2 overflow-x-auto px-[calc(50%-44px)] transition-opacity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          locked ? 'pointer-events-none opacity-40' : kg === undefined ? 'opacity-40' : ''
+      <div className="mt-2.5">
+        <RepsDial value={reps} onChange={setReps} />
+      </div>
+
+      <button
+        type="button"
+        data-testid="save-set"
+        disabled={locked}
+        onClick={save}
+        className={`mt-3 flex h-[60px] w-full items-center justify-center gap-2 rounded-3xl bg-goal text-lg font-bold text-black transition-[opacity,transform] active:scale-[0.98] ${
+          locked || kg === undefined ? 'opacity-40' : ''
         }`}
       >
-        {Array.from({ length: Math.max(40, (goal ?? 0) + 15) }, (_, i) => i + 1).map((n) => (
-          <button
-            key={n}
-            type="button"
-            data-goal={n === goal || undefined}
-            aria-label={editing ? tr('Auf {0} Reps ändern', [n]) : tr('{0} Reps speichern', [n])}
-            onClick={() => tap(n)}
-            className={`shrink-0 tabular-nums text-black transition-transform active:scale-95 ${
-              n === goal
-                ? 'h-[94px] w-[88px] rounded-3xl bg-goal text-[46px] font-extrabold leading-none tracking-tight'
-                : 'h-[72px] w-[58px] rounded-[18px] bg-slate-50 text-[26px] font-bold'
-            }`}
-          >
-            {n}
-            {n === goal && <span className="mt-1 block text-sm font-semibold leading-none tracking-normal">{goalLabel}</span>}
-          </button>
-        ))}
-      </div>
+        <Check size={22} strokeWidth={3} aria-hidden />
+        {editing ? tr('Änderung speichern') : tr('{0} speichern', [name])}
+      </button>
+      <p className="mt-2 flex min-h-[30px] items-center justify-center gap-2 text-center text-[15px] font-semibold leading-snug text-slate-400" aria-live="polite">
+        {saved?.fresh ? (
+          <SavedLine saved={saved} />
+        ) : (
+          editing && (
+            <>
+              <span>{tr('{0} ändern', [editing.name])}</span>
+              <button
+                type="button"
+                className="shrink-0 py-1 text-slate-50 underline underline-offset-4"
+                onClick={editing.onOptions}
+                aria-label={tr('{0} Optionen', [editing.name])}
+              >
+                {tr('Optionen')}
+              </button>
+            </>
+          )
+        )}
+      </p>
       {saved && !editing && <Effort saved={saved} />}
     </>
   );
 }
 
-/** „✓ Set 1: 52,5 × 10 · Rückgängig“ – immer einzeilig, damit die Reps darunter nicht springen */
+/** „✓ Set 1: 52,5 × 10 · Rückgängig“ – immer einzeilig, damit darunter nichts springt */
 export function SavedLine({ saved }: { saved: Saved }) {
   return (
     <>

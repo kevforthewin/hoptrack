@@ -14,8 +14,8 @@ import { hasDemo, loadDemo, removeDemo } from './demoData';
 
 function SetVisual() {
   const tiles = [
-    { top: tr('{0} Reps', [11]), done: true },
-    { top: tr('{0} Reps', [11]), done: true, best: true },
+    { top: '50\u2009×\u200911', done: true },
+    { top: '50\u2009×\u200912', done: true, best: true },
     { top: tr('Set {0}', [3]), sub: tr('zuletzt {0}', [9]) },
   ];
   return (
@@ -48,15 +48,15 @@ function SetVisual() {
           </span>
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-center gap-2 tabular-nums text-black">
+      <div className="mt-3 grid h-16 grid-cols-[1fr_1fr_1.7fr_1fr_1fr] items-center rounded-2xl bg-black/40 p-1 tabular-nums">
         {[8, 9, 10, 11, 12].map((n) =>
           n === 10 ? (
-            <span key={n} className="flex h-16 w-14 flex-col items-center justify-center rounded-2xl bg-goal text-3xl font-extrabold leading-none">
+            <span key={n} className="flex h-full flex-col items-center justify-center rounded-xl bg-slate-700 text-3xl font-extrabold leading-none">
               {n}
-              <span className="mt-0.5 text-[11px] font-semibold">{tr('Ziel')}</span>
+              <span className="mt-0.5 text-xs font-semibold leading-none text-slate-300">{tr('Reps')}</span>
             </span>
           ) : (
-            <span key={n} className="flex h-12 w-10 items-center justify-center rounded-xl bg-slate-50 text-lg font-bold">
+            <span key={n} className="text-center text-lg font-semibold text-slate-300">
               {n}
             </span>
           ),
@@ -166,7 +166,7 @@ function StartVisual() {
   const steps = [
     { t: tr('Ein paar Fragen'), d: tr('Erfahrung, Ziel, wie oft, wie lange – und dein Gym.') },
     { t: tr('Plan empfohlen'), d: tr('Mit Begründung – du passt ihn an, wie du willst.') },
-    { t: tr('Trainieren'), d: tr('Starten, Reps antippen, fertig.') },
+    { t: tr('Trainieren'), d: tr('Starten, Sets speichern, fertig.') },
   ];
   return (
     <ol className="w-full space-y-2 text-left">
@@ -206,7 +206,7 @@ const SLIDES = [
     visual: SetVisual,
     kicker: tr('Dein Gym-Tracker'),
     title: tr('Letztes Mal 10, heute 11.'),
-    text: tr('An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, gespeichert – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
+    text: tr('An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, speichern – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
   },
   {
     visual: ModelVisual,

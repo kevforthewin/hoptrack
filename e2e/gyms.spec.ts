@@ -44,7 +44,7 @@ test('Machine Matching: im zweiten Gym gesammelt fragen, „Match“ übernimmt 
   await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'match');
   await expect(card.getByTestId('origin')).toContainText('Matched · Iron Gym Test');
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('10');
-  await expect(card.getByRole('button', { name: '9 Reps speichern', exact: true })).toContainText('Ziel');
+  await expect(card.getByTestId('reps')).toHaveAttribute('data-value', '9');
   await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
 });
 

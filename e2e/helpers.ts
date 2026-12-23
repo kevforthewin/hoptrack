@@ -30,12 +30,17 @@ export async function startTraining(page: Page) {
   await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
 }
 
-/** Set speichern: Reps antippen (ohne Angabe: das Ziel) */
+/** Set speichern, vorher auf Wunsch andere Reps antippen (ohne Angabe: das Ziel) */
 export async function saveSet(page: Page, reps?: number) {
-  const row = page.getByTestId('reps');
+  const save = page.getByTestId('save-set');
   // direkt nach dem letzten Set kurz gesperrt (Doppeltipp)
-  await expect(row).not.toHaveClass(/pointer-events-none/);
-  await (reps ? row.getByRole('button', { name: `${reps} Reps speichern`, exact: true }) : row.locator('[data-goal]')).click();
+  await expect(save).toBeEnabled();
+  if (reps)
+    await page
+      .getByTestId('reps')
+      .getByRole('button', { name: `${reps} Reps`, exact: true })
+      .click();
+  await save.click();
 }
 
 /** Sichtbare Übungsnamen im Training (aktuelle Karte, dann „Danach“) */

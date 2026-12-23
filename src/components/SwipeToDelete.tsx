@@ -141,7 +141,12 @@ export function SwipeToDelete({
     frame.current = 0;
     if (pending.current !== null) set(pending.current);
     pending.current = null;
-    if (!s?.on) return;
+    if (!s) return;
+    // nur angetippt, während die Karte noch auslenkt (Vorführung, Zurückfedern): nicht dort stehen lassen
+    if (!s.on) {
+      if (dx.current) animateTo(0, 0);
+      return;
+    }
     const v = vel.current.get();
     // schneller Wisch zählt auch, wenn er kurz ist; schnell zurück gewischt bricht ab
     if ((-dx.current > limit() && v < 400) || (v < -700 && -dx.current > 30)) void remove(v);
