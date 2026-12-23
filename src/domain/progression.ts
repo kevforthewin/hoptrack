@@ -145,7 +145,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
   if (allAtMax && topSets.slice(0, p.sets).some((s) => s.rir === 0)) {
     return {
       reason: 'repeat',
-      message: tr('{0}×{1} geschafft, aber am Limit – nochmal {2}, dann steigern.', [p.sets, p.repMax, fmtKg(top)]),
+      message: tr('Letztes Mal geschafft, aber am Limit – nochmal {0}, dann steigern.', [fmtKg(top)]),
       sets: repeat(p.sets, () => ({ weightKg: top, reps: p.repMax })),
     };
   }
@@ -156,9 +156,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
     const bw = type === 'bodyweight' && top === 0;
     return {
       reason: 'increase',
-      message: bw
-        ? tr('{0}×{1} geschafft – jetzt mit {2} Zusatzgewicht.', [p.sets, p.repMax, fmtKg(next)])
-        : tr('{0}×{1} geschafft – +{2} auf {3}.', [p.sets, p.repMax, fmtKg(jump), fmtKg(next)]),
+      message: bw ? tr('Letztes Mal geschafft: heute mit {0} Zusatzgewicht', [fmtKg(next)]) : tr('Letztes Mal geschafft: heute +{0}', [fmtKg(jump)]),
       sets: repeat(p.sets, () => ({ weightKg: next, reps: p.repMin })),
     };
   }

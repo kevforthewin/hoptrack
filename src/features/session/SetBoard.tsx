@@ -37,6 +37,7 @@ export function SetBoard({
   previous,
   bestBefore,
   rows,
+  hint,
   saved,
   locked,
   onSave,
@@ -52,6 +53,8 @@ export function SetBoard({
   bestBefore: number;
   /** Kacheln insgesamt (gespeicherte und offene) */
   rows: number;
+  /** was heute anders ist (z. B. „heute +2,5 kg“) – steht unter dem Knopf */
+  hint?: string;
   saved?: Saved;
   /** direkt nach dem Speichern kurz gesperrt: ein Doppeltipp speichert nicht zwei Sets */
   locked?: boolean;
@@ -166,6 +169,7 @@ export function SetBoard({
         machine={machine}
         start={editing ?? next}
         name={nameOf(sets.length)}
+        hint={hint}
         editing={editing && { name: nameOf(sets.indexOf(editing)), onOptions: () => setMenuFor(editing) }}
         saved={editing && editId ? undefined : saved}
         locked={locked}
@@ -187,6 +191,7 @@ function Entry({
   machine,
   start,
   name,
+  hint,
   editing,
   saved,
   locked,
@@ -197,6 +202,7 @@ function Entry({
   start: WorkSet;
   /** Name des offenen Sets: „Set 2“ */
   name: string;
+  hint?: string;
   editing?: { name: string; onOptions: () => void };
   saved?: Saved;
   locked?: boolean;
@@ -266,7 +272,6 @@ function Entry({
           {by(up - at)}
         </button>
       </div>
-      {plates && <PlateHint kg={kg} />}
 
       <div className="mt-2.5">
         <RepsDial value={reps} onChange={setReps} />
@@ -284,11 +289,12 @@ function Entry({
         <Check size={22} strokeWidth={3} aria-hidden />
         {editing ? tr('Änderung speichern') : tr('{0} speichern', [name])}
       </button>
+      {plates && <PlateHint kg={kg} />}
       <p className="mt-2 flex min-h-[30px] items-center justify-center gap-2 text-center text-[15px] font-semibold leading-snug text-slate-400" aria-live="polite">
         {saved?.fresh ? (
           <SavedLine saved={saved} />
         ) : (
-          editing && (
+          (editing && (
             <>
               <span>{tr('{0} ändern', [editing.name])}</span>
               <button
@@ -300,7 +306,8 @@ function Entry({
                 {tr('Optionen')}
               </button>
             </>
-          )
+          )) ||
+          (hint && <span className="text-sm font-normal">{hint}</span>)
         )}
       </p>
       {saved && !editing && <Effort saved={saved} />}

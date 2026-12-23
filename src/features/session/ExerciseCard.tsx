@@ -2,7 +2,7 @@ import { tr, trName } from '../../i18n';
 import { freeLabel } from '../../domain/labels';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
@@ -167,6 +167,13 @@ export function ExerciseCard({
           : tr('Gerät wählen');
   const machineLine = (
     <span className={needsMachine ? 'font-semibold text-amber-300' : ''}>
+      {superset && (
+        <span className="font-semibold text-amber-300">
+          <Link2 size={13} strokeWidth={2.4} className="mr-1 inline align-[-2px]" aria-hidden />
+          {tr('Superset')}
+          {(machineText || origin) && ' · '}
+        </span>
+      )}
       {machineText}
       {machineText && origin && ' · '}
       {origin && (
@@ -206,16 +213,19 @@ export function ExerciseCard({
       {orientation && <p>{tr('Orientierung (anderes Gerät, {0}): {1}', [fmtDate(orientation.date), orientation.sets.map((x) => fmtSet(exercise.type, x)).join(', ')])}</p>}
     </div>
   );
+  // „einseitig“ sagt schon die Seitenwahl
+  const name = sides ? (title ?? exercise.name).replace(/\s*\(einseitig\)/i, '') : (title ?? exercise.name);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [wraps, setWraps] = useState(false);
+  // zweizeiliger Name: Gerätezeile einzeilig, damit der Kopf nicht wächst
+  useLayoutEffect(() => setWraps((heading.current?.offsetHeight ?? 0) > 32));
+  const clamp = sides || wraps ? 'line-clamp-1' : 'line-clamp-2';
   const shot = <MuscleShot exercise={exercise} live size="lg" />;
 
   return (
     <section className="rounded-card bg-slate-900 px-4 pb-5 pt-4">
-      {superset && (
-        <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-amber-300">
-          <Link2 size={14} /> {tr('Superset – abwechselnd')}
-        </p>
-      )}
-      <div className="flex items-center gap-3.5">
+      {/* Kopf immer gleich hoch und nichts dazwischen: Gewicht und Reps liegen bei jeder Übung an derselben Stelle */}
+      <div className="flex h-[84px] items-center gap-3.5">
         {technik.available ? (
           <button type="button" className="shrink-0 rounded-2xl active:scale-95" onClick={technik.open} aria-label={tr('Technik: {0}', [trName(exercise.name)])}>
             {shot}
@@ -224,16 +234,39 @@ export function ExerciseCard({
           shot
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="hyphens-auto text-[21px] font-bold leading-[1.15] tracking-tight">
-            <ExerciseName name={title ?? exercise.name} className="inline" />
+          <h3 ref={heading} className={`font-bold leading-[1.15] tracking-tight ${name.length > (sides ? 16 : 32) ? 'text-[17px]' : 'text-[clamp(17px,5.4vw,21px)]'}`}>
+            <ExerciseName name={name} className={sides ? '!line-clamp-1 !hyphens-none' : ''} />
           </h3>
           {travel ? (
-            <span className="mt-1 block text-sm leading-snug text-slate-400">{machineLine}</span>
+            <span className={`mt-1 text-sm leading-snug text-slate-400 ${clamp}`}>{machineLine}</span>
           ) : (
-            <button type="button" onClick={onPickMachine} className="mt-0.5 flex max-w-full items-center gap-1 py-1 text-left text-sm leading-snug text-slate-400">
-              <span className="line-clamp-2 min-w-0">{machineLine}</span>
+            <button
+              type="button"
+              onClick={onPickMachine}
+              className={`flex ${wraps && !sides ? 'w-max max-w-[calc(100%+50px)]' : 'max-w-full'} items-center gap-1 text-left text-sm leading-snug text-slate-400 ${
+                sides ? "relative after:absolute after:-top-2 after:bottom-[-2px] after:left-0 after:w-full after:content-['']" : 'mt-0.5 py-1'
+              }`}
+            >
+              <span className={`min-w-0 ${clamp}`}>{machineLine}</span>
               <ChevronDown size={14} className="shrink-0" />
             </button>
+          )}
+          {/* reicht unter „…“ bis zum Kartenrand */}
+          {sides && (
+            <div role="tablist" aria-label={tr('Seite')} className="-mr-[50px] mt-1 grid grid-cols-2 gap-0.5 rounded-xl bg-black/50 p-0.5">
+              {(['links', 'rechts'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="tab"
+                  aria-selected={sides.active === s}
+                  onClick={() => sides.onPick(s)}
+                  className={`h-8 whitespace-nowrap rounded-[10px] text-sm font-semibold tabular-nums ${sides.active === s ? 'bg-slate-700 text-slate-50' : 'text-slate-400'}`}
+                >
+                  {s === 'links' ? tr('Links') : tr('Rechts')} <span className="font-medium text-slate-400">{sides.count[s]}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <button
@@ -246,31 +279,33 @@ export function ExerciseCard({
         </button>
       </div>
 
-      {sides && (
-        <div role="tablist" aria-label={tr('Seite')} className="mt-3.5 grid grid-cols-2 gap-1 rounded-2xl bg-black/50 p-1">
-          {(['links', 'rechts'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={sides.active === s}
-              onClick={() => sides.onPick(s)}
-              className={`h-10 rounded-xl text-[15px] font-semibold tabular-nums ${sides.active === s ? 'bg-slate-700 text-slate-50' : 'text-slate-400'}`}
-            >
-              {s === 'links' ? tr('Links') : tr('Rechts')} <span className="font-medium text-slate-400">{sides.count[s]}</span>
-            </button>
-          ))}
+      {target && (
+        <div className={`mt-4 ${needsMachine ? 'pointer-events-none opacity-40' : ''}`}>
+          {exercise.type === 'time_distance' ? (
+            <>
+              <SetTable sets={sets} target={target.sets} previous={previous} rows={rows} onSave={onSave} onAddRow={onAddRow} />
+              {hint && <p className="mt-3 text-center text-sm leading-snug text-slate-400">{hint}</p>}
+            </>
+          ) : (
+            <SetBoard
+              key={side}
+              exercise={exercise}
+              machine={machine}
+              sets={sets}
+              target={target.sets}
+              previous={previous}
+              bestBefore={bestBefore}
+              rows={rows}
+              hint={asksMatch ? '' : hint}
+              saved={saved}
+              locked={locked}
+              onSave={onSave}
+              onAddRow={onAddRow}
+            />
+          )}
         </div>
       )}
-
-      {hint && !asksMatch && <p className="mt-3 text-sm leading-snug text-slate-400">{hint}</p>}
-      {note && (
-        <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug text-slate-300">
-          <StickyNote size={14} className="mt-0.5 shrink-0 text-slate-500" aria-label={tr('Notiz')} /> {note}
-        </p>
-      )}
-
-      {asksMatch && (
+      {target && asksMatch && (
         <div className="mt-3 rounded-2xl bg-slate-800/70 p-3 text-sm">
           <p className="text-slate-300">
             <span className="font-semibold text-white">{tr('Machine Matching: dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span>{' '}
@@ -292,29 +327,12 @@ export function ExerciseCard({
           <p className="mt-1.5 text-xs text-slate-500">{tr('Bei „Match“ gelten deine Gewichte von dort auch hier.')}</p>
         </div>
       )}
-
-      {target && (
-        <div className={`mt-4 ${needsMachine ? 'pointer-events-none opacity-40' : ''}`}>
-          {exercise.type === 'time_distance' ? (
-            <SetTable sets={sets} target={target.sets} previous={previous} rows={rows} onSave={onSave} onAddRow={onAddRow} />
-          ) : (
-            <SetBoard
-              key={side}
-              exercise={exercise}
-              machine={machine}
-              sets={sets}
-              target={target.sets}
-              previous={previous}
-              bestBefore={bestBefore}
-              rows={rows}
-              saved={saved}
-              locked={locked}
-              onSave={onSave}
-              onAddRow={onAddRow}
-            />
-          )}
-        </div>
+      {target && note && (
+        <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug text-slate-300">
+          <StickyNote size={14} className="mt-0.5 shrink-0 text-slate-500" aria-label={tr('Notiz')} /> {note}
+        </p>
       )}
+
       {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü – unter den Sets, damit beim ersten Speichern nichts springt */}
       {onReplace && !machine && !exercise.freeWeight && sets.length === 0 && (
         <button

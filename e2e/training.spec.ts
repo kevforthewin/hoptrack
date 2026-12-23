@@ -316,6 +316,46 @@ test('einseitige Übung: Links und Rechts wechseln sich ab', async ({ page }) =>
   await expect(tab('Rechts')).toContainText('1/3');
 });
 
+test('Gewicht und Reps liegen bei jeder Übung auf derselben Höhe', async ({ page }) => {
+  await setupNewUser(page);
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => {
+      const q = indexedDB.open('gym-tracker-pro');
+      q.onsuccess = () => r(q.result);
+    });
+    const tx = db.transaction('exercises', 'readwrite');
+    const store = tx.objectStore('exercises');
+    const change = (id: string, v: object) => {
+      const q = store.get(id);
+      q.onsuccess = () => store.put({ ...q.result, ...v, updatedAt: Date.now() });
+    };
+    change('leg-curl-seated', { name: 'Beinbeuger sitzend an der Maschine (einseitig)', unilateral: true });
+    change('lat-pulldown', { name: 'Latzug mit breitem Griff zur Brust im Untergriff (Kabel)' });
+    // Langhantel: Scheibenrechner
+    change('chest-press', { name: 'Bankdrücken (Langhantel)', freeWeight: true });
+    await new Promise((r) => (tx.oncomplete = r));
+  });
+  await page.reload();
+  await startTraining(page);
+  const height = () =>
+    page.evaluate(() => {
+      const y = (q: string) => document.querySelector(q)!.getBoundingClientRect().y;
+      return Math.round(y('main section [data-testid="reps"]') - y('main section'));
+    });
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).click();
+  const base = await height();
+  for (const name of [/^Bankdrücken/, /^Latzug/, /^Beinbeuger/]) {
+    await page.getByRole('button', { name }).filter({ hasText: /3 ×/ }).click();
+    await expect(page.locator('main section h3')).toHaveText(name);
+    await page.getByRole('textbox', { name: 'Gewicht' }).fill('60');
+    await expect.poll(height).toBe(base);
+  }
+  // die Seitenwahl ersetzt das Schild „einseitig“
+  await expect(page.locator('main section h3')).not.toContainText('einseitig');
+  await page.getByRole('tab', { name: /Rechts/ }).click();
+  await expect(page.getByRole('tab', { name: /Rechts/ })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('alles geschafft: „Training beenden“ wird zur Hauptaktion, fertige Übungen bleiben änderbar', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
