@@ -100,9 +100,9 @@ function TechnikVisual() {
       <div className="min-w-0 space-y-1.5">
         <p className="font-bold">{tr('Brustpresse')}</p>
         <div className="flex flex-wrap gap-1">
-          <span className="chip bg-[#d9594a]/20 text-[#f0a093]">{tr('Brust')}</span>
-          <span className="chip bg-[#6b86d8]/15 text-[#a9baf0]">{tr('Vordere Schulter')}</span>
-          <span className="chip bg-[#6b86d8]/15 text-[#a9baf0]">{tr('Trizeps')}</span>
+          <span className="chip bg-[#ee6c1c] text-black">{tr('Brust')}</span>
+          <span className="chip bg-[#f8b27c]/20 text-[#f8b27c]">{tr('Vordere Schulter')}</span>
+          <span className="chip bg-[#f8b27c]/20 text-[#f8b27c]">{tr('Trizeps')}</span>
         </div>
         <p className="text-xs leading-snug text-slate-400">{tr('Häufiger Fehler: Schultern nach vorne ziehen oder den Rücken vom Polster lösen.')}</p>
       </div>

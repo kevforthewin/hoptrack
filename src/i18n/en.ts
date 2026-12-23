@@ -441,8 +441,8 @@ export const en: Record<string, string> = {
   'Die Hantel vom Körper weg kippen lassen und den Rücken runden.': 'Letting the dumbbell tip away from your body and rounding your back.',
   'Die Hüfte durchhängen lassen oder den Po in die Luft strecken.': 'Letting your hips sag or sticking your butt in the air.',
   'Die Kettlebell schwingt bis etwa Brusthöhe, nicht über den Kopf.': 'The kettlebell swings to about chest height, not overhead.',
-  'Die Muskeln, die du in diesem Training gearbeitet hast. Rot sind die Zielmuskeln deiner Übungen. Blau sind Synergisten: Muskeln, die bei einer Übung mitarbeiten und so indirekt mittrainiert werden, beim Bankdrücken zum Beispiel der Trizeps.':
-    'The muscles you worked in this session. Red are the target muscles of your exercises. Blue are synergists: muscles that work along in an exercise and so get trained indirectly, like the triceps in the bench press.',
+  'Die Muskeln, die du in diesem Training gearbeitet hast. Je mehr Sets, desto kräftiger das Orange. Die Zahl neben dem Muskel sind seine Sets.':
+    'The muscles you worked in this workout. The more sets, the stronger the orange. The number next to each muscle is its sets.',
   'Die Schultern nach vorne ziehen, damit es leichter wird.': 'Pulling the shoulders forward to make it easier.',
   'Die Sets hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.':
     'The sets aren’t tied to a specific machine: they count towards progress and history. Weight suggestions on machines start with your first workout there.',
@@ -911,8 +911,6 @@ export const en: Record<string, string> = {
   'Ins Hohlkreuz überstrecken oder mit Schwung hochkommen.': 'Overarching your lower back or coming up with momentum.',
   'Ist kräftig besser?': 'Is stronger better?',
   'Ja, dieselbe': 'Yes, same one',
-  'Je mehr Sätze ein Muskel bekommen hat, desto kräftiger das Rot. Die Zahl neben dem Muskel sind seine Sätze.':
-    'The more sets a muscle got, the stronger the red. The number next to the muscle is its sets.',
   'Jede Säule ist eine Woche, jeder orange Block ein Krafttraining. Ein lila Strich darunter heißt: In dieser Woche hast du auch Cardio gemacht.':
     'Each column is a week, each orange block a strength workout. A purple line below means you also did cardio that week.',
   'Jede {0}. Woche ab dem ersten Training mit diesem Plan.{1}': 'Every {0}th week from your first workout with this plan.{1}',
@@ -1021,6 +1019,7 @@ export const en: Record<string, string> = {
   'Kreuzheben (Sumo)': 'Sumo deadlift',
   'Kreuzheben (Trap Bar)': 'Trap bar deadlift',
   'Kreuzheben (rumänisch) · Rudern · …': 'Romanian deadlift · Row · …',
+  'Kräftig: Zielmuskel · Hell: Synergist (indirekt trainiert)': 'Strong: target muscle · Light: synergist (trained indirectly)',
   'Kurz gesagt': 'In short',
   'Kurz halten': 'Hold briefly',
   'Kurz vorab': 'Before you start',
@@ -1294,10 +1293,10 @@ export const en: Record<string, string> = {
   Normal: 'Normal',
   'Normal trainieren': 'Train normally',
   Notiz: 'Note',
-  'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnen auch die Muskeln unter Fortschritt.':
-    'Working sets only, no warm-ups. A set counts fully for the target muscle and half for synergists. For the bench press that means: chest 1, shoulders and triceps ½ each. For one-sided exercises each side counts half. “Muscles” under Progress works the same way.',
-  'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.':
-    'Working sets only, no warm-ups. The target muscle gets a full set, synergists half. For the bench press that means: chest 1, shoulders and triceps ½ each. According to a large analysis, this way of counting matches real muscle growth best (Pelland et al., 2024). For one-sided exercises each side counts half.',
+  'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes, weil sie nur mithelfen. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Ein Synergist kann so auch kräftig werden, wenn er bei vielen Sets mitgearbeitet hat. Bei einseitigen Übungen zählt jede Seite halb.':
+    'Working sets only, no warm-ups. The target muscle gets a full set, synergists half, because they only assist. For the bench press that means: chest 1, shoulders and triceps ½ each. So a synergist can turn strong as well if it assisted in many sets. For one-sided exercises each side counts half.',
+  'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Mit genug indirekten Sets wird ein Muskel also auch ohne eigene Übung orange. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2026), ist aber ein Durchschnitt und kein exakter Wert für jede Übung. Bei einseitigen Übungen zählt jede Seite halb.':
+    "Working sets only, no warm-ups. The target muscle gets a full set, synergists half. For the bench press that means: chest 1, shoulders and triceps ½ each. With enough indirect sets, a muscle turns orange even without an exercise of its own. According to a large analysis, this way of counting matches real muscle growth best (Pelland et al., 2026), but it's an average, not an exact value for every exercise. For one-sided exercises each side counts half.",
   'Nur bis Schulterhöhe heben – höher übernimmt der Nacken.': 'Only raise to shoulder height – higher and your neck takes over.',
   'Nur bis Schulterhöhe heben.': 'Only raise to shoulder height.',
   'Nur bis Schulterhöhe – höher arbeitet vor allem der Nacken.': 'Only up to shoulder height – higher mainly works your traps.',
@@ -1485,7 +1484,6 @@ export const en: Record<string, string> = {
   'Reverse Flys (Kabel)': 'Reverse Flys (Cable)',
   'Reverse Flys (Kurzhantel)': 'Rear delt fly (Dumbbell)',
   'Reverse Hyperextension': 'Reverse Hyperextension',
-  'Rot: Zielmuskel · Blau: Synergist (indirekt trainiert)': 'Red: target muscle · Blue: synergist (trained indirectly)',
   Rotationsmaschine: 'Rotary torso machine',
   Rotatorenmanschette: 'Rotator cuff',
   Rudergerät: 'Rowing machine',
@@ -1910,7 +1908,6 @@ export const en: Record<string, string> = {
   'Warm-up-Set': 'Warm-up set',
   'Warm-up-Sets zählen nicht mit. Drop-Sets und Sets bis zum Muskelversagen zählen normal und sind nur gekennzeichnet.':
     'Warm-up sets don’t count. Drop sets and sets to failure count as normal and are just marked.',
-  'Warum ist das Rot mal blass, mal kräftig?': 'Why is the red sometimes pale, sometimes strong?',
   'Warum ist das wichtig?': 'Why does it matter?',
   'Was fehlt dir, was nervt, welches Gerät sieht falsch aus?': 'What’s missing, what’s annoying, which machine looks wrong?',
   'Was heißt „Hängt gerade“?': 'What does “Stuck right now” mean?',
@@ -1962,8 +1959,8 @@ export const en: Record<string, string> = {
   'Wie viele Reps hast du geschafft?': 'How many reps did you get?',
   'Wie viele Reps wären noch drin?': 'How many reps were left?',
   'Wie viele Reps wären noch drin? Am Limit steigert HopTrack erst beim nächsten Mal.': 'How many reps were left? At your limit, HopTrack waits until next time to increase.',
-  'Wie viele Working Sets jeder Muskel pro Woche bekommt, im Schnitt der letzten 4 vollen Wochen. Orange Muskeln bekommen genug. Tipp auf einen Muskel, dann siehst du, woher die Sets kommen und welche Übungen du in deinen Plan übernehmen kannst.':
-    'How many working sets each muscle gets per week, averaged over the last 4 full weeks. Orange muscles get enough. Tap a muscle to see where the sets come from and which exercises you can add to your plan.',
+  'Wie viele Working Sets jeder Muskel pro Woche bekommt, im Schnitt der letzten 4 vollen Wochen. Orange Muskeln bekommen genug, blaue zu wenig. Tipp auf einen Muskel, dann siehst du, woher die Sets kommen und welche Übungen du in deinen Plan übernehmen kannst.':
+    'How many working sets each muscle gets per week, averaged over the last 4 full weeks. Orange muscles get enough, blue ones too few. Tap a muscle to see where the sets come from and which exercises you can add to your plan.',
   'Wie viele saubere Reps noch gegangen wären. Beende Working Sets mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.':
     'How many clean reps you could still have done. End working sets with 1–3 RIR: according to research, training to failure adds little growth but costs much more recovery.',
   'Wie viele saubere Reps noch gingen. Beende Working Sets mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.':
@@ -2019,6 +2016,7 @@ export const en: Record<string, string> = {
   'Zu viele Versuche – bitte kurz warten.': 'Too many attempts – please wait a moment.',
   'Zu weit nach hinten öffnen und die Schultern überdehnen.': 'Opening too far back and overstretching your shoulders.',
   'Zu weit öffnen und die Leiste überdehnen.': 'Opening too far and overstretching your groin.',
+  'Zu wenig Sets: {0}': 'Too few sets: {0}',
   'Zuerst mit den Armen ziehen oder den Rücken rund machen.': 'Pulling with your arms first or rounding your back.',
   'Zuerst mit den Beinen abdrücken': 'Push off with your legs first',
   Zuklappen: 'Collapse',
@@ -2073,7 +2071,6 @@ export const en: Record<string, string> = {
   'in diesem Gym nicht im Plan': 'not in the plan at this gym',
   'in {0}: {1}': 'in {0}: {1}',
   'indirekt trainiert': 'trained indirectly',
-  'indirekt trainiert (Synergist)': 'trained indirectly (synergist)',
   jetzt: 'now',
   'jetzt anlegen': 'create one now',
   'keine persönlichen Daten (z. B. Privatadressen, Namen von Personen),': 'no personal data (e.g. private addresses, names of people),',

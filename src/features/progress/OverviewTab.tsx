@@ -13,7 +13,7 @@ import { MuscleMap } from '../../components/MuscleMap';
 import { isTravel } from '../../domain/travel';
 import { isStuck, lastGain, type Lift } from '../../domain/lifts';
 import { lacking, muscleSupply, weeksInGoal, weekStats, type MuscleSupply, type WeekStat } from '../../domain/weeks';
-import { BRAND, BRAND_DEEP, CARDIO } from '../../domain/palette';
+import { BRAND, CARDIO, LOW } from '../../domain/palette';
 import { BodyRows } from './BodyRows';
 import { LiftsInfo, MusclesInfo, WeeksInfo } from './infoTexts';
 import { Spark, stepText, useNextTargets, type NextTarget } from './liftParts';
@@ -259,7 +259,10 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
   const low = lacking(supply.muscles);
   const side = low.length ? low.slice(0, SHOW) : supply.muscles.slice(0, SHOW);
   const rest = supply.muscles.filter((m) => !side.includes(m));
-  const roles = useMemo(() => ({ primary: supply.muscles.filter((m) => m.enough).map((m) => m.muscle), secondary: [], brand: true }), [supply]);
+  const roles = useMemo(
+    () => ({ primary: supply.muscles.filter((m) => m.enough).map((m) => m.muscle), secondary: [], low: supply.muscles.filter((m) => !m.enough).map((m) => m.muscle) }),
+    [supply],
+  );
   const names = low.slice(0, 2).map((m) => trName(m.muscle));
   const bar = (m: MuscleSupply) => (
     <li key={m.muscle}>
@@ -296,9 +299,13 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
         </div>
         <div className="min-w-0 flex-1">
           <ul className="space-y-1">{side.map(bar)}</ul>
-          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-goal" />
-            {tr('genug Sets')}
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-slate-400">
+            {[tr('genug Sets'), ...(low.length ? [tr('zu wenig')] : [])].map((t, i) => (
+              <span key={t} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: i ? LOW : BRAND }} />
+                {t}
+              </span>
+            ))}
           </p>
         </div>
       </div>
@@ -329,7 +336,7 @@ export function SupplyBar({ m, label }: { m: MuscleSupply; label: string }) {
         </span>
       </span>
       <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-slate-800">
-        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, (m.sets / m.min) * 100)}%`, background: m.enough ? BRAND : BRAND_DEEP }} />
+        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, (m.sets / m.min) * 100)}%`, background: m.enough ? BRAND : LOW }} />
       </span>
     </>
   );

@@ -259,6 +259,8 @@ test('Fortschritt: gezählte Antworten, echte Sets statt Prozente, was hängt mi
 test('Fortschritt: Muskel antippen zeigt, woher die Sets kommen, und nimmt eine Übung in den Plan auf', async ({ page }) => {
   await openDemoProgress(page);
   const muscles = page.locator('#muscles-card');
+  await expect(muscles.getByRole('img', { name: /Genug Sets: .*Brust.*Zu wenig Sets: .*Beinbeuger/ }).first()).toBeVisible();
+  await expect(muscles.getByText('zu wenig', { exact: true })).toBeVisible();
   await muscles.getByRole('button', { name: /^Beinbeuger/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Beinbeuger' });
   await expect(sheet.getByText('Woher die Sets kommen')).toBeVisible();

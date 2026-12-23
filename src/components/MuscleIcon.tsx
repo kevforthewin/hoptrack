@@ -46,9 +46,9 @@ const MUSCLES: Record<string, { view: 'front' | 'back'; regions: Region[] }> = {
 
 const BASE = '#4a4a4f';
 const BODY = '#2a2a2d';
-const HIGHLIGHT = '#d9594a';
-/** Nebenmuskeln: Hervorhebung, gedämpft */
-const SECONDARY = '#7a5550';
+const HIGHLIGHT = '#ee6c1c';
+/** Synergisten: helles Orange wie auf der Muskelkarte */
+const SECONDARY = '#f8b27c';
 
 /** Spiegelt eine linke Form auf die rechte Seite (Mittelachse x = 20) */
 function Pair({ children }: { children: React.ReactNode }) {

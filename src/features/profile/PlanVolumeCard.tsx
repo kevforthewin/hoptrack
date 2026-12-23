@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import { defaultReps } from '../../domain/slots';
-import { BRAND, BRAND_DEEP, WHITE } from '../../domain/palette';
+import { BRAND, LOW, WHITE } from '../../domain/palette';
 /**
  * Wochenvolumen des Plans als Körperkarte: jede Muskelgruppe ist nach Abdeckung eingefärbt
  * (nicht trainiert · zu wenig · gut · sehr viel). Muskel antippen → Sätze pro Woche + passende Übungen,
@@ -21,7 +21,7 @@ import { fmtNumber } from '../../domain/units';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
 
 const SCALE_MAX = 24;
-export const COLOR = { none: '#4a4a4f', low: BRAND_DEEP, ok: BRAND, high: WHITE } as const;
+export const COLOR = { none: '#4a4a4f', low: LOW, ok: BRAND, high: WHITE } as const;
 export const LABEL = { none: 'nicht trainiert', low: 'zu wenig', ok: 'gut', high: 'viel' } as const;
 const tone = (v?: MuscleVolume) => (!v || v.sets === 0 ? 'none' : v.status);
 

@@ -1,11 +1,11 @@
 import { tr, trName } from '../i18n';
 /**
- * Muskelkarte: die 3D-Figur der App von vorne und hinten, Zielmuskeln rot, Synergisten (indirekt trainiert) blau.
+ * Muskelkarte: die 3D-Figur der App von vorne und hinten, je kräftiger das Orange, desto mehr hat der Muskel gearbeitet (Farbregeln: domain/muscleMap.ts).
  * Figur: „Ecorche“ von Galan (CC BY 4.0, verändert), Hände MakeHuman (CC0), Muskelzuordnung BodyParts3D (© DBCLS, CC BY-SA 2.1 JP).
  */
 import { useEffect, useRef } from 'react';
 import { InfoButton, InfoSection } from './ui';
-import { levelColor, tint, type Roles } from '../domain/muscleMap';
+import { levelColor, levelOf, tint, type Roles } from '../domain/muscleMap';
 
 type View = 'front' | 'back';
 type Layer = { w: number; h: number; base: ImageData; labels: Uint8ClampedArray };
@@ -59,7 +59,7 @@ export async function muscleFigures(roles: Roles): Promise<Record<View, ImageDat
 
 function Figure({ view, roles, label }: { view: View; roles: Roles; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const key = `${roles.primary.join()}|${roles.secondary.join()}|${JSON.stringify(roles.sets ?? {})}|${roles.brand ?? ''}`;
+  const key = `${roles.primary.join()}|${roles.secondary.join()}|${JSON.stringify(roles.sets ?? {})}|${roles.low?.join() ?? ''}`;
   useEffect(() => {
     let live = true;
     load()
@@ -87,7 +87,8 @@ function Figure({ view, roles, label }: { view: View; roles: Roles; label: strin
 
 export function MuscleMap({ roles, className = '' }: { roles: Roles; className?: string }) {
   const desc = [
-    roles.primary.length ? tr(roles.brand ? 'Genug Sets: {0}' : 'Ziel: {0}', [roles.primary.map((m) => trName(m)).join(', ')]) : '',
+    roles.primary.length ? tr(roles.low ? 'Genug Sets: {0}' : 'Ziel: {0}', [roles.primary.map((m) => trName(m)).join(', ')]) : '',
+    roles.low?.length ? tr('Zu wenig Sets: {0}', [roles.low.map((m) => trName(m)).join(', ')]) : '',
     roles.secondary.length ? tr('Synergisten: {0}', [roles.secondary.map((m) => trName(m)).join(', ')]) : '',
   ]
     .filter(Boolean)
@@ -100,21 +101,18 @@ export function MuscleMap({ roles, className = '' }: { roles: Roles; className?:
   );
 }
 
-/** Legende unter der Karte: Muskelnamen in ihren Farben, mit Sätzen im Training */
+const CHIP = ['', 'bg-[#f8b27c]/20 text-[#f8b27c]', 'bg-[#f38f4c]/45 text-[#ffe3cf]', 'bg-[#ee6c1c] text-black'] as const;
+
+/** Legende neben der Karte: Muskelnamen in ihren Farben, im Training mit gezählten Sets (meiste zuerst) */
 export function MuscleLegend({ roles }: { roles: Roles }) {
-  const n = (m: string) => (roles.sets ? <span className="ml-1 font-semibold tabular-nums opacity-80">{Math.round(roles.sets[m] ?? 0)}</span> : null);
+  const all = [...roles.primary, ...roles.secondary];
+  if (roles.sets) all.sort((a, b) => (roles.sets![b] ?? 0) - (roles.sets![a] ?? 0));
   return (
     <div className="flex flex-wrap gap-1.5 text-xs">
-      {roles.primary.map((m) => (
-        <span key={m} className="chip bg-[#d9594a]/15 text-[#f0a093]">
+      {all.map((m) => (
+        <span key={m} className={`chip ${CHIP[levelOf(roles, m)]}`}>
           {trName(m)}
-          {n(m)}
-        </span>
-      ))}
-      {roles.secondary.map((m) => (
-        <span key={m} className="chip bg-[#6b86d8]/15 text-[#a9baf0]">
-          {trName(m)}
-          {n(m)}
+          {roles.sets && <span className="ml-1 font-semibold tabular-nums opacity-80">{Math.round(roles.sets[m] ?? 0)}</span>}
         </span>
       ))}
     </div>
@@ -123,35 +121,23 @@ export function MuscleLegend({ roles }: { roles: Roles }) {
 
 /** Erklärung zur Muskelkarte nach dem Training – hinter ⓘ, damit die Karte selbst schlicht bleibt */
 export function MuscleMapInfo() {
-  const swatch = (c: string) => <span className="inline-block h-3 w-5 shrink-0 rounded-sm" style={{ background: c }} />;
   return (
     <InfoButton title={tr('Trainierte Muskeln')}>
       <InfoSection title={tr('Was zeigt die Figur?')}>
-        <p>
-          {tr(
-            'Die Muskeln, die du in diesem Training gearbeitet hast. Rot sind die Zielmuskeln deiner Übungen. Blau sind Synergisten: Muskeln, die bei einer Übung mitarbeiten und so indirekt mittrainiert werden, beim Bankdrücken zum Beispiel der Trizeps.',
-          )}
-        </p>
-      </InfoSection>
-      <InfoSection title={tr('Warum ist das Rot mal blass, mal kräftig?')}>
-        <p>{tr('Je mehr Sätze ein Muskel bekommen hat, desto kräftiger das Rot. Die Zahl neben dem Muskel sind seine Sätze.')}</p>
+        <p>{tr('Die Muskeln, die du in diesem Training gearbeitet hast. Je mehr Sets, desto kräftiger das Orange. Die Zahl neben dem Muskel sind seine Sets.')}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1" aria-label={tr('Farbskala')}>
           {([1, 2, 3] as const).map((l) => (
             <span key={l} className="flex items-center gap-1.5">
-              {swatch(levelColor(l))}
+              <span className="inline-block h-3 w-5 shrink-0 rounded-sm" style={{ background: levelColor(l) }} />
               {[tr('1–3 Sets'), tr('4–6 Sets'), tr('7+ Sets')][l - 1]}
             </span>
           ))}
-          <span className="flex items-center gap-1.5">
-            {swatch('#6b86d8')}
-            {tr('indirekt trainiert (Synergist)')}
-          </span>
         </div>
       </InfoSection>
       <InfoSection title={tr('Wie wird gezählt?')}>
         <p>
           {tr(
-            'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnen auch die Muskeln unter Fortschritt.',
+            'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes, weil sie nur mithelfen. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Ein Synergist kann so auch kräftig werden, wenn er bei vielen Sets mitgearbeitet hat. Bei einseitigen Übungen zählt jede Seite halb.',
           )}
         </p>
       </InfoSection>

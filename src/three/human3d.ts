@@ -61,8 +61,8 @@ const FOOT_TOP = 0.1;
 
 export const COLORS = {
   skin: new THREE.Color(0xb4b4bb),
-  primary: new THREE.Color(0xd9594a),
-  secondary: new THREE.Color(0x5f7fe0),
+  primary: new THREE.Color(0xe85a0c),
+  secondary: new THREE.Color(0xffa862),
 };
 
 interface Meta {
@@ -144,8 +144,8 @@ const DEFAULT_LOOK: Look = {
   bump: 0.1,
   idleMuscle: new THREE.Color(0x9d9aa6),
   idleMix: 1,
-  primary: new THREE.Color(0xd9594a),
-  secondary: new THREE.Color(0x5f7fe0),
+  primary: new THREE.Color(0xe85a0c),
+  secondary: new THREE.Color(0xffa862),
   glow: 0.12,
   muscles: { idle: new THREE.Color(0x968885), tendon: new THREE.Color(0xf6f3ee) },
   fascia: new THREE.Color(0xf2efea),

@@ -1,10 +1,12 @@
 /**
  * Farbschema: ein Orange (Tailwind `goal`) für das Wichtigste, trainiert und geschafft; sonst Weiß und Grau, auch für „gleich“ und „schwächer“.
- * Gelb nur für PRs, Violett nur für Cardio, Rot nur für Löschen und Fehler. Kein Grün, kein Blau (Ausnahme: Muskelkarte, siehe muscleMap.ts).
+ * Gelb nur für PRs, Violett nur für Cardio, Rot nur für Löschen und Fehler. Blau (`LOW`) nur für Muskeln mit zu wenig Sets pro Woche. Kein Grün. Orangetöne der Muskelfigur: muscleMap.ts.
  * palette.test.ts wacht darüber.
  */
 export const BRAND = '#f58a42';
-/** dunkles Orange: „noch zu wenig“, weitere Linie in Diagrammen */
+/** Muskel bekommt zu wenig Sets pro Woche (Fortschritt, Weekly Volume im Plan) */
+export const LOW = '#6b86d8';
+/** dunkles Orange: weitere Linie in Diagrammen */
 export const BRAND_DEEP = '#a5602f';
 export const PEACH = '#ffbf9b';
 export const WHITE = '#f2f2f7';
@@ -12,7 +14,7 @@ export const GREY = '#8e8e93';
 export const LIGHT_GREY = '#d1d1d6';
 export const DIM = '#636366';
 export const BEST = '#ffd60a';
-/** Cardio: Violett – klar anders als Kraft (Orange), Muskel-Rot und Bestwert-Gelb; Rot läse sich im Kalender wie „verpasst“ */
+/** Cardio: Violett – klar anders als Kraft (Orange), dem Blau für „zu wenig“ und Bestwert-Gelb; Rot läse sich im Kalender wie „verpasst“ */
 export const CARDIO = '#7d5bd9';
 
 /** Reihenfolge für mehrere Linien (Gyms, Geräte) – gut unterscheidbar auf Schwarz */

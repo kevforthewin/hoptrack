@@ -6,9 +6,16 @@
 import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
 
-/** Zielmuskel (rot) und Synergisten – indirekt mittrainierte Muskeln (blau) */
-/** gedämpftes Korallrot und ruhiges Blau – deutlich, aber nicht grell (wie in Anatomie-Atlanten) */
-export const MAP_COLORS = { primary: [217, 89, 74], secondary: [107, 134, 216], brand: [245, 138, 66] } as const;
+/**
+ * Eine Regel für alle Figuren: je kräftiger das Orange, desto mehr hat der Muskel gearbeitet.
+ * Einzelne Übung: kräftig = Zielmuskel, hell = Synergist. Training: nach gezählten Sets (Ziel 1, Synergist ½).
+ * Fortschritt: das Orange der Balken = genug Sets pro Woche, Blau = zu wenig.
+ */
+type RGB = readonly [number, number, number];
+export const MAP_COLORS = { light: [248, 178, 124], medium: [243, 143, 76], strong: [238, 108, 28], enough: [245, 138, 66], low: [107, 134, 216] } as const satisfies Record<
+  string,
+  RGB
+>;
 /** Anteil der Figur-Schattierung, der durch die Farbe durchscheint (Muskelstruktur bleibt sichtbar) */
 const SHOW_THROUGH = 0.22;
 
@@ -17,10 +24,10 @@ export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canon
 export interface Roles {
   primary: string[];
   secondary: string[];
-  /** Arbeitssätze je Muskel in einem Training (Ziel 1, Synergist ½) – steuert, wie kräftig ein Zielmuskel gefärbt wird */
+  /** Arbeitssätze je Muskel in einem Training (Ziel 1, Synergist ½) – steuert, wie kräftig ein Muskel gefärbt wird */
   sets?: Record<string, number>;
-  /** Fortschritt: Orange für „bekommt genug Sets“ statt Rot für den Zielmuskel */
-  brand?: boolean;
+  /** nur im Fortschritt: Muskeln mit zu wenig Sets pro Woche; `primary` sind dann die mit genug */
+  low?: string[];
 }
 
 /** Stufen für die Sätze eines Muskels in einem Training: 1–3, 4–6, ab 7 */
@@ -29,14 +36,11 @@ export const loadLevel = (sets: number): 1 | 2 | 3 => {
   const n = Math.round(sets);
   return n >= LOAD_STEPS[1] ? 3 : n >= LOAD_STEPS[0] ? 2 : 1;
 };
-/** je Stufe: Anteil der Figur, der durchscheint – wenig Sätze blass, viele kräftig */
-const LEVEL_SHOW_THROUGH = [0, 0.66, 0.42, 0.1] as const;
-/** Farbe einer Stufe auf dem Grauton der Figur – für Legenden */
-export function levelColor(level: 1 | 2 | 3): string {
-  const st = LEVEL_SHOW_THROUGH[level];
-  const [r, g, b] = MAP_COLORS.primary.map((c) => Math.round(c * (1 - st) + 132 * st));
-  return `rgb(${r}, ${g}, ${b})`;
-}
+const LEVEL_COLOR = [MAP_COLORS.light, MAP_COLORS.medium, MAP_COLORS.strong] as const;
+/** Farbe eines beteiligten Muskels: im Training nach Sets, bei einer Übung nach Rolle */
+export const levelOf = (roles: Roles, muscle: string): 1 | 2 | 3 => (roles.sets ? loadLevel(roles.sets[muscle] ?? 0) : roles.primary.includes(muscle) ? 3 : 1);
+export const cssColor = ([r, g, b]: RGB, alpha = 1) => `rgba(${r}, ${g}, ${b}, ${alpha})`;
+export const levelColor = (level: 1 | 2 | 3) => cssColor(LEVEL_COLOR[level - 1]);
 
 /** Muskeln einer Übung: Hauptmuskel + Nebenmuskeln aus dem Katalog */
 export function exerciseRoles(ex: { id: string; muscleGroup?: string }): Roles {
@@ -68,30 +72,29 @@ export function workoutRoles(exercises: { id: string; muscleGroup?: string; sets
   return { primary: order(primary), secondary: order([...secondary].filter((m) => !primary.has(m))), ...(counted ? { sets } : {}) };
 }
 
+/** Farbe je Muskelgruppe (Index wie in der Label-Karte) */
+function groupColors(roles: Roles): (RGB | undefined)[] {
+  const c: (RGB | undefined)[] = [];
+  for (const m of [...roles.secondary, ...roles.primary]) c[groupIndex(m)] = roles.low ? MAP_COLORS.enough : LEVEL_COLOR[levelOf(roles, m) - 1];
+  for (const m of roles.low ?? []) c[groupIndex(m)] = MAP_COLORS.low;
+  c[0] = undefined; // Hintergrund und Knochen
+  return c;
+}
+
 /**
- * Färbt das Grundbild ein: Pixel einer Gruppe bekommen die Rollenfarbe, die Schattierung des Grundbilds bleibt
+ * Färbt das Grundbild ein: Pixel einer Gruppe bekommen ihre Farbe, die Schattierung des Grundbilds bleibt
  * (Helligkeit relativ zum Grauton der Figur). `rgba` wird direkt verändert.
  */
 export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: Roles) {
-  const role = new Uint8Array(17);
-  const through = new Float32Array(17).fill(SHOW_THROUGH);
-  for (const m of roles.secondary) role[groupIndex(m)] = 2;
-  for (const m of roles.primary) {
-    role[groupIndex(m)] = 1;
-    if (roles.sets) through[groupIndex(m)] = LEVEL_SHOW_THROUGH[loadLevel(roles.sets[m] ?? 0)];
-  }
-  const [pr, pg, pb] = roles.brand ? MAP_COLORS.brand : MAP_COLORS.primary;
-  const [sr, sg, sb] = MAP_COLORS.secondary;
+  const colors = groupColors(roles);
   for (let i = 0; i < rgba.length; i += 4) {
-    const gi = (labels[i] + 8) >> 4;
-    const r = role[gi];
-    if (!r) continue;
-    const st = through[gi];
+    const c = colors[(labels[i] + 8) >> 4];
+    if (!c) continue;
     const lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 132; // Grauton der Figur ≈ 132
-    const k = lum > 1.3 ? 1.3 : lum;
-    const g = rgba[i + 1] * st;
-    rgba[i] = (r === 1 ? pr : sr) * k * (1 - st) + g;
-    rgba[i + 1] = (r === 1 ? pg : sg) * k * (1 - st) + g;
-    rgba[i + 2] = (r === 1 ? pb : sb) * k * (1 - st) + g;
+    const k = (lum > 1.3 ? 1.3 : lum) * (1 - SHOW_THROUGH);
+    const g = rgba[i + 1] * SHOW_THROUGH;
+    rgba[i] = c[0] * k + g;
+    rgba[i + 1] = c[1] * k + g;
+    rgba[i + 2] = c[2] * k + g;
   }
 }

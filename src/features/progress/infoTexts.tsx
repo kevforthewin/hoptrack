@@ -77,14 +77,14 @@ export function MusclesInfo() {
       <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Wie viele Working Sets jeder Muskel pro Woche bekommt, im Schnitt der letzten 4 vollen Wochen. Orange Muskeln bekommen genug. Tipp auf einen Muskel, dann siehst du, woher die Sets kommen und welche Übungen du in deinen Plan übernehmen kannst.',
+            'Wie viele Working Sets jeder Muskel pro Woche bekommt, im Schnitt der letzten 4 vollen Wochen. Orange Muskeln bekommen genug, blaue zu wenig. Tipp auf einen Muskel, dann siehst du, woher die Sets kommen und welche Übungen du in deinen Plan übernehmen kannst.',
           )}
         </P>
       </InfoSection>
       <InfoSection title={tr('Was zählt als Set?')}>
         <P>
           {tr(
-            'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
+            'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Mit genug indirekten Sets wird ein Muskel also auch ohne eigene Übung orange. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2026), ist aber ein Durchschnitt und kein exakter Wert für jede Übung. Bei einseitigen Übungen zählt jede Seite halb.',
           )}
         </P>
       </InfoSection>
