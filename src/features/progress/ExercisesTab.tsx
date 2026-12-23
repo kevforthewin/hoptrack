@@ -1,6 +1,7 @@
 import { tr } from '../../i18n';
-/** Fortschritt → Übungen: angeheftete Charts und alle trainierten Übungen mit Entwicklung. */
+/** Fortschritt → Alle Übungen: suchen oder nach Muskel, je Übung das letzte beste Set und ob sie steigt oder hängt. */
 import { useMemo, useState } from 'react';
+import type { ExerciseType } from '../../model/types';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ChevronRight } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
@@ -8,70 +9,40 @@ import { ExerciseName } from '../../components/ExerciseName';
 import { SPLIT_LABEL } from '../../domain/dashboard';
 import { canonMuscle, MUSCLE_ORDER } from '../../domain/planVolume';
 import { MuscleAccordion, SearchField } from '../../components/MuscleAccordion';
-import { e1rm } from '../../domain/metrics';
-import { fmtNumber, fmtShortDate } from '../../domain/units';
-import { ProgressCards } from './ProgressCards';
-import { ExercisesInfo } from './infoTexts';
-import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
-import type { ExerciseTrend } from '../../domain/dashboard';
-import { isTravel } from '../../domain/travel';
+import { isStuck, type Lift } from '../../domain/lifts';
+import { fmtShortDate } from '../../domain/units';
+import { setText } from './liftParts';
+import { stuckText } from './OverviewTab';
+import type { ProgressData } from './progressData';
 
 interface Row {
   id: string;
   name: string;
   muscle?: string;
   split: keyof typeof SPLIT_LABEL;
+  type: ExerciseType;
   sessions: number;
-  last: number;
-  /** bester Satz im letzten Training – angezeigt wird der echte Satz, nicht das geschätzte Maximalgewicht */
-  lastSet: { w?: number; r?: number };
+  /** meisttrainiertes Gerät */
+  lift: Lift;
   lastTs: number;
-  /** Kraft-Veränderung in 12 Wochen – dieselbe Zahl wie im Überblick */
-  trend?: ExerciseTrend;
-  unit: string;
 }
 
-export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOpen: (exerciseId: string) => void; gymId?: string }) {
+export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
   const [q, setQ] = useState('');
-  const travel = isTravel(data.filter);
   const rows = useMemo(() => {
-    const started = new Map(data.sessions.map((s) => [s.id, s.startedAt]));
-    const exOfStation = new Map(data.stations.map((s) => [s.id, s.exerciseId]));
-    const byEx = new Map<string, Map<string, { w?: number; r?: number }[]>>();
-    for (const s of data.sets) {
-      // fremde Geräte unterwegs nur im Filter „Unterwegs“ (dort ohne Prozent) – sonst verfälschen sie „zuletzt“
-      if (s.isWarmup || s.excluded || (s.noCompare && !travel)) continue;
-      const ex = exOfStation.get(s.stationId)!;
-      const m = byEx.get(ex) ?? new Map();
-      m.set(s.sessionId, [...(m.get(s.sessionId) ?? []), { w: s.weightKg, r: s.reps }]);
-      byEx.set(ex, m);
-    }
     const out: Row[] = [];
-    for (const [id, bySess] of byEx) {
+    for (const [id, lifts] of data.liftsOf) {
       const ex = data.exercises.get(id);
       if (!ex || ex.type === 'time_distance') continue;
-      const bw = ex.type === 'bodyweight' && [...bySess.values()].flat().every((x) => !x.w);
-      const pts = [...bySess]
-        .map(([sid, l]) => {
-          const val = (x: { w?: number; r?: number }) => (bw ? (x.r ?? 0) : e1rm(x.w ?? 0, x.r ?? 0));
-          const best = l.reduce((a, b) => (val(b) > val(a) ? b : a));
-          return { ts: started.get(sid) ?? 0, v: val(best), set: best };
-        })
-        .filter((p) => p.v > 0)
-        .sort((a, b) => a.ts - b.ts);
-      if (!pts.length) continue;
-      const last = pts.at(-1)!;
       out.push({
         id,
         name: ex.name,
         muscle: ex.muscleGroup,
         split: ex.split,
-        sessions: pts.length,
-        last: last.v,
-        lastSet: last.set,
-        lastTs: last.ts,
-        trend: data.trendOf.get(id),
-        unit: bw ? tr('Reps') : 'kg',
+        type: ex.type,
+        sessions: lifts.reduce((a, l) => a + l.all.length, 0),
+        lift: lifts[0],
+        lastTs: Math.max(...lifts.map((l) => l.all.at(-1)!.ts)),
       });
     }
     return out;
@@ -93,22 +64,9 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block text-sm font-bold tabular-nums">
-            {r.unit === 'kg' ? (
-              <>
-                {fmtNumber(r.lastSet.w ?? 0)} <span className="text-xs font-normal text-slate-500">kg ×</span> {r.lastSet.r ?? 0}
-              </>
-            ) : (
-              <>
-                {fmtNumber(r.last, 0)} <span className="text-xs font-normal text-slate-500">{r.unit}</span>
-              </>
-            )}
-          </span>
-          {r.trend && (
-            <span className="block text-xs tabular-nums" style={{ color: TREND_COLOR[r.trend.status] }}>
-              {fmtTrendPct(r.trend)}
-            </span>
-          )}
+          <span className="block text-sm font-bold tabular-nums">{setText(r.type, r.lift.all.at(-1)!.top)}</span>
+          {r.lift.state === 'up' && <span className="block text-xs text-goal">{tr('gesteigert')}</span>}
+          {isStuck(r.lift) && <span className="block text-xs text-slate-400">{stuckText(r.lift)}</span>}
         </span>
         <ChevronRight size={16} className="shrink-0 text-slate-600" />
       </button>
@@ -117,15 +75,6 @@ export function ExercisesTab({ data, onOpen, gymId }: { data: ProgressData; onOp
 
   return (
     <>
-      {!travel && <ProgressCards onOpen={onOpen} gymId={gymId} trendOf={data.trendOf} />}
-
-      <div className={`mb-2 flex items-center justify-between ${travel ? '' : 'mt-6'}`}>
-        <div className="flex items-center gap-0.5">
-          <h2 className="text-xl font-bold">{tr('Alle Übungen')}</h2>
-          <ExercisesInfo />
-        </div>
-        <span className="text-xs text-slate-500">{rows.length}</span>
-      </div>
       <SearchField value={q} onChange={setQ} placeholder={tr('Übung suchen')} />
       {t ? (
         filtered.length ? (

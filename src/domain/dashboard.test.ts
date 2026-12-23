@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  balanceWarnings,
-  consistency,
-  progressByExercise,
-  progressRate,
-  splitBalance,
-  splitOfDayName,
-  strengthTrend,
-  type DExercise,
-  type DSession,
-  type DSet,
-  type DStation,
-} from './dashboard';
+import { balanceWarnings, progressByExercise, progressRate, splitBalance, splitOfDayName, type DExercise, type DSession, type DSet, type DStation } from './dashboard';
 
 // Mittwoch, 25.11.2026 12:00
 const NOW = new Date(2026, 10, 25, 12).getTime();
@@ -24,44 +12,6 @@ describe('splitOfDayName', () => {
     expect(splitOfDayName('Pull A')).toBe('pull');
     expect(splitOfDayName('Beine')).toBe('legs');
     expect(splitOfDayName(undefined)).toBe('other');
-  });
-});
-
-describe('consistency', () => {
-  it('Kalender, letzte 7 Tage, rollierender Schnitt, im Ziel seit', () => {
-    const sessions = [
-      // KW 48 (23.–29.11.): 2
-      sess('a', day(23), 'push'),
-      sess('b', day(24), 'pull'),
-      // KW 47: 3
-      sess('c', day(16), 'push'),
-      sess('d', day(18), 'pull'),
-      sess('e', day(20), 'legs'),
-      // KW 46: 3
-      sess('f', day(9), 'push'),
-      sess('g', day(11), 'pull'),
-      sess('h', day(13), 'legs'),
-      // KW 45: 1
-      sess('i', day(4), 'push'),
-    ];
-    const c = consistency(sessions, [{ date: '2026-11-24', durationMin: 30 }], 3, 16, NOW);
-    expect(c.weeks).toHaveLength(16);
-    // letzte 7 Tage = 19.–25.11.: 20., 23., 24.
-    expect(c.last7).toBe(3);
-    // 28 Tage = 29.10.–25.11.: alle 9 -> 2,25/Woche
-    expect(c.avg4w).toBeCloseTo(9 / 4);
-    expect(c.avg4wPrev).toBe(0);
-    // Ziel 3: laufende KW 48 (2) noch offen – zählt nicht, bricht aber nicht ab; KW 47 + 46 erreicht, KW 45 nicht
-    expect(c.inGoalWeeks).toBe(2);
-    const c2 = consistency(sessions, [], 2, 16, NOW);
-    // Ziel 2: laufende Woche schon erreicht (2) + KW 47 + KW 46
-    expect(c2.inGoalWeeks).toBe(3);
-    // ohne Training in der laufenden Woche (z. B. Montag früh) bleibt die Serie stehen
-    expect(consistency(sessions.slice(2), [], 3, 16, NOW).inGoalWeeks).toBe(2);
-    const cur = c.weeks.at(-1)!;
-    expect(cur.current).toBe(true);
-    expect(cur.days[1]).toMatchObject({ date: '2026-11-24', splits: ['pull'], cardioMin: 30, future: false });
-    expect(cur.days[3].future).toBe(true); // Donnerstag
   });
 });
 
@@ -140,58 +90,5 @@ describe('progressByExercise', () => {
     expect(r.up[0].name).toBe('Bankdrücken');
     expect(r.up[0].parts.map((p) => p.gymId).sort()).toEqual(['evo', 'iron']);
     expect(r.up[0].pct).toBeCloseTo((0.1 - 0.01) / 2, 2);
-  });
-});
-
-describe('strengthTrend', () => {
-  it('alle Übungen mit Verlauf je Gym, Prozent gemittelt über die Geräte', () => {
-    const { sessions, sets } = build([
-      ['a1', 'bank-evo', day(2), [[60, 8]]],
-      ['a2', 'bank-evo', day(9), [[62.5, 8]]],
-      ['a3', 'bank-evo', day(16), [[65, 8]]],
-      ['b1', 'bank-iron', day(3), [[70, 6]]],
-      ['b2', 'bank-iron', day(10), [[70, 6]]],
-      ['c1', 'klimm-evo', day(4), [[0, 6]]],
-      ['c2', 'klimm-evo', day(11), [[0, 7]]],
-    ]);
-    const t = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
-    expect(t.map((x) => [x.name, x.unit, x.sessions, x.series.length, x.status])).toEqual([
-      ['Bankdrücken', 'kg', 5, 2, 'up'],
-      ['Klimmzüge', 'Reps', 2, 1, 'up'],
-    ]);
-    const evo = t[0].series.find((s) => s.gymId === 'evo')!;
-    expect(evo.pct).toBeCloseTo((65 - 60) / 60);
-    expect([evo.firstTop, evo.lastTop]).toEqual([60, 65]);
-    expect(t[0].pct).toBeCloseTo((65 - 60) / 60 / 2);
-    expect(t[1].pct).toBeCloseTo(1 / 6);
-  });
-
-  it('nur Trainings im Zeitraum zählen; gleich bleibend = flat', () => {
-    const { sessions, sets } = build([
-      ['a1', 'bank-evo', new Date(2026, 6, 1).getTime(), [[40, 8]]],
-      ['a2', 'bank-evo', day(9), [[60, 8]]],
-      ['a3', 'bank-evo', day(16), [[60, 8]]],
-    ]);
-    const [b] = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
-    expect(b.status).toBe('flat');
-    expect(b.sessions).toBe(2);
-    // Bestwert 60 im 2. Training, danach eins ohne neuen Bestwert
-    expect(b.sinceBest).toBe(1);
-    expect(b.lastTs).toBe(day(16));
-  });
-
-  it('Trainings seit dem letzten Bestwert: über alle Geräte gezählt', () => {
-    const { sessions, sets } = build([
-      ['a1', 'bank-evo', day(2), [[60, 8]]],
-      ['a2', 'bank-evo', day(5), [[62.5, 8]]],
-      ['a3', 'bank-evo', day(9), [[62.5, 8]]],
-      ['a4', 'bank-evo', day(12), [[60, 9]]],
-      ['a5', 'bank-evo', day(16), [[60, 8]]],
-      ['b1', 'bank-iron', day(3), [[70, 6]]],
-      ['b2', 'bank-iron', day(10), [[72.5, 6]]],
-    ]);
-    const [b] = strengthTrend(sessions, sets, stations, exercises, { now: NOW });
-    // letzter Bestwert: Iron am 10. – danach zwei Trainings bei Evo ohne neuen Bestwert
-    expect(b.sinceBest).toBe(2);
   });
 });

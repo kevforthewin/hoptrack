@@ -89,26 +89,21 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   // Fortschritt nach Gym filtern: McFit zeigt nur Hammercurl, Iron Gym nur die Beinpresse
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('link', { name: 'Fortschritt', exact: true }).click();
-  await page.getByRole('button', { name: 'Übungen', exact: true }).click();
-  const gymFilter = page.getByRole('group', { name: 'Gym' });
-  await expect(gymFilter.getByRole('button')).toHaveText(['Alle Gyms', 'McFit Test', 'Iron Gym Test']);
+  await page
+    .locator('#lifts-card')
+    .getByRole('button', { name: /^Alle \d+$/ })
+    .click();
+  const gymFilter = page.getByLabel('Gym', { exact: true });
+  await expect(gymFilter.locator('option')).toHaveText(['Alle Gyms', 'McFit Test', 'Iron Gym Test']);
   await expect(page.getByText('Hammercurl').first()).toBeVisible();
   await expect(page.getByText('Beinpresse').first()).toBeVisible();
-  await gymFilter.getByRole('button', { name: 'McFit Test' }).click();
-  await expect(page.getByText('Hammercurl').first()).toBeVisible();
+  await gymFilter.selectOption({ label: 'McFit Test' });
   await expect(page.getByText('Beinpresse')).toHaveCount(0);
+  await expect(page.getByText('Hammercurl').first()).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/progress-gym.png` });
-  await gymFilter.getByRole('button', { name: 'Iron Gym Test' }).click();
+  await gymFilter.selectOption({ label: 'Iron Gym Test' });
   await expect(page.getByText('Beinpresse').first()).toBeVisible();
   await expect(page.getByText('Hammercurl')).toHaveCount(0);
-  // Übungsdetail: unter der Kurve die letzten Trainings – antippen öffnet die Zusammenfassung
-  await page.getByText('Beinpresse').first().click();
-  const recent = page.getByRole('region', { name: 'Letzte Trainings' });
-  await expect(recent.getByRole('listitem')).toHaveCount(1);
-  await expect(recent.getByRole('listitem').first()).toContainText(/kg × \d+/);
-  await expect(recent.getByRole('listitem').first()).toContainText('Iron Gym Test');
-  await recent.getByRole('link').first().click();
-  await expect(page).toHaveURL(/\/summary/);
 });
 
 test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übungen kommen nicht dazu', async ({ page }) => {

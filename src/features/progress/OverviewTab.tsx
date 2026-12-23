@@ -1,483 +1,336 @@
 import { LOCALE, tn, tr, trName } from '../../i18n';
-/** Fortschritt → Überblick: Konsistenz, Kraft (12 Wochen), Muskel-Balance; Körpergewicht eingeklappt. */
-import { useMemo, useState } from 'react';
+/**
+ * Fortschritt → Überblick: oben drei gezählte Antworten (gesteigert, Wochen im Ziel, Muskeln versorgt), darunter je eine Karte dazu.
+ * Keine Prozente und kein Gesamtwert über Übungen. Mit gewähltem Gym nur, was sich dort sinnvoll sagen lässt.
+ */
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Card, EmptyState } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
-import { BodyTab } from './BodyTab';
-import { BalanceInfo, ConsistencyInfo, StrengthInfo } from './infoTexts';
+import { MuscleShot } from '../../components/MuscleShot';
+import { MuscleMap } from '../../components/MuscleMap';
 import { isTravel } from '../../domain/travel';
-import { consistency, STALL_SESSIONS, TREND_WEEKS, type DayCell, type ExerciseTrend, type TrendStatus } from '../../domain/dashboard';
-import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
-import { isMinor, MUSCLE_ORDER, rangeOf } from '../../domain/planVolume';
-import { fmtNumber } from '../../domain/units';
-import { fmtTrendPct, TREND_COLOR, type ProgressData } from './progressData';
-import { COLOR, LABEL } from '../profile/PlanVolumeCard';
-import { dayBackground } from '../../domain/palette';
+import { isStuck, lastGain, type Lift } from '../../domain/lifts';
+import { lacking, muscleSupply, weeksInGoal, weekStats, type MuscleSupply, type WeekStat } from '../../domain/weeks';
+import { BRAND, BRAND_DEEP, CARDIO } from '../../domain/palette';
+import { BodyRows } from './BodyRows';
+import { LiftsInfo, MusclesInfo, WeeksInfo } from './infoTexts';
+import { Spark, stepText, useNextTargets, type NextTarget } from './liftParts';
+import { MuscleSheet } from './MuscleSheet';
+import { ALL_GYMS, type ProgressData } from './progressData';
 
-export function OverviewTab({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
+const SHOW = 3;
+
+export function OverviewTab({ data, weeks, onOpen, onList }: { data: ProgressData; weeks?: number; onOpen: (exerciseId: string) => void; onList: () => void }) {
+  const everywhere = data.filter === ALL_GYMS;
+  const first = Math.min(...data.sessions.map((s) => s.startedAt));
+  const stats = useMemo(
+    () =>
+      weekStats(
+        data.sessions.map((s) => s.startedAt),
+        data.cardio.map((c) => c.date),
+        { weeks },
+      ),
+    [data, weeks],
+  );
+  // Wochenziel und Sets je Muskel gelten für alles, was du trainierst – für ein einzelnes Gym wäre die Bewertung falsch
+  const supply = useMemo(() => (everywhere && data.sessions.length ? muscleSupply(data.volume, first) : undefined), [data, everywhere, first]);
   if (!data.sessions.length) return <EmptyState title={tr('Noch keine Trainings – starte dein erstes auf „Training“.')} />;
+  const goal = everywhere ? weeksInGoal(stats, data.goal, first) : undefined;
+  const up = data.lifts.filter((l) => l.state === 'up').length;
+  const enough = supply?.muscles.filter((m) => m.enough).length ?? 0;
+  const rows = [
+    data.lifts.length > 0 && { id: 'lifts-card', n: up, of: data.lifts.length, title: tr('Übungen gesteigert'), sub: tr('mehr Reps oder mehr Gewicht') },
+    goal && goal.of > 0 && { id: 'weeks-card', n: goal.hit, of: goal.of, title: tr('Wochen im Ziel'), sub: tr('{0} Trainings pro Woche', [data.goal]) },
+    supply && { id: 'muscles-card', n: enough, of: supply.muscles.length, title: tr('Muskeln mit genug Sets'), sub: tr('pro Woche im Schnitt') },
+  ].filter((x) => !!x);
   return (
-    <div className="space-y-4">
-      <ConsistencyCard data={data} />
-      <StrengthCard data={data} onOpen={onOpen} />
-      <BalanceCard data={data} />
-      <More data={data} />
+    <div className="space-y-3">
+      {data.lifts.length === 0 && everywhere ? <FirstSteps data={data} thisWeek={stats.at(-1)!.sessions} /> : rows.length > 0 && <Answers rows={rows} />}
+      <LiftsCard data={data} onOpen={onOpen} onList={onList} />
+      {(data.lifts.length > 0 || !everywhere) && <WeeksCard stats={stats} goal={everywhere ? data.goal : undefined} />}
+      {supply && <MusclesCard data={data} supply={supply} onOpen={onOpen} />}
+      {everywhere ? <BodyRows data={data} /> : <p className="px-1 text-[13px] text-slate-500">{tr('Wochenziel und Muskeln zählen über alle Gyms.')}</p>}
     </div>
   );
 }
 
-/** Körpergewicht – eingeklappt */
-function More({ data }: { data: ProgressData }) {
-  const [open, setOpen] = useState(false);
+/** Kopf jeder Karte: kleine Überschrift, ⓘ, rechts „mehr“ */
+function Head({ title, info, children }: { title: string; info?: ReactNode; children?: ReactNode }) {
   return (
-    <div>
-      <button
-        type="button"
-        className="flex w-full items-center justify-center gap-1.5 py-2 text-sm font-semibold text-slate-400"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-      >
-        {tr('Körpergewicht')} <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && <BodyTab data={data} />}
+    <div className="-mt-1 flex min-h-7 items-center justify-between">
+      <div className="flex items-center gap-0.5">
+        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+        {info}
+      </div>
+      {children}
     </div>
   );
 }
+const MORE = 'flex items-center gap-0.5 py-1 text-[13px] font-semibold text-slate-400';
 
-// ---------------------------------------------------------------------------
-
-const WEEKS = 6;
-// Wochentage in der App-Sprache (5. Jan. 2026 war ein Montag)
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
-  new Intl.DateTimeFormat(LOCALE, { weekday: 'short' })
-    .format(new Date(2026, 0, 5 + i))
-    .replace('.', '')
-    .slice(0, 2),
-);
-const DATE_FMT = new Intl.DateTimeFormat(LOCALE, {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
-
-function ConsistencyCard({ data }: { data: ProgressData }) {
-  const c = useMemo(() => consistency(data.sessions, data.cardio, data.goal, WEEKS), [data]);
-  const [sel, setSel] = useState<DayCell | null>(null);
-  const today = new Date().toDateString();
-  // Neu dabei (< 4 Wochen): keine leeren Wochen vor dem ersten Training
-  const first = Math.min(...data.sessions.map((s) => s.startedAt), ...data.cardio.map((x) => new Date(x.date).getTime()));
-  const fresh = !Number.isFinite(first) || first > Date.now() - 28 * 86400000;
-  const weeks = fresh ? c.weeks.filter((w) => w.current || w.days.at(-1)!.ts + 86400000 > first) : c.weeks;
-  const thisWeek = c.weeks.at(-1)?.sessions ?? 0;
-  const streak = c.inGoalWeeks >= 2;
-
+/** Noch nichts zu vergleichen: sagen, wann es losgeht – kein leeres Diagramm */
+function FirstSteps({ data, thisWeek }: { data: ProgressData; thisWeek: number }) {
+  const n = data.sessions.length;
   return (
     <Card>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-0.5">
-          <h2 className="text-lg font-bold">{tr('Konsistenz')}</h2>
-          <ConsistencyInfo />
-        </div>
-        <Link to="/plan" className="text-xs text-slate-400">
-          {tr('Ziel')} <span className="font-bold text-white">{c.goal}</span> {tr('/ Woche')}
-        </Link>
-      </div>
-      {/* eine Aussage statt drei Kennzahlen: Serie, sonst der Schnitt der letzten 4 Wochen (ab 4 Wochen Daten) */}
-      <p className="mt-2 text-[17px] font-semibold leading-snug">
-        {streak ? (
-          <>
-            <span className="text-goal">{tn(c.inGoalWeeks, '{0} Woche', '{0} Wochen')}</span> {tr('in Folge dein Ziel geschafft')}
-          </>
-        ) : fresh ? (
-          tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])
-        ) : (
-          <>
-            <span className={c.avg4w >= c.goal ? 'text-goal' : undefined}>{tr('Ø {0}', [fmtNumber(c.avg4w, 1)])}</span> {tr('Trainings pro Woche')}
-          </>
-        )}
-      </p>
-      {(streak || !fresh) && (
-        <p className="text-sm text-slate-500">
-          {!streak && `${tr('letzte 4 Wochen')} · `}
-          {tr(streak ? 'Diese Woche {0} von {1} Trainings' : 'diese Woche {0} von {1}', [thisWeek, c.goal])}
-        </p>
-      )}
-
-      <div className="mt-4 grid gap-1" style={{ gridTemplateColumns: '2.6rem repeat(7, minmax(0, 1fr)) 1.8rem' }}>
-        <span />
-        {WEEKDAYS.map((d) => (
-          <span key={d} className="text-center text-[11px] text-slate-500">
-            {d}
-          </span>
-        ))}
-        <span />
-        {weeks.map((w) => (
-          <Row key={w.start}>
-            <span className={`flex items-center text-[11px] ${w.current ? 'font-semibold text-slate-200' : 'text-slate-500'}`}>KW {isoWeek(w.start)}</span>
-            {w.days.map((cell) => {
-              const trained = cell.splits.length > 0;
-              const isSel = sel?.date === cell.date;
-              const isToday = new Date(cell.ts).toDateString() === today;
-              return (
-                <button
-                  key={cell.date}
-                  type="button"
-                  disabled={cell.future}
-                  onClick={() => setSel(isSel ? null : cell)}
-                  aria-label={`${DATE_FMT.format(cell.ts)}${trained ? `: ${tr('Training')}` : ''}${cell.cardioMin ? ', Cardio' : ''}`}
-                  className={`relative h-8 rounded-lg text-xs tabular-nums transition-transform active:scale-90 ${
-                    trained && cell.cardioMin
-                      ? 'font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]'
-                      : trained
-                        ? 'font-semibold text-black'
-                        : cell.cardioMin
-                          ? 'font-semibold text-white'
-                          : cell.future
-                            ? 'text-slate-700'
-                            : 'bg-slate-800/70 text-slate-500'
-                  } ${isSel ? 'ring-2 ring-white' : ''}`}
-                  style={{ background: dayBackground(trained, cell.cardioMin > 0) }}
-                >
-                  {new Date(cell.ts).getDate()}
-                  {isToday && <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${trained && !cell.cardioMin ? 'bg-black' : 'bg-white'}`} />}
-                </button>
-              );
-            })}
-            <span className={`flex items-center justify-end text-xs tabular-nums ${w.goalMet ? 'font-bold text-goal' : 'text-slate-500'}`}>{w.sessions || ''}</span>
-          </Row>
-        ))}
-      </div>
-
-      {sel && (
-        <div className="mt-3 rounded-2xl bg-slate-800/60 px-3 py-2 text-sm">
-          <p className="font-semibold">{DATE_FMT.format(sel.ts)}</p>
-          {sel.sessionIds.length === 0 && !sel.cardioMin && <p className="text-slate-500">{tr('Kein Training')}</p>}
-          {sel.sessionIds.map((id) => {
-            const info = data.sessionInfo.get(id);
-            return (
-              <Link key={id} to={`/session/${id}/summary`} className="flex items-center justify-between py-0.5 text-slate-200">
-                {info?.dayName} · {info?.gymName}
-                <ChevronRight size={16} className="text-slate-500" />
-              </Link>
-            );
-          })}
-          {sel.cardioMin > 0 && <p className="text-slate-400">{tr('Cardio {0} min', [fmtNumber(sel.cardioMin, 0)])}</p>}
-        </div>
-      )}
+      <p className="text-[24px] font-bold leading-tight">{n === 1 ? tr('Erstes Training geschafft.') : tr('{0} Trainings geschafft.', [n])}</p>
+      <p className="mt-1.5 text-[15px] leading-snug text-slate-400">{tr('Sobald du eine Übung zum zweiten Mal machst, siehst du hier, ob du stärker wirst.')}</p>
+      <Pips n={Math.min(thisWeek, data.goal)} of={data.goal} className="mt-4" />
+      <p className="mt-2 text-[13px] text-slate-500">{tr('Diese Woche {0} von {1}', [thisWeek, data.goal])}</p>
     </Card>
   );
 }
 
-function Row({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
-}
-
-// ---------------------------------------------------------------------------
-
-const W = 140;
-const H = 44;
-const PAD = 4;
-
-function Sparkline({ t, color }: { t: ExerciseTrend; color: (gymId: string) => string }) {
-  const pts = t.series.flatMap((s) => s.points);
-  const t0 = Math.min(...pts.map((p) => p.ts));
-  const t1 = Math.max(...pts.map((p) => p.ts));
-  let v0 = Math.min(...pts.map((p) => p.v));
-  let v1 = Math.max(...pts.map((p) => p.v));
-  if (v1 - v0 < 1) ((v0 -= 1), (v1 += 1));
-  const x = (ts: number) => PAD + ((ts - t0) / Math.max(1, t1 - t0)) * (W - 2 * PAD);
-  const y = (v: number) => H - PAD - ((v - v0) / (v1 - v0)) * (H - 2 * PAD);
+function Pips({ n, of, className = '' }: { n: number; of: number; className?: string }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-11 w-full" preserveAspectRatio="none" aria-hidden>
-      {t.series.map((s) => {
-        const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.ts).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
-        const last = s.points[s.points.length - 1];
-        return (
-          <g key={s.stationId}>
-            <path d={d} fill="none" stroke={color(s.gymId)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            <circle cx={x(last.ts)} cy={y(last.v)} r={3} fill={color(s.gymId)} vectorEffect="non-scaling-stroke" />
-          </g>
-        );
-      })}
-    </svg>
+    <span className={`flex gap-[2px] ${className}`} aria-hidden>
+      {Array.from({ length: of }, (_, k) => (
+        <span key={k} className={`h-1.5 flex-1 rounded-full ${k < n ? 'bg-goal' : 'bg-slate-700'}`} />
+      ))}
+    </span>
   );
 }
 
-const STATUS_LABEL: Record<TrendStatus, string> = { up: 'stärker', flat: 'gleich', down: 'schwächer' };
-const STATUSES: TrendStatus[] = ['up', 'flat', 'down'];
-
-/** Kraft: wie viele Übungen in 12 Wochen stärker geworden sind, die meisttrainierten als Mini-Verlauf, auf Wunsch alle. */
-function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
-  const [all, setAll] = useState(false);
-  const trend = data.trend;
-  const count = (st: TrendStatus) => trend.filter((t) => t.status === st).length;
-  const up = count('up');
-  // die 6 meisttrainierten, größter Fortschritt zuerst
-  const tiles = [...trend.slice(0, 6)].sort((a, b) => b.pct - a.pct);
-  const gymsShown = [...new Set(tiles.flatMap((t) => t.series.map((s) => s.gymId)))];
-  const multiGym = gymsShown.length > 1;
-  const unit = (t: ExerciseTrend) => (t.unit === 'kg' ? 'kg' : tr('Reps'));
-  const travel = isTravel(data.filter);
-
+/** Die Antworten auf einen Blick; antippen springt zur Karte mit den Details */
+function Answers({ rows }: { rows: { id: string; n: number; of: number; title: string; sub: string }[] }) {
   return (
-    <Card id="strength-card">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-0.5">
-          <h2 className="text-lg font-bold">{tr('Kraft')}</h2>
-          <StrengthInfo />
-        </div>
-        <span className="text-xs text-slate-500">{tr('letzte {0} Wochen', [TREND_WEEKS])}</span>
-      </div>
-      {trend.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">
-          {travel
-            ? tr('Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.')
-            : tr('Ab zwei Trainings pro Übung in den letzten 12 Wochen siehst du hier deine Entwicklung.')}
-        </p>
-      ) : (
-        <>
-          <p className="mt-2 text-[17px] font-semibold leading-snug">
-            <span className="text-goal">{tr('{0} von {1}', [up, trend.length])}</span> {tn(trend.length, 'Übung stärker geworden', 'Übungen stärker geworden')}
-          </p>
-          {/* Anteil stärker / gleich / schwächer */}
-          <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-            {STATUSES.map((st) => count(st) > 0 && <span key={st} style={{ flexGrow: count(st), background: TREND_COLOR[st] }} />)}
-          </div>
-          <p className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-slate-400">
-            {STATUSES.map((st) => (
-              <span key={st} className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full" style={{ background: TREND_COLOR[st] }} />
-                {count(st)} {tr(STATUS_LABEL[st])}
-              </span>
-            ))}
-          </p>
-
-          <Attention data={data} onOpen={onOpen} />
-
-          {multiGym && (
-            <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400" aria-label={tr('Linien je Gym')}>
-              {gymsShown.map((g) => (
-                <li key={g} className="flex items-center gap-1">
-                  <span className="h-0.5 w-3 rounded" style={{ background: data.gymColor(g) }} />
-                  {data.gymLabel(g)}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {tiles.map((t) => {
-              const main = [...t.series].sort((a, b) => b.points.at(-1)!.ts - a.points.at(-1)!.ts)[0];
-              return (
-                <button key={t.exerciseId} type="button" onClick={() => onOpen(t.exerciseId)} className="rounded-2xl bg-slate-800/60 p-3 text-left active:bg-slate-800">
-                  <ExerciseName name={t.name} className="h-10 text-sm font-semibold leading-5" />
-                  <Sparkline t={t} color={data.gymColor} />
-                  <p className="mt-1 text-lg font-bold tabular-nums" style={{ color: TREND_COLOR[t.status] }}>
-                    {fmtTrendPct(t)}
-                  </p>
-                  {/* in echten Zahlen: schwerster Satz im ersten → letzten Training */}
-                  <p className="flex items-center gap-1 text-xs tabular-nums text-slate-400">
-                    {multiGym && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: data.gymColor(main.gymId) }} />}
-                    {main.firstTop === main.lastTop ? `${fmtNumber(main.lastTop)} ${unit(t)}` : `${fmtNumber(main.firstTop)} → ${fmtNumber(main.lastTop)} ${unit(t)}`}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {trend.length > tiles.length && (
+    <Card className="!py-1">
+      <ul className="divide-y divide-slate-800" data-testid="answers">
+        {rows.map((r) => (
+          <li key={r.id}>
             <button
               type="button"
-              className="mt-3 flex w-full items-center justify-center gap-1.5 py-1 text-sm font-semibold text-slate-300"
-              onClick={() => setAll(!all)}
-              aria-expanded={all}
+              className="flex w-full items-center gap-4 py-3 text-left"
+              aria-label={tr('{0} von {1} {2}', [r.n, r.of, r.title])}
+              onClick={() => document.getElementById(r.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             >
-              {all ? tr('Weniger anzeigen') : tr('Alle {0} Übungen', [trend.length])}
-              <ChevronDown size={16} className={`transition-transform ${all ? 'rotate-180' : ''}`} />
+              <span className="w-[4.6rem] shrink-0 whitespace-nowrap tabular-nums">
+                <span className="text-[30px] font-bold leading-none text-goal">{r.n}</span>
+                <span className="text-[15px] font-semibold text-slate-500"> / {r.of}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold leading-tight">{r.title}</span>
+                <span className="block text-[13px] text-slate-400">{r.sub}</span>
+                <Pips n={r.n} of={r.of} className="mt-2" />
+              </span>
             </button>
-          )}
-          {all &&
-            STATUSES.map((st) => {
-              const list = trend.filter((t) => t.status === st).sort((a, b) => (st === 'down' ? a.pct - b.pct : b.pct - a.pct));
-              if (!list.length) return null;
-              return (
-                <section key={st} className="mt-2">
-                  <h3 className="label">{tr(STATUS_LABEL[st])}</h3>
-                  <ul className="divide-y divide-slate-800">
-                    {list.map((t) => (
-                      <li key={t.exerciseId}>
-                        <button type="button" onClick={() => onOpen(t.exerciseId)} className="flex w-full items-center gap-2 py-2 text-left text-sm">
-                          <ExerciseName name={t.name} className="min-w-0 flex-1 truncate" />
-                          <span className="font-semibold tabular-nums" style={{ color: TREND_COLOR[t.status] }}>
-                            {fmtTrendPct(t)}
-                          </span>
-                          <ChevronRight size={16} className="text-slate-600" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-        </>
-      )}
-    </Card>
-  );
-}
-
-/** Was Aufmerksamkeit braucht: schwächer gewordene und stagnierende Übungen, direkt antippbar. */
-function Attention({ data, onOpen }: { data: ProgressData; onOpen: (exerciseId: string) => void }) {
-  const weaker = data.trend.filter((t) => t.status === 'down').sort((a, b) => a.pct - b.pct);
-  // stagniert: mehrere Trainings ohne neuen Bestwert – nur, was gerade noch trainiert wird
-  const recent = Date.now() - 28 * 86400000;
-  const stalled = data.trend.filter((t) => t.status !== 'down' && t.sinceBest >= STALL_SESSIONS && t.lastTs >= recent).sort((a, b) => b.sinceBest - a.sinceBest);
-  if (!weaker.length && !stalled.length) return null;
-  const MAX = 3;
-  const names = (list: ExerciseTrend[], extra?: (t: ExerciseTrend) => string) => (
-    <>
-      {list.slice(0, MAX).map((t, i) => (
-        <span key={t.exerciseId}>
-          {i > 0 && ', '}
-          <button type="button" onClick={() => onOpen(t.exerciseId)} className="font-semibold text-white underline decoration-slate-600 underline-offset-4">
-            {trName(t.name)}
-          </button>
-          {extra && <span className="whitespace-nowrap text-slate-500"> {extra(t)}</span>}
-        </span>
-      ))}
-      {list.length > MAX && <span className="text-slate-500"> {tr('+{0} weitere', [list.length - MAX])}</span>}
-    </>
-  );
-  return (
-    <div className="mt-3 space-y-1.5 rounded-2xl bg-slate-800/60 px-3 py-2.5 text-sm leading-6">
-      {weaker.length > 0 && (
-        <p>
-          <span style={{ color: TREND_COLOR.down }}>{tr('Schwächer:')}</span> {names(weaker, (t) => fmtTrendPct(t))}
-        </p>
-      )}
-      {stalled.length > 0 && (
-        <p>
-          <span className="text-slate-400">{tr('Kein neuer Bestwert:')}</span> {names(stalled, (t) => tr('seit {0} Trainings', [t.sinceBest]))}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-const BLOCKS = 6;
-const SCALE_MAX = 24;
-
-/**
- * Muskel-Balance: Working Sets je Muskel in einer ganzen Kalenderwoche gegen den Zielbereich.
- * Gezeigt wird die letzte abgeschlossene Woche – die laufende erst, wenn das Wochenziel erreicht ist,
- * sonst stünde z. B. montags alles auf „zu wenig“.
- */
-function BalanceCard({ data }: { data: ProgressData }) {
-  const [selected, setSelected] = useState<string>();
-  const thisWeek = weekStart(Date.now());
-  const sessionsIn = (w: number) => data.sessions.filter((s) => s.startedAt >= w && s.startedAt < addWeeks(w, 1)).length;
-  // Filter „Unterwegs“: die Woche des letzten Trainings dort (meist einzelne Tage)
-  const lastTravel = isTravel(data.filter) ? weekStart(Math.max(0, ...data.sessions.map((s) => s.startedAt))) : undefined;
-  const current = lastTravel === undefined ? sessionsIn(thisWeek) >= data.goal : lastTravel === thisWeek;
-  const shown = lastTravel ?? (current ? thisWeek : addWeeks(thisWeek, -1));
-  // Block 0 = gezeigte Woche, dann rückwärts
-  const weeks = Array.from({ length: BLOCKS }, (_, i) => addWeeks(shown, -i));
-  const val = (m: string, i = 0) => Math.round(data.volume.get(weeks[i])?.get(m) ?? 0);
-  // unterwegs: einzelne Tage – nicht gegen das Wochenziel bewerten, nur zeigen, was trainiert wurde
-  const neutral = lastTravel !== undefined;
-  const tone = (m: string, v: number) => {
-    const { min, max } = rangeOf(m);
-    return v === 0 ? 'none' : v < min ? 'low' : v > max ? 'high' : 'ok';
-  };
-  const colorOf = (m: string, v: number) => (neutral && v ? '#c7c7cc' : COLOR[tone(m, v)]);
-  const muscles = MUSCLE_ORDER.filter((m) => weeks.some((_, i) => val(m, i) > 0));
-  if (!muscles.length) return null;
-  const trained = sessionsIn(shown);
-  // zu wenig: unter dem Zielbereich – kleine Muskeln ohne Sätze nicht anmahnen (bekommen bei Grundübungen viel mit)
-  const low = muscles.filter((m) => val(m) < rangeOf(m).min && !(val(m) === 0 && isMinor(m)));
-  const pct = (x: number) => `${Math.min(100, (x / SCALE_MAX) * 100)}%`;
-
-  return (
-    <Card id="balance-card">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-0.5">
-          <h2 className="text-lg font-bold">{tr('Muskel-Balance')}</h2>
-          <BalanceInfo />
-        </div>
-        <span className="text-xs text-slate-500">
-          {current ? tr('diese Woche') : shown === addWeeks(thisWeek, -1) ? tr('letzte Woche · KW {0}', [isoWeek(shown)]) : tr('KW {0}', [isoWeek(shown)])}
-        </span>
-      </div>
-      <p className="mt-2 text-[17px] font-semibold leading-snug">
-        {neutral ? (
-          tr('Unterwegs trainiert')
-        ) : trained === 0 ? (
-          tr('Kein Training in dieser Woche')
-        ) : low.length ? (
-          <>
-            {tr('Zu wenig:')}{' '}
-            <span>
-              {low
-                .slice(0, 3)
-                .map((x) => trName(x))
-                .join(', ')}
-            </span>
-            {low.length > 3 && <span className="text-slate-400"> {tr('+{0} weitere', [low.length - 3])}</span>}
-          </>
-        ) : (
-          <span className="text-goal">{tr('Alle Muskeln im Zielbereich')}</span>
-        )}
-      </p>
-
-      <ul className="mt-3 space-y-1.5">
-        {muscles.map((m) => {
-          const v = val(m);
-          const { min, max } = rangeOf(m);
-          const open = m === selected;
-          return (
-            <li key={m}>
-              <button
-                type="button"
-                onClick={() => setSelected(open ? undefined : m)}
-                aria-expanded={open}
-                className="grid w-full grid-cols-[7.5rem_1fr_1.75rem] items-center gap-2 text-left text-sm"
-              >
-                <span className={`truncate ${open ? 'font-semibold text-white' : 'text-slate-300'}`}>{trName(m)}</span>
-                <span className="relative h-2.5 rounded-full bg-slate-800">
-                  {!neutral && <span className="absolute inset-y-0 rounded-full bg-slate-700" style={{ left: pct(min), width: `calc(${pct(max)} - ${pct(min)})` }} />}
-                  <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(v), background: colorOf(m, v) }} />
-                </span>
-                <span className="text-right tabular-nums">{v || '–'}</span>
-              </button>
-              {open && (
-                <div className="mt-2 rounded-2xl bg-slate-800/60 px-3 py-2">
-                  <p className="text-sm">
-                    <span className="font-semibold tabular-nums" style={{ color: colorOf(m, v) }}>
-                      {tn(v, '{0} Set', '{0} Sets')}
-                      {!neutral && ` · ${tr(LABEL[tone(m, v)])}`}
-                    </span>
-                    {!neutral && <span className="text-slate-400"> {tr('· Ziel {0}–{1} pro Woche', [min, max])}</span>}
-                  </p>
-                  {/* Verlauf: 6 × 7 Tage, älteste links */}
-                  <div className="mt-2 flex h-14 items-end gap-1.5">
-                    {Array.from({ length: BLOCKS }, (_, k) => BLOCKS - 1 - k).map((i) => {
-                      const b = val(m, i);
-                      return (
-                        <div key={i} className="flex h-full flex-1 flex-col justify-end text-center">
-                          <div className="rounded-t" style={{ height: pct(b), minHeight: b ? 3 : 0, background: colorOf(m, b), opacity: i === 0 ? 1 : 0.55 }} />
-                          <span className="mt-0.5 text-[10px] tabular-nums text-slate-500">KW{isoWeek(weeks[i])}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
+          </li>
+        ))}
       </ul>
     </Card>
+  );
+}
+
+function LiftsCard({ data, onOpen, onList }: { data: ProgressData; onOpen: (exerciseId: string) => void; onList: () => void }) {
+  const stuck = data.lifts.filter(isStuck).sort((a, b) => Number(b.state === 'down') - Number(a.state === 'down') || b.since - a.since);
+  const gained = data.lifts.filter((l) => l.state === 'up').sort((a, b) => lastGain(b) - lastGain(a));
+  const next = useNextTargets(stuck.slice(0, SHOW), data.exercises);
+  const count = [...data.liftsOf.values()].filter((l) => data.exercises.get(l[0].exerciseId)?.type !== 'time_distance').length;
+  if (!count) return null;
+  const list = (title: string, items: Lift[], more?: boolean) =>
+    items.length > 0 && (
+      <section className="mt-3 border-t border-slate-800 pt-3 first-of-type:mt-1 first-of-type:border-0 first-of-type:pt-0" aria-label={title}>
+        <h3 className="text-[15px] font-bold">{title}</h3>
+        <ul>
+          {items.slice(0, SHOW).map((l) => (
+            <li key={l.exerciseId}>
+              <LiftRow lift={l} data={data} next={next?.get(l.exerciseId)} onOpen={onOpen} />
+            </li>
+          ))}
+        </ul>
+        {more && items.length > SHOW && (
+          <button type="button" onClick={onList} className="py-1 text-[13px] font-semibold text-slate-400">
+            {tr('+{0} weitere', [items.length - SHOW])}
+          </button>
+        )}
+      </section>
+    );
+  return (
+    <Card id="lifts-card" className="scroll-mt-3">
+      <Head title={tr('Übungen')} info={<LiftsInfo />}>
+        <button type="button" onClick={onList} className={MORE}>
+          {tr('Alle {0}', [count])}
+          <ChevronRight size={15} />
+        </button>
+      </Head>
+      {data.lifts.length === 0 && (
+        <p className="mt-1 text-[14px] leading-snug text-slate-400">
+          {isTravel(data.filter)
+            ? tr('Unterwegs noch kein Vergleich: fremde Maschinen sind nicht vergleichbar, Free Weights zählen ab zwei Trainings.')
+            : tr('Noch nichts zu vergleichen. Das geht ab dem zweiten Training am selben Gerät.')}
+        </p>
+      )}
+      {list(tr('Zuletzt gesteigert'), gained)}
+      {list(tr('Hängt gerade'), stuck, true)}
+      {data.lifts.length > 0 && !gained.length && !stuck.length && <p className="mt-1 text-[14px] text-slate-400">{tr('Bisher überall gleich geblieben.')}</p>}
+    </Card>
+  );
+}
+
+/** Was los ist und was als Nächstes ansteht – statt nur festzustellen, dass etwas hängt */
+export const stuckText = (l: Lift) => (l.state === 'down' ? tr('zuletzt schwächer') : tr('{0}× nicht gesteigert', [l.since]));
+export const nextText = (n: NextTarget) => tr('Nächstes Mal: {0}', [n.text.replace('\n', ' · ')]);
+
+function LiftRow({ lift, data, next, onOpen }: { lift: Lift; data: ProgressData; next?: NextTarget; onOpen: (id: string) => void }) {
+  const ex = data.exercises.get(lift.exerciseId)!;
+  const stuck = isStuck(lift);
+  return (
+    <button type="button" onClick={() => onOpen(ex.id)} className="flex w-full items-center gap-3 py-2 text-left">
+      <MuscleShot exercise={ex} />
+      <span className="min-w-0 flex-1">
+        <ExerciseName name={ex.name} className="text-[15px] font-semibold leading-snug" />
+        <span className="block text-[13px] tabular-nums text-slate-400">{stuck ? stuckText(lift) : stepText(ex.type, lift.pts[0].top, lift.peak!.top)}</span>
+        {stuck && <span className="block min-h-5 text-[13px] tabular-nums text-slate-200">{next && nextText(next)}</span>}
+      </span>
+      <Spark lift={lift} />
+    </button>
+  );
+}
+
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
+const monthOf = (w: WeekStat) => MONTH.format(w.start).replace('.', '');
+
+/** Eine Säule je Woche, ein Block je Training. `goal` leer = einzelnes Gym: nur zählen, nicht bewerten */
+function WeeksCard({ stats, goal }: { stats: WeekStat[]; goal?: number }) {
+  const cols = stats.slice(-26);
+  const now = stats.at(-1)!;
+  const rows = Math.max(goal ?? 1, ...cols.map((w) => w.sessions));
+  const total = stats.reduce((a, w) => a + w.sessions, 0);
+  return (
+    <Card id="weeks-card" className="scroll-mt-3">
+      <Head title={tr('Regelmäßigkeit')} info={<WeeksInfo />}>
+        <Link to="/progress?tab=history" className={MORE}>
+          {tr('Trainings')}
+          <ChevronRight size={15} />
+        </Link>
+      </Head>
+      <p className="mt-1 text-[19px] font-bold leading-snug">
+        {goal ? tr('Diese Woche {0} von {1} Trainings', [now.sessions, goal]) : tn(total, '{0} Training hier', '{0} Trainings hier')}
+      </p>
+      <div className={`mt-4 flex ${cols.length > 16 ? 'gap-[3px]' : 'gap-1.5'}`} data-testid="weeks" aria-hidden>
+        {cols.map((w, i) => {
+          const label = i === 0 ? !cols[2] || monthOf(cols[2]) === monthOf(w) : monthOf(cols[i - 1]) !== monthOf(w);
+          return (
+            <div key={w.start} className="flex min-w-0 max-w-12 flex-1 flex-col justify-end gap-1">
+              {Array.from({ length: rows }, (_, k) => rows - 1 - k).map((k) => (
+                <span
+                  key={k}
+                  className={`h-[13px] rounded-[4px] ${
+                    k < w.sessions
+                      ? 'bg-goal'
+                      : goal && k < goal
+                        ? w.before
+                          ? 'bg-slate-800/50'
+                          : w.current
+                            ? 'border-[1.5px] border-dashed border-slate-600'
+                            : 'bg-slate-800'
+                        : ''
+                  }`}
+                />
+              ))}
+              <span className="mt-0.5 h-[5px] rounded-full" style={{ background: w.cardio ? CARDIO : undefined }} />
+              <span className="mt-1 h-3 whitespace-nowrap text-[12px] leading-3 text-slate-500">{label ? monthOf(w) : ''}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 flex gap-4 text-[12px] text-slate-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-3 rounded-[3px] bg-goal" />
+          {tr('1 Training')}
+        </span>
+        {cols.some((w) => w.cardio) && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-[5px] w-3 rounded-full bg-cardio" />
+            Cardio
+          </span>
+        )}
+      </p>
+    </Card>
+  );
+}
+
+/** Figur zeigt, was genug bekommt; daneben steht nur, was fehlt. Muskel antippen → woher die Sets kommen und was passt */
+function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { muscles: MuscleSupply[]; weeks: number }; onOpen: (exerciseId: string) => void }) {
+  const [all, setAll] = useState(false);
+  const [sel, setSel] = useState<string>();
+  const low = lacking(supply.muscles);
+  const side = low.length ? low.slice(0, SHOW) : supply.muscles.slice(0, SHOW);
+  const rest = supply.muscles.filter((m) => !side.includes(m));
+  const roles = useMemo(() => ({ primary: supply.muscles.filter((m) => m.enough).map((m) => m.muscle), secondary: [], brand: true }), [supply]);
+  const names = low.slice(0, 2).map((m) => trName(m.muscle));
+  const bar = (m: MuscleSupply) => (
+    <li key={m.muscle}>
+      <button type="button" onClick={() => setSel(m.muscle)} className="flex w-full items-center gap-1.5 py-1.5 text-left">
+        <span className="min-w-0 flex-1">
+          <SupplyBar m={m} label={trName(m.muscle)} />
+        </span>
+        <ChevronRight size={16} className="shrink-0 text-slate-600 max-[359px]:hidden" />
+      </button>
+    </li>
+  );
+  return (
+    <Card id="muscles-card" className="scroll-mt-3">
+      <Head title={tr('Muskeln')} info={<MusclesInfo />}>
+        {rest.length > 0 && (
+          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className={MORE}>
+            {all ? tr('Weniger') : tr('Alle {0}', [supply.muscles.length])}
+            <ChevronRight size={15} className={`transition-transform ${all ? 'rotate-90' : ''}`} />
+          </button>
+        )}
+      </Head>
+      <p className="mt-1 text-[19px] font-bold leading-snug">
+        {low.length === 0
+          ? tr('Alle Muskeln bekommen genug.')
+          : low.length === 1
+            ? tr('{0} kommt zu kurz.', names)
+            : low.length === 2
+              ? tr('{0} und {1} kommen zu kurz.', names)
+              : tr('{0} Muskeln kommen zu kurz.', [low.length])}
+      </p>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="w-[42%] shrink-0">
+          <MuscleMap roles={roles} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <ul className="space-y-1">{side.map(bar)}</ul>
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-slate-500">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-goal" />
+            {tr('genug Sets')}
+          </p>
+        </div>
+      </div>
+      {all && <ul className="mt-3 space-y-1 border-t border-slate-800 pt-3">{rest.map(bar)}</ul>}
+      <p className="mt-3 text-[12px] text-slate-500">
+        {supply.weeks === 1 ? tr('Sets pro Woche, letzte volle Woche') : tr('Sets pro Woche im Schnitt, letzte {0} volle Wochen', [supply.weeks])}
+      </p>
+      <MuscleSheet
+        muscle={supply.muscles.find((m) => m.muscle === sel)}
+        data={data}
+        onClose={() => setSel(undefined)}
+        onOpen={(id) => {
+          setSel(undefined);
+          onOpen(id);
+        }}
+      />
+    </Card>
+  );
+}
+
+export function SupplyBar({ m, label }: { m: MuscleSupply; label: string }) {
+  return (
+    <>
+      <span className="flex items-baseline justify-between gap-2 text-[14px]">
+        <span className="truncate font-semibold">{label}</span>
+        <span className="shrink-0 tabular-nums text-slate-400">
+          <b className="text-white">{m.sets}</b> / {m.min}
+        </span>
+      </span>
+      <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-slate-800">
+        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, (m.sets / m.min) * 100)}%`, background: m.enough ? BRAND : BRAND_DEEP }} />
+      </span>
+    </>
   );
 }

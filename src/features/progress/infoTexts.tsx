@@ -7,40 +7,63 @@ import { InfoButton, InfoSection } from '../../components/ui';
 
 const P = ({ children }: { children: string }) => <p>{children}</p>;
 
-export function ConsistencyInfo() {
+export function LiftsInfo() {
   return (
-    <InfoButton title={tr('Konsistenz')}>
-      <InfoSection title={tr('Was zeigt die Kachel?')}>
+    <InfoButton title={tr('Übungen')}>
+      <InfoSection title={tr('Wann ist eine Übung gesteigert?')}>
         <P>
           {tr(
-            'Orange sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl orange, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.',
+            'Wenn du im gewählten Zeitraum mehr geschafft hast als am Anfang: mehr Gewicht oder mehr Reps. Du siehst immer deine echten Sets, keine Prozente. Sonst würde eine schwere Beinpresse mehr zählen als Seitheben.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Wie zählt die Serie?')}>
+      <InfoSection title={tr('Was heißt „Hängt gerade“?')}>
         <P>
           {tr(
-            'Sie zählt, wie viele Wochen am Stück du dein Ziel erreicht hast. Die aktuelle Woche kommt dazu, sobald du das Ziel geschafft hast. Solange sie noch läuft, geht die Serie nicht verloren.',
+            'Entweder hast du dich seit mindestens 3 Trainings nicht gesteigert, oder die letzten zwei Trainings waren beide schwächer als dein bestes. Ein einzelner schlechter Tag zählt nicht, das ist normale Tagesform. Übungen, die du seit 4 Wochen nicht gemacht hast, stehen hier nicht.',
           )}
         </P>
         <P>
           {tr(
-            'Ohne Serie siehst du stattdessen, wie oft du im Schnitt der letzten 4 Wochen trainiert hast. Eine verpasste Woche fällt da weniger ins Gewicht, und du siehst trotzdem, ob du ungefähr im Plan bist.',
+            'Darunter steht, was beim nächsten Training ansteht. Es ist dasselbe Ziel wie auf der Übungskarte. Manchmal ist das weniger Gewicht: kurz leichter trainieren und dann neu aufbauen hilft oft besser, als immer wieder dasselbe zu versuchen.',
+          )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('Wie werden Sets verglichen?')}>
+        <P>
+          {tr(
+            'Pro Training zählt dein bestes Set. Ob 60 kg × 10 oder 65 kg × 8 mehr ist, rechnen wir mit der Epley-Formel aus: Gewicht × (1 + Reps ÷ 30). Bei Übungen nur mit Körpergewicht zählen die Reps.',
+          )}
+        </P>
+      </InfoSection>
+      <InfoSection title={tr('Mehrere Gyms')}>
+        <P>
+          {tr(
+            '50 kg an der einen Beinpresse sind nicht 50 kg an der anderen. Deshalb wird jedes Gerät nur mit sich selbst verglichen. Gezeigt wird das Gerät, an dem du am meisten trainierst. Geräte, die du per Machine Matching verbunden hast, zählen als eines. Free Weights gelten überall. Fremde Maschinen unterwegs zählen nicht, Deload-Trainings auch nicht.',
+          )}
+        </P>
+      </InfoSection>
+    </InfoButton>
+  );
+}
+
+export function WeeksInfo() {
+  return (
+    <InfoButton title={tr('Regelmäßigkeit')}>
+      <InfoSection title={tr('Was zeigt die Kachel?')}>
+        <P>{tr('Jede Säule ist eine Woche, jeder orange Block ein Krafttraining. Ein lila Strich darunter heißt: In dieser Woche hast du auch Cardio gemacht.')}</P>
+      </InfoSection>
+      <InfoSection title={tr('Welche Wochen zählen für das Ziel?')}>
+        <P>
+          {tr(
+            'Alle abgeschlossenen Wochen im Zeitraum. Die laufende Woche und deine allererste kommen nur dazu, wenn du das Ziel geschafft hast. Eine verpasste Woche setzt nichts zurück. Cardio zählt nicht zum Wochenziel.',
           )}
         </P>
       </InfoSection>
       <InfoSection title={tr('Warum ist das wichtig?')}>
         <P>
           {tr(
-            'Muskeln wachsen nicht von einem harten Training, sondern davon, dass du über Monate dranbleibst. Wer jeden Muskel etwa zweimal pro Woche trainiert, kommt meist etwas besser voran als mit einmal (Schoenfeld et al., 2016). Vor allem, weil so mehr Sätze in die Woche passen, ohne dass ein Training ewig dauert.',
-          )}
-        </P>
-        <P>{tr('Setz dir lieber ein Ziel, das du fast jede Woche schaffst. Das bringt mehr als ein großes, das du ständig verpasst.')}</P>
-      </InfoSection>
-      <InfoSection title={tr('Ziel ändern')}>
-        <P>
-          {tr(
-            'Tipp oben rechts auf „Ziel“. Cardio zählt nicht zum Wochenziel. Wenn du nach einem Gym filterst, siehst du nur die Trainings dort und nur das Cardio, das du in diesen Trainings eingetragen hast.',
+            'Muskeln wachsen nicht von einem harten Training, sondern davon, dass du über Monate dranbleibst. Setz dir lieber ein Ziel, das du fast jede Woche schaffst. Ändern kannst du es unter „Plan“.',
           )}
         </P>
       </InfoSection>
@@ -48,150 +71,55 @@ export function ConsistencyInfo() {
   );
 }
 
-export function StrengthInfo() {
+export function MusclesInfo() {
   return (
-    <InfoButton title={tr('Kraft')}>
+    <InfoButton title={tr('Muskeln')}>
       <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Alle Übungen, die du in den letzten 12 Wochen mindestens zweimal gemacht hast. Verglichen wird dein erstes mit deinem letzten Training in dieser Zeit. Liegt der Unterschied unter 1 %, zählt die Übung als „gleich“. Darunter siehst du deine meisttrainierten Übungen mit ihrem Verlauf.',
+            'Wie viele Working Sets jeder Muskel pro Woche bekommt, im Schnitt der letzten 4 vollen Wochen. Orange Muskeln bekommen genug. Tipp auf einen Muskel, dann siehst du, woher die Sets kommen und welche Übungen du in deinen Plan übernehmen kannst.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Schwächer und kein neuer Bestwert')}>
+      <InfoSection title={tr('Was zählt als Set?')}>
         <P>
           {tr(
-            '„Schwächer“ heißt: Dein letztes Training war schlechter als dein erstes in den 12 Wochen. „Kein neuer Bestwert“ heißt: Du hast die Übung zuletzt mindestens dreimal gemacht, ohne deinen bisher besten Wert zu schlagen. Das zeigen wir nur für Übungen, die du im letzten Monat noch trainiert hast. Tipp auf den Namen, dann siehst du den Verlauf.',
-          )}
-        </P>
-        <P>
-          {tr(
-            'Was dann hilft: eine Wiederholung mehr statt mehr Gewicht, ein Satz mehr pro Woche, längere Pausen oder eine Woche etwas leichter trainieren. Steckst du länger fest, kann auch eine andere Variante der Übung helfen.',
+            'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Wie wird gerechnet?')}>
+      <InfoSection title={tr('Wie viel ist genug?')}>
         <P>
           {tr(
-            'Pro Training nehmen wir deinen besten Satz. Damit sich 60 kg × 10 und 65 kg × 8 vergleichen lassen, rechnen wir jeden Satz auf ein geschätztes Maximalgewicht für eine Wiederholung um. Dafür nutzen wir die Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30). Mehr Gewicht zählt also genauso als Fortschritt wie mehr Wiederholungen.',
+            'Ab etwa 6 Sets pro Woche kommst du gut voran. Willst du gezielt Muskeln aufbauen, sind 10 bis 20 sinnvoll: Mit 10 oder mehr sind Muskeln in Studien stärker gewachsen als mit unter 5 (Schoenfeld et al., 2017). Bauch, Waden oder Gesäß arbeiten bei Compound-Übungen viel mit, da reichen 2 eigene Sets.',
           )}
         </P>
-        <P>{tr('Bei Übungen nur mit Körpergewicht zählen einfach die Wiederholungen.')}</P>
-      </InfoSection>
-      <InfoSection title={tr('Und die Kilo-Angabe?')}>
-        <P>{tr('Das ist dein schwerstes Gewicht im ersten und im letzten Training. Echte Werte, nichts geschätzt.')}</P>
-      </InfoSection>
-      <InfoSection title={tr('Mehrere Gyms')}>
-        <P>
-          {tr(
-            '50 kg an der Beinpresse im einen Gym sind nicht 50 kg im anderen. Deshalb vergleichen wir jedes Gerät nur mit sich selbst. Machst du eine Übung in mehreren Gyms, ist die Prozentzahl der Mittelwert. Die Farbe der Linie zeigt das Gym. Kurz- und Langhanteln rechnen wir gym-übergreifend, fremde Maschinen auf Reisen gar nicht.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Gut zu wissen')}>
-        <P>
-          {tr(
-            'Bis etwa 10 Wiederholungen ist die Schätzung ziemlich genau, darüber weniger. Um dich mit dir selbst zu vergleichen, reicht das völlig. Am Anfang wirst du fast jedes Training stärker, später dauert es eher Wochen oder Monate.',
-          )}
-        </P>
-        <P>{tr('Mal ein paar Wochen „gleich“ oder „schwächer“ ist normal. Schlaf, Stress, Essen und Deload-Wochen machen viel aus.')}</P>
+        <P>{tr('Die Sets sollten anstrengend sein: Am Ende hättest du höchstens noch 1 bis 3 Reps geschafft.')}</P>
       </InfoSection>
     </InfoButton>
   );
 }
 
-export function BalanceInfo() {
-  return (
-    <InfoButton title={tr('Muskel-Balance')}>
-      <InfoSection title={tr('Was zeigt die Kachel?')}>
-        <P>
-          {tr(
-            'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Dunkles Orange heißt zu wenig, helles Orange passt, Weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Welche Woche?')}>
-        <P>{tr('Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst stünde montags überall „zu wenig“.')}</P>
-      </InfoSection>
-      <InfoSection title={tr('Was zählt als Satz?')}>
-        <P>
-          {tr(
-            'Nur Arbeitssätze, keine Aufwärmsätze. Der Zielmuskel einer Übung bekommt einen ganzen Satz, Synergisten, also Muskeln, die mitarbeiten und indirekt mittrainiert werden, einen halben. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Diese Zählweise passt laut einer großen Auswertung vieler Studien am besten zum echten Muskelwachstum (Pelland et al., 2024). Bei einseitigen Übungen zählt jede Seite halb.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Warum diese Ziele?')}>
-        <P>
-          {tr(
-            'Mehr Sätze bringen mehr Wachstum, aber nur bis zu einem gewissen Punkt. In einer Meta-Analyse sind Muskeln mit 10 oder mehr Sätzen pro Woche deutlich stärker gewachsen als mit unter 5 (Schoenfeld et al., 2017).',
-          )}
-        </P>
-        <P>
-          {tr(
-            'Als Einsteiger kommst du ab etwa 6 Sätzen gut voran. Willst du mehr Muskeln aufbauen, sind 10 bis 20 sinnvoll. Mehr als 20 bringt kaum noch etwas und macht die Erholung schwerer. Bauch, Waden oder Gesäß arbeiten bei Grundübungen sowieso viel mit, da reichen schon 2 eigene Sätze.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Wichtig')}>
-        <P>
-          {tr(
-            'Die Sätze sollten anstrengend sein. Faustregel: Am Ende hättest du höchstens noch 1 bis 3 Wiederholungen geschafft. Lockere Sätze zählen hier zwar mit, bringen aber weniger.',
-          )}
-        </P>
-        <P>{tr('Im Filter „Unterwegs“ gibt es keine Bewertung. Ein einzelner Tag lässt sich nicht mit einem Wochenziel vergleichen.')}</P>
-      </InfoSection>
-    </InfoButton>
-  );
-}
-
-export function ExercisesInfo() {
-  return (
-    <InfoButton title={tr('Übungen')}>
-      <InfoSection title={tr('Was zeigt die Liste?')}>
-        <P>
-          {tr(
-            'Rechts steht dein bester Satz aus dem letzten Training, in echten Kilo und Wiederholungen. Die Prozentzahl ist dieselbe wie in der Kachel „Kraft“, also wie viel stärker du in den letzten 12 Wochen geworden bist. Tipp auf eine Übung für den ganzen Verlauf.',
-          )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Angeheftet')}>
-        <P>{tr('Oben kannst du Übungen anheften, die du im Blick behalten willst. Die Kurve zeigt dein geschätztes Maximalgewicht pro Training. Ein ✦ heißt neuer Bestwert.')}</P>
-      </InfoSection>
-      <InfoSection title={tr('Unterwegs')}>
-        <P>{tr('Übungen an fremden Maschinen siehst du nur im Filter „Unterwegs“, und zwar ohne Prozentzahl. Die Geräte lassen sich einfach nicht vergleichen.')}</P>
-      </InfoSection>
-    </InfoButton>
-  );
-}
-
-export function ExerciseDetailInfo({ bodyweight }: { bodyweight: boolean }) {
+export function ExerciseDetailInfo() {
   return (
     <InfoButton title={tr('Verlauf der Übung')}>
       <InfoSection title={tr('Was zeigt die Kurve?')}>
         <P>
-          {bodyweight
-            ? tr('Jeder Punkt ist ein Training. Gezeigt werden deine meisten Wiederholungen in einem Satz.')
-            : tr(
-                'Jeder Punkt ist ein Training, gezeigt wird dein bester Satz als geschätztes Maximalgewicht für eine Wiederholung (Epley-Formel: Gewicht × (1 + Wiederholungen ÷ 30)). So zählen mehr Gewicht und mehr Wiederholungen beide als Fortschritt.',
-              )}
-        </P>
-      </InfoSection>
-      <InfoSection title={tr('Und die Prozentzahl?')}>
-        <P>
           {tr(
-            'Dein letztes Training im Vergleich zum ersten in den letzten 12 Wochen. Das ist dieselbe Zahl wie in der Kachel „Kraft“ und in der Übungsliste. Der hell hinterlegte Bereich in der Kurve sind genau diese 12 Wochen.',
+            'Dein bestes Set je Training. Mehr Gewicht und mehr Reps lassen die Kurve beide steigen, verglichen mit der Epley-Formel: Gewicht × (1 + Reps ÷ 30). Ein gelber Punkt ist ein PR, also besser als alles davor an diesem Gerät.',
           )}
         </P>
       </InfoSection>
-      <InfoSection title={tr('Mehrere Linien')}>
+      <InfoSection title={tr('Nächstes Mal')}>
+        <P>{tr('Dasselbe Ziel, das im Training auf der Übungskarte steht. Es richtet sich nach deinem letzten Training und der Rep-Range in deinem Plan.')}</P>
+      </InfoSection>
+      <InfoSection title={tr('Mehrere Geräte')}>
         <P>
-          {tr(
-            'Jedes Gerät bekommt eine eigene Linie, weil sich Maschinen in verschiedenen Gyms nicht vergleichen lassen. Tippst du auf ein Gerät, siehst du gestrichelt dieselbe Maschine in deinen anderen Gyms (Machine Matching).',
-          )}
+          {tr('Machst du die Übung an verschiedenen Geräten, wählst du oben das Gerät. Jedes hat seine eigene Kurve. Per Machine Matching verbundene Geräte teilen sich eine.')}
         </P>
       </InfoSection>
-      <InfoSection title={tr('PR')}>
-        <P>{tr('Ein PR ist ein Training, das besser war als alle vorherigen an diesem Gerät.')}</P>
+      <InfoSection title={tr('Links und rechts')}>
+        <P>{tr('Bei einseitigen Übungen siehst du einen Vergleich, wenn eine Seite über mehrere Trainings deutlich schwächer war.')}</P>
       </InfoSection>
     </InfoButton>
   );

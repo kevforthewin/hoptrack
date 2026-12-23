@@ -133,34 +133,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
 }
 
 function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; days: PlanDay[]; pdes: PlanDayExercise[]; exercises: Map<string, Exercise>; onClose: () => void }) {
-  const [pick, setPick] = useState<string>();
-  const [added, setAdded] = useState<string[]>([]);
   const k = tone(v);
-  const dayName = new Map(days.map((d) => [d.id, d.name]));
-  const inPlan = new Map<string, string[]>();
-  for (const p of pdes) {
-    if (!dayName.has(p.planDayId)) continue;
-    inPlan.set(p.exerciseId, [...(inPlan.get(p.exerciseId) ?? []), dayName.get(p.planDayId)!]);
-  }
-  // Übungen mit diesem Hauptmuskel; eigene zuerst, je Seite (links/rechts) nur einmal
-  const seen = new Set<string>();
-  const options = [...exercises.values()]
-    .filter((e) => !e.deletedAt && e.type !== 'time_distance' && e.muscleGroup && canonMuscle(e.muscleGroup) === v.muscle)
-    .sort((a, b) => Number(!inPlan.has(a.id)) - Number(!inPlan.has(b.id)) || compareExercises(a, b))
-    .filter((e) => {
-      const key = splitSide(e.name).base.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 10);
-
-  const add = async (exerciseId: string, dayId: string) => {
-    const count = pdes.filter((p) => p.planDayId === dayId).length;
-    await save('planDayExercises', { planDayId: dayId, exerciseId, order: count, ...defaultReps(exerciseId) });
-    setAdded((a) => [...a, exerciseId]);
-    setPick(undefined);
-  };
 
   return (
     <div className="mt-3 rounded-2xl bg-slate-800/60 p-3">
@@ -181,7 +154,44 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
       {k === 'high' && <p className="mt-1 text-xs text-slate-400">{tr('Viel Volumen – wenn die Erholung leidet, hier zuerst Sets kürzen.')}</p>}
       {(k === 'none' || k === 'low') && v.minor && <p className="mt-1 text-xs text-slate-400">{tr('Kleiner Muskel – wird von Compound-Übungen oft schon gut mittrainiert.')}</p>}
 
-      <p className="label mt-3">{tr('Übungen für {0}', [v.muscle])}</p>
+      <MuscleOptions muscle={v.muscle} days={days} pdes={pdes} exercises={exercises} />
+    </div>
+  );
+}
+
+/** Übungen mit diesem Hauptmuskel, mit einem Tipp in einen Trainingstag – auch im Fortschritt bei „kommt zu kurz“ */
+export function MuscleOptions({ muscle, days, pdes, exercises }: { muscle: string; days: PlanDay[]; pdes: PlanDayExercise[]; exercises: Map<string, Exercise> }) {
+  const [pick, setPick] = useState<string>();
+  const [added, setAdded] = useState<string[]>([]);
+  const dayName = new Map(days.map((d) => [d.id, d.name]));
+  const inPlan = new Map<string, string[]>();
+  for (const p of pdes) {
+    if (!dayName.has(p.planDayId)) continue;
+    inPlan.set(p.exerciseId, [...(inPlan.get(p.exerciseId) ?? []), dayName.get(p.planDayId)!]);
+  }
+  // Übungen mit diesem Hauptmuskel; eigene zuerst, je Seite (links/rechts) nur einmal
+  const seen = new Set<string>();
+  const options = [...exercises.values()]
+    .filter((e) => !e.deletedAt && e.type !== 'time_distance' && e.muscleGroup && canonMuscle(e.muscleGroup) === muscle)
+    .sort((a, b) => Number(!inPlan.has(a.id)) - Number(!inPlan.has(b.id)) || compareExercises(a, b))
+    .filter((e) => {
+      const key = splitSide(e.name).base.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 10);
+
+  const add = async (exerciseId: string, dayId: string) => {
+    const count = pdes.filter((p) => p.planDayId === dayId).length;
+    await save('planDayExercises', { planDayId: dayId, exerciseId, order: count, ...defaultReps(exerciseId) });
+    setAdded((a) => [...a, exerciseId]);
+    setPick(undefined);
+  };
+
+  return (
+    <>
+      <p className="label mt-3">{tr('Übungen für {0}', [muscle])}</p>
       <ul className="divide-y divide-slate-700/60">
         {options.map((e) => {
           const plannedOn = inPlan.get(e.id);
@@ -224,7 +234,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
         })}
         {options.length === 0 && <li className="py-2 text-sm text-slate-500">{tr('Keine passenden Übungen gefunden.')}</li>}
       </ul>
-    </div>
+    </>
   );
 }
 

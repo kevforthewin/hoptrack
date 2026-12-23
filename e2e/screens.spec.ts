@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { answerSetup, saveSet, setupNewUser, startTraining } from './helpers';
 
 test('Startseite: Einheit groß mit „heute dran“, andere Einheit per Auswahl', async ({ page }) => {
@@ -59,15 +59,13 @@ test('Kraft und Cardio am selben Tag: Kalender diagonal geteilt', async ({ page 
   await expect.poll(() => split(page.locator('[title*="+ Cardio"]'))).toContain('linear-gradient');
   if (shots) await page.screenshot({ path: `${shots}/both-home.png` });
 
-  // Fortschritt: Kalender
+  // Fortschritt → Trainings: Kalender
   await page.getByRole('link', { name: 'Fortschritt' }).click();
+  if (shots) await page.screenshot({ path: `${shots}/both-progress.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Trainings', exact: true }).click();
   const cell = page.getByRole('button', { name: /: Training, Cardio$/ });
   await expect.poll(() => split(cell)).toContain('linear-gradient');
   if (shots) await cell.screenshot({ path: `${shots}/both-cell.png` });
-  if (shots) await page.screenshot({ path: `${shots}/both-progress.png`, fullPage: true });
-
-  // Verlauf: Monatsleiste
-  await page.getByRole('button', { name: 'Verlauf' }).click();
   if (shots) await page.screenshot({ path: `${shots}/both-history.png` });
 });
 
@@ -199,68 +197,110 @@ test('Einsteiger-Guide: im Plan-Tab erst oben, nach dem ersten Öffnen unten als
   await expect(page.locator('main a[href*="einstieg"]')).toHaveCount(0);
 });
 
-test('Fortschritt-Überblick: Kraft (12 Wochen) und Muskel-Balance verständlich, Prozent überall gleich', async ({ page }) => {
+async function openDemoProgress(page: Page) {
   await page.goto('./');
   const demo = page.getByRole('button', { name: 'Erst mit Beispieldaten umsehen' });
   while (!(await demo.isVisible())) await page.getByRole('button', { name: 'Weiter' }).click();
   await demo.click();
   await expect(page.getByText('Du siehst Beispieldaten – probier alles aus.')).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
+}
 
-  // Cardio hat kein Gym: bei gewähltem Gym nur Cardio aus Trainings dort (freie Läufe fallen weg)
-  const cardioDays = page.getByRole('button', { name: /, Cardio$/ });
-  await expect(cardioDays.first()).toBeVisible();
-  const all = await cardioDays.count();
-  await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Beispiel-Gym Nord' }).click();
-  await expect.poll(() => cardioDays.count()).toBeLessThan(all);
-  // ohne Serie: Schnitt der letzten 4 Wochen
-  await expect(page.getByText(/^Ø \d+(,\d)? Trainings pro Woche$/)).toBeVisible();
-  await expect(page.getByText(/^letzte 4 Wochen · diese Woche \d+ von 3$/)).toBeVisible();
-  await page.getByRole('group', { name: 'Gym' }).getByRole('button', { name: 'Alle Gyms' }).click();
-  await expect.poll(() => cardioDays.count()).toBe(all);
+test('Fortschritt: gezählte Antworten, echte Sets statt Prozente, was hängt mit nächstem Ziel', async ({ page }) => {
+  await openDemoProgress(page);
+  const answers = page.getByTestId('answers');
+  await expect(answers.getByRole('button')).toHaveCount(3);
+  const lifts = page.locator('#lifts-card');
+  const stuck = lifts.getByRole('region', { name: 'Hängt gerade' });
+  // was hängt, zählt oben nicht als gesteigert
+  const [n, of] = (await answers.getByRole('button', { name: /Übungen gesteigert/ }).getAttribute('aria-label'))!.match(/\d+/g)!.map(Number);
+  expect(n + (await stuck.getByRole('button').count())).toBe(of);
+  await expect(page.getByRole('main').getByText('%')).toHaveCount(0);
+  await expect(lifts.getByRole('region', { name: 'Zuletzt gesteigert' }).getByRole('button').first()).toContainText(/\d+\s×\s\d+ → [\d,]+\skg\s×\s\d+/);
 
-  const kraft = page.locator('#strength-card');
-  await expect(kraft.getByRole('heading', { name: 'Kraft' })).toBeVisible();
-  // Erklärungen hinter ⓘ statt Fußnoten auf der Kachel
-  await expect(kraft.getByText(/Epley/)).toHaveCount(0);
-  await kraft.getByRole('button', { name: 'Info: Kraft' }).click();
-  await expect(page.getByRole('dialog', { name: 'Kraft' }).getByText(/Epley-Formel/)).toBeVisible();
-  await page.getByRole('dialog', { name: 'Kraft' }).getByRole('button', { name: 'Schließen' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(kraft.getByText(/Übungen stärker geworden/)).toBeVisible();
-  await expect(kraft.getByText('letzte 12 Wochen')).toBeVisible();
-  // was Aufmerksamkeit braucht – antippbar, Detailseite mit derselben Zahl
-  await expect(kraft.getByText('Schwächer:')).toBeVisible();
-  await expect(kraft.getByText('Kein neuer Bestwert:')).toBeVisible();
-  await kraft.getByRole('button', { name: 'Schulterpresse', exact: true }).click();
+  // Übung, die hängt: überall dasselbe nächste Ziel
+  const row = stuck.getByRole('button', { name: /Schulterpresse/ });
+  await expect(row).toContainText(/\d+× nicht gesteigert/);
+  await expect(row).toContainText(/Nächstes Mal: [\d,]+\skg\s×\s\d+/);
+  const target = (await row.innerText())
+    .match(/Nächstes Mal: (.+)/)![1]
+    .replace(/\s/g, ' ')
+    .trim();
+  await row.click();
   await expect(page.getByRole('heading', { name: 'Schulterpresse', level: 1 })).toBeVisible();
-  await expect(page.getByText(/^[+−±]\d+ % in 12 Wochen$/)).toBeVisible();
-  await expect(page.getByText(/^seit \d+ Trainings kein neuer Bestwert$/)).toBeVisible();
+  await expect(page.getByTestId('lift-title')).toHaveText(/^Seit \d+ Trainings nicht gesteigert\.$/);
+  await expect(page.getByTestId('lift-curve')).toBeVisible();
+  await expect(page.getByText(target, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Info: Verlauf der Übung' }).click();
   await expect(page.getByRole('dialog').getByText(/Machine Matching/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
-  await page.goBack();
-  // alle Übungen nach stärker / gleich / schwächer, antippbar
-  await kraft.getByRole('button', { name: /^Alle \d+ Übungen$/ }).click();
-  const row = kraft.getByRole('button', { name: /^Butterfly [+−±]\d+ %$/ });
-  const pct = (await row.locator('span.font-semibold').innerText()).trim();
-  expect(pct).toMatch(/^[+−±]\d+ %$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Zurück' }).click();
 
-  const balance = page.locator('#balance-card');
-  await expect(balance.getByRole('heading', { name: 'Muskel-Balance' })).toBeVisible();
-  await expect(balance.getByText(/^(letzte Woche · KW \d+|diese Woche)$/)).toBeVisible();
-  await balance.getByRole('button', { name: /^Beinbeuger/ }).click();
-  await expect(balance.getByText(/Ziel 6–20 pro Woche/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mehr: Körpergewicht, Sets je Muskel' })).toHaveCount(0);
+  // Zeitraum: kürzer = weniger Wochen
+  await expect(page.getByTestId('weeks').locator('> div')).toHaveCount(12);
+  await page.getByLabel('Zeitraum').selectOption({ label: '4 Wochen' });
+  await expect(page.getByTestId('weeks').locator('> div')).toHaveCount(4);
 
-  // dieselbe Zahl in der Übungsliste
-  await page.getByRole('button', { name: 'Übungen', exact: true }).first().click();
+  // alle Übungen: suchen, öffnen, zurück zur Liste
+  await lifts.getByRole('button', { name: /^Alle \d+$/ }).click();
   await page.getByPlaceholder('Übung suchen').fill('Butterfly');
-  await expect(page.getByRole('button', { name: /^Butterfly/ }).getByText(pct, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Butterfly/ }).click();
+  await expect(page.getByRole('heading', { name: 'Butterfly', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('heading', { name: 'Alle Übungen', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
 
-  // Verlauf: Monat im Vergleich zum Vormonat
-  await page.getByRole('button', { name: 'Verlauf', exact: true }).first().click();
+  // Trainings: Monat im Vergleich zum Vormonat
+  await page.getByRole('button', { name: 'Trainings', exact: true }).click();
   await expect(page.getByText(/^Im Vergleich zu \p{L}+/u)).toBeVisible();
+});
+
+test('Fortschritt: Muskel antippen zeigt, woher die Sets kommen, und nimmt eine Übung in den Plan auf', async ({ page }) => {
+  await openDemoProgress(page);
+  const muscles = page.locator('#muscles-card');
+  await muscles.getByRole('button', { name: /^Beinbeuger/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Beinbeuger' });
+  await expect(sheet.getByText('Woher die Sets kommen')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /^Beinbeuger sitzend [\d,]+$/ })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Beinbeuger liegend zum Plan hinzufügen' }).click();
+  await sheet.getByRole('button', { name: 'Legs', exact: true }).click();
+  await expect(sheet.getByLabel('Hinzugefügt')).toBeVisible();
+  await expect(sheet.getByText('im Plan: Legs')).toHaveCount(2);
+  // Quelle antippen öffnet die Übung
+  await sheet.getByRole('button', { name: /^Beinbeuger sitzend [\d,]+$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Beinbeuger sitzend', level: 1 })).toBeVisible();
+});
+
+test('Fortschritt: Links/Rechts-Vergleich erscheint nur, wenn eine Seite hinterherhinkt', async ({ page }) => {
+  await openDemoProgress(page);
+  const split = (gap: number) =>
+    page.evaluate(async (gap) => {
+      const db = await new Promise<IDBDatabase>((r) => {
+        const q = indexedDB.open('gym-tracker-pro');
+        q.onsuccess = () => r(q.result);
+      });
+      const tx = db.transaction('sets', 'readwrite');
+      const store = tx.objectStore('sets');
+      const all = await new Promise<{ id: string; exerciseId: string; reps: number }[]>((r) => {
+        const q = store.getAll();
+        q.onsuccess = () => r(q.result);
+      });
+      for (const s of all.filter((x) => x.exerciseId === 'leg-extension' && !x.id.endsWith('-l'))) {
+        store.put({ ...s, side: 'rechts' });
+        store.put({ ...s, id: `${s.id}-l`, side: 'links', reps: s.reps - gap });
+      }
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    }, gap);
+  await split(0);
+  await page.goto('./#/progress?ex=leg-extension');
+  await page.reload();
+  await expect(page.getByTestId('lift-curve')).toBeVisible();
+  await expect(page.getByText('Links ist schwächer als rechts.')).toHaveCount(0);
+  await split(3);
+  await page.reload();
+  await expect(page.getByText('Links ist schwächer als rechts.')).toBeVisible();
 });
 
 test('Sheet (Cardio): Seite dahinter scrollt nicht mit, Sheet im sichtbaren Bereich, Datum nicht breiter als das Sheet', async ({ page }) => {

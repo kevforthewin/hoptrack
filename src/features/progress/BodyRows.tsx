@@ -1,11 +1,11 @@
 import { tr } from '../../i18n';
 import { LOCALE } from '../../i18n';
 import { TOOLTIP_STYLE } from '../../domain/palette';
-/** Fortschritt → Körper: Körpergewicht (Verlauf + Eintragen) und Cardio. */
-import { useState } from 'react';
+/** Fortschritt, unten: Körpergewicht und Cardio als je eine Zeile, Details im Sheet. */
+import { useState, type ReactNode } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { X } from 'lucide-react';
-import { Card } from '../../components/ui';
+import { ChevronRight, Plus, X } from 'lucide-react';
+import { Modal } from '../../components/ui';
 import { remove, save } from '../../local/db';
 import { isoOf } from '../../domain/dashboard';
 import { fmtDate, fmtNumber, fmtShortDate, parseNum } from '../../domain/units';
@@ -14,23 +14,58 @@ import type { ProgressData } from './progressData';
 
 const tsOf = (iso: string) => new Date(`${iso}T12:00:00`).getTime();
 
-export function BodyTab({ data }: { data: ProgressData }) {
+export function BodyRows({ data }: { data: ProgressData }) {
+  const [open, setOpen] = useState<'weight' | 'cardio'>();
+  const last = data.bodyweights.at(-1);
+  const delta = last && monthDelta(data);
+  const from = Date.now() - 7 * 86400000;
+  const cardio = data.cardio.filter((c) => tsOf(c.date) >= from).reduce((a, c) => a + c.durationMin, 0);
+  const row = (title: string, sub: string, end: ReactNode, onClick: () => void) => (
+    <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-3 rounded-card bg-slate-900 p-4 text-left active:bg-slate-800">
+      <span>
+        <span className="block text-[15px] font-semibold">{title}</span>
+        <span className="block text-[13px] text-slate-400">{sub}</span>
+      </span>
+      {end}
+    </button>
+  );
   return (
-    <div className="space-y-4">
-      <BodyweightCard data={data} />
-      {data.cardio.length > 0 && <CardioCard />}
-    </div>
+    <>
+      {data.cardio.length > 0 &&
+        row(tr('Cardio'), tr('{0} min in den letzten 7 Tagen', [fmtNumber(cardio, 0)]), <ChevronRight size={18} className="text-slate-600" />, () => setOpen('cardio'))}
+      {row(
+        tr('Körpergewicht'),
+        last ? [`${fmtNumber(last.weightKg, 1)} kg`, delta].filter(Boolean).join(' · ') : tr('Optional'),
+        <span className="flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1.5 text-sm font-semibold">
+          <Plus size={15} />
+          {tr('Eintragen')}
+        </span>,
+        () => setOpen('weight'),
+      )}
+      <Modal open={open === 'weight'} onClose={() => setOpen(undefined)} title={tr('Körpergewicht')}>
+        <Bodyweight data={data} />
+      </Modal>
+      <Modal open={open === 'cardio'} onClose={() => setOpen(undefined)} title={tr('Cardio')}>
+        <CardioCard />
+      </Modal>
+    </>
   );
 }
 
-function BodyweightCard({ data }: { data: ProgressData }) {
+function monthDelta(data: ProgressData): string | undefined {
+  const last = data.bodyweights.at(-1)!;
+  const ref = data.bodyweights.find((e) => tsOf(e.date) >= Date.now() - 30 * 86400000);
+  if (!ref || ref === last) return undefined;
+  const d = last.weightKg - ref.weightKg;
+  return tr('{0}{1} kg in 30 Tagen', [d >= 0 ? '+' : '−', fmtNumber(Math.abs(d), 1)]);
+}
+
+function Bodyweight({ data }: { data: ProgressData }) {
   const entries = data.bodyweights;
   const [value, setValue] = useState('');
   const [all, setAll] = useState(false);
-  const [open, setOpen] = useState(false);
   const last = entries.at(-1);
-  const ref = entries.find((e) => tsOf(e.date) >= Date.now() - 30 * 86400000);
-  const delta = last && ref && last !== ref ? last.weightKg - ref.weightKg : undefined;
+  const delta = last && monthDelta(data);
   const points = entries.map((e) => ({ date: tsOf(e.date), value: e.weightKg }));
 
   const add = async () => {
@@ -43,28 +78,17 @@ function BodyweightCard({ data }: { data: ProgressData }) {
     setValue('');
   };
 
-  // ohne Einträge nur eine kleine Zeile – wer kein Gewicht trackt, sieht keine leere Karte
-  if (!entries.length && !open)
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="w-full py-2 text-sm font-semibold text-slate-400">
-        {tr('+ Körpergewicht eintragen')}
-      </button>
-    );
-
   return (
-    <Card>
+    <div className="pb-2">
       <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-lg font-bold">{tr('Körpergewicht')}</h2>
-          <p className="text-xs text-slate-500">{last ? tr('zuletzt {0}', [fmtDate(tsOf(last.date))]) : tr('noch kein Eintrag')}</p>
-        </div>
+        <p className="text-[13px] text-slate-500">{last ? tr('zuletzt {0}', [fmtDate(tsOf(last.date))]) : tr('noch kein Eintrag')}</p>
         {last && (
           <div className="text-right">
             <p className="text-2xl font-bold tabular-nums">
               {fmtNumber(last.weightKg, 1)}
               <span className="ml-0.5 text-sm font-normal text-slate-500">kg</span>
             </p>
-            {delta !== undefined && <p className="text-xs text-slate-500">{tr('{0}{1} kg in 30 Tagen', [delta >= 0 ? '+' : '−', fmtNumber(Math.abs(delta), 1)])}</p>}
+            {delta && <p className="text-xs text-slate-500">{delta}</p>}
           </div>
         )}
       </div>
@@ -140,6 +164,6 @@ function BodyweightCard({ data }: { data: ProgressData }) {
           )}
         </>
       )}
-    </Card>
+    </div>
   );
 }

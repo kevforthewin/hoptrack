@@ -8,7 +8,7 @@ import { secondaryOf } from './muscles';
 
 /** Zielmuskel (rot) und Synergisten – indirekt mittrainierte Muskeln (blau) */
 /** gedämpftes Korallrot und ruhiges Blau – deutlich, aber nicht grell (wie in Anatomie-Atlanten) */
-export const MAP_COLORS = { primary: [217, 89, 74], secondary: [107, 134, 216] } as const;
+export const MAP_COLORS = { primary: [217, 89, 74], secondary: [107, 134, 216], brand: [245, 138, 66] } as const;
 /** Anteil der Figur-Schattierung, der durch die Farbe durchscheint (Muskelstruktur bleibt sichtbar) */
 const SHOW_THROUGH = 0.22;
 
@@ -19,6 +19,8 @@ export interface Roles {
   secondary: string[];
   /** Arbeitssätze je Muskel in einem Training (Ziel 1, Synergist ½) – steuert, wie kräftig ein Zielmuskel gefärbt wird */
   sets?: Record<string, number>;
+  /** Fortschritt: Orange für „bekommt genug Sets“ statt Rot für den Zielmuskel */
+  brand?: boolean;
 }
 
 /** Stufen für die Sätze eines Muskels in einem Training: 1–3, 4–6, ab 7 */
@@ -48,7 +50,7 @@ export function exerciseRoles(ex: { id: string; muscleGroup?: string }): Roles {
 
 /**
  * Muskeln eines ganzen Trainings: jeder Hauptmuskel ist Ziel, Nebenmuskeln nur, wenn sie nirgends Ziel waren.
- * Mit `sets` je Übung (Arbeitssätze) zählt jeder Muskel mit – wie in der Muskel-Balance: Ziel 1, Synergist ½.
+ * Mit `sets` je Übung (Arbeitssätze) zählt jeder Muskel mit – wie im Fortschritt: Ziel 1, Synergist ½.
  */
 export function workoutRoles(exercises: { id: string; muscleGroup?: string; sets?: number }[]): Roles {
   const primary = new Set<string>();
@@ -78,7 +80,7 @@ export function tint(rgba: Uint8ClampedArray, labels: Uint8ClampedArray, roles: 
     role[groupIndex(m)] = 1;
     if (roles.sets) through[groupIndex(m)] = LEVEL_SHOW_THROUGH[loadLevel(roles.sets[m] ?? 0)];
   }
-  const [pr, pg, pb] = MAP_COLORS.primary;
+  const [pr, pg, pb] = roles.brand ? MAP_COLORS.brand : MAP_COLORS.primary;
   const [sr, sg, sb] = MAP_COLORS.secondary;
   for (let i = 0; i < rgba.length; i += 4) {
     const gi = (labels[i] + 8) >> 4;

@@ -20,6 +20,14 @@ const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }
 const MONTH_ONLY = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
+// Wochentage in der App-Sprache (5. Jan. 2026 war ein Montag)
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
+  new Intl.DateTimeFormat(LOCALE, { weekday: 'short' })
+    .format(new Date(2026, 0, 5 + i))
+    .replace('.', '')
+    .slice(0, 2),
+);
+
 function dayLabel(ts: number) {
   const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
   return d === 0 ? tr('Heute') : d === 1 ? tr('Gestern') : DAY.format(ts);
@@ -109,22 +117,50 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
               {today && today < prevDays ? tr('Im Vergleich zu {0} (jeweils 1.–{1}.)', [prevName, today]) : tr('Im Vergleich zu {0}', [prevName])}
             </p>
           )}
-          <div className="flex gap-[3px]">
-            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
-              <span
-                key={d}
-                title={`${d}.`}
-                className={`h-7 flex-1 rounded-[3px] ${trainedDays.has(d) || cardioDays.has(d) ? '' : d === today ? 'border border-dashed border-slate-500' : 'bg-slate-800'}`}
-                style={{ background: dayBackground(trainedDays.has(d), cardioDays.has(d)) }}
-              />
+          <div className="grid grid-cols-7 gap-1">
+            {WEEKDAYS.map((d) => (
+              <span key={d} className="text-center text-[12px] text-slate-500" aria-hidden>
+                {d}
+              </span>
             ))}
-          </div>
-          <div className="mt-1 flex justify-between text-xs text-slate-500">
-            {[1, 8, 15, 22, 29]
-              .filter((d) => d <= daysInMonth)
-              .map((d) => (
-                <span key={d}>{d}</span>
-              ))}
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
+              const trained = trainedDays.has(d);
+              const withCardio = cardioDays.has(d);
+              const date = new Date(month.y, month.m, d);
+              const look = `relative flex h-8 items-center justify-center rounded-lg text-xs tabular-nums ${
+                trained && withCardio
+                  ? 'font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]'
+                  : trained
+                    ? 'font-semibold text-black'
+                    : withCardio
+                      ? 'font-semibold text-white'
+                      : 'bg-slate-800/60 text-slate-500'
+              }`;
+              // Montag zuerst
+              const style = { background: dayBackground(trained, withCardio), gridColumnStart: d === 1 ? ((date.getDay() + 6) % 7) + 1 : undefined };
+              const inner = (
+                <>
+                  {d}
+                  {d === today && <span className={`absolute bottom-0.5 h-1 w-1 rounded-full ${trained && !withCardio ? 'bg-black' : 'bg-white'}`} />}
+                </>
+              );
+              return trained || withCardio ? (
+                <button
+                  key={d}
+                  type="button"
+                  className={`${look} transition-transform active:scale-90`}
+                  style={style}
+                  aria-label={`${DAY.format(date)}${trained ? `: ${tr('Training')}` : ''}${withCardio ? ', Cardio' : ''}`}
+                  onClick={() => document.getElementById(`tag-${isoOf(date.getTime())}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  {inner}
+                </button>
+              ) : (
+                <span key={d} className={look} style={style}>
+                  {inner}
+                </span>
+              );
+            })}
           </div>
           {cardioMonth.length > 0 && (
             <p className="mt-2 text-xs text-slate-400">
@@ -142,7 +178,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
       )}
 
       {[...byDay].map(([k, list]) => (
-        <section key={k}>
+        <section key={k} id={`tag-${isoOf(new Date(k).getTime())}`} className="scroll-mt-2">
           <h3 className="mb-2 mt-6 text-base font-semibold text-slate-300">{dayLabel(new Date(k).getTime())}</h3>
           <div className="space-y-2">
             {list.map(({ session: s, cardio: c }) =>

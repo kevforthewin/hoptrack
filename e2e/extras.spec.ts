@@ -191,17 +191,19 @@ test('Fortschritt: Filter „Unterwegs“ zeigt Unterwegs-Trainings ohne Bewertu
   await expect(page.getByRole('heading', { name: /Unterwegs an Geräten – ohne Vergleich/ })).toBeVisible();
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.getByRole('navigation').getByRole('link', { name: 'Fortschritt' }).click();
-  const chips = page.getByRole('group', { name: 'Gym' });
-  await expect(chips.getByRole('button')).toHaveCount(3);
-  await chips.getByRole('button', { name: 'Unterwegs', exact: true }).click();
-  await expect(page.locator('#strength-card')).toContainText('Unterwegs noch kein Vergleich');
-  await expect(page.locator('#balance-card').getByText('Unterwegs trainiert')).toBeVisible();
-  await expect(page.locator('#balance-card').getByText(/Zu wenig/)).toHaveCount(0);
-  // Übungen: das Unterwegs-Training ist gelistet (ohne Prozent), keine angehefteten Karten
-  await page.getByRole('button', { name: 'Übungen', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Angeheftet' })).toHaveCount(0);
+  const gym = page.getByLabel('Gym', { exact: true });
+  await expect(gym.locator('option')).toHaveCount(3);
+  await gym.selectOption({ label: 'Unterwegs' });
+  await expect(page.locator('#lifts-card')).toContainText('Unterwegs noch kein Vergleich');
+  // Wochenziel und Muskeln gelten für alles zusammen – hier keine Bewertung
+  await expect(page.locator('#weeks-card')).toContainText('1 Training hier');
+  await expect(page.locator('#muscles-card')).toHaveCount(0);
+  // Liste: das Unterwegs-Training steht da, in der Übung ohne Vergleich
+  await page.locator('#lifts-card').getByRole('button', { name: 'Alle 1' }).click();
   await expect(page.getByText('Zuletzt trainiert')).toBeVisible();
-  await expect(page.getByText(/1 Training · zuletzt/)).toBeVisible();
+  await page.getByRole('button', { name: /1 Training · zuletzt/ }).click();
+  await expect(page.getByText('Unterwegs an fremden Geräten, deshalb ohne Vergleich.')).toBeVisible();
+  await expect(page.getByTestId('lift-curve')).toHaveCount(0);
 });
 
 test('Pausen-Timer: beginnt, ohne dass die Reps springen, bleibt beim Eintippen sichtbar', async ({ page }) => {

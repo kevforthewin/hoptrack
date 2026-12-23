@@ -59,7 +59,7 @@ export async function muscleFigures(roles: Roles): Promise<Record<View, ImageDat
 
 function Figure({ view, roles, label }: { view: View; roles: Roles; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const key = `${roles.primary.join()}|${roles.secondary.join()}|${JSON.stringify(roles.sets ?? {})}`;
+  const key = `${roles.primary.join()}|${roles.secondary.join()}|${JSON.stringify(roles.sets ?? {})}|${roles.brand ?? ''}`;
   useEffect(() => {
     let live = true;
     load()
@@ -87,7 +87,7 @@ function Figure({ view, roles, label }: { view: View; roles: Roles; label: strin
 
 export function MuscleMap({ roles, className = '' }: { roles: Roles; className?: string }) {
   const desc = [
-    roles.primary.length ? tr('Ziel: {0}', [roles.primary.map((m) => trName(m)).join(', ')]) : '',
+    roles.primary.length ? tr(roles.brand ? 'Genug Sets: {0}' : 'Ziel: {0}', [roles.primary.map((m) => trName(m)).join(', ')]) : '',
     roles.secondary.length ? tr('Synergisten: {0}', [roles.secondary.map((m) => trName(m)).join(', ')]) : '',
   ]
     .filter(Boolean)
@@ -151,12 +151,14 @@ export function MuscleMapInfo() {
       <InfoSection title={tr('Wie wird gezählt?')}>
         <p>
           {tr(
-            'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnet auch die Muskel-Balance unter Fortschritt.',
+            'Nur Arbeitssätze, keine Aufwärmsätze. Für den Zielmuskel zählt ein Satz voll, für Synergisten halb. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Bei einseitigen Übungen zählt jede Seite halb. So rechnen auch die Muskeln unter Fortschritt.',
           )}
         </p>
       </InfoSection>
       <InfoSection title={tr('Ist kräftig besser?')}>
-        <p>{tr('Nein, die Farbe bewertet nichts. Sie zeigt nur, wo der Schwerpunkt des Trainings lag. Ob die Woche insgesamt passt, siehst du in der Muskel-Balance.')}</p>
+        <p>
+          {tr('Nein, die Farbe bewertet nichts. Sie zeigt nur, wo der Schwerpunkt des Trainings lag. Ob die Woche insgesamt passt, siehst du unter Fortschritt bei „Muskeln“.')}
+        </p>
       </InfoSection>
     </InfoButton>
   );

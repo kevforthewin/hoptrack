@@ -64,8 +64,12 @@ export function SummaryPage() {
         return {
           exercise:
             exercise && !isCardioExercise(exercise) && !list.every((x) => x.isWarmup)
-              ? // Arbeitssätze wie in der Muskel-Balance: einseitige Übungen (links/rechts getrennt) je Seite halb
-                { id: exercise.id, muscleGroup: exercise.muscleGroup, sets: list.filter((x) => !x.isWarmup).length * (splitSide(exercise.name).side ? 0.5 : 1) }
+              ? // Arbeitssätze wie im Fortschritt: einseitige Übungen (links/rechts getrennt) je Seite halb
+                {
+                  id: exercise.id,
+                  muscleGroup: exercise.muscleGroup,
+                  sets: list.filter((x) => !x.isWarmup).reduce((a, x) => a + (x.side || splitSide(exercise.name).side ? 0.5 : 1), 0),
+                }
               : undefined,
           stationId: `${first.exerciseId}|${first.machineId ?? ''}`,
           label:

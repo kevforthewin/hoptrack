@@ -125,7 +125,7 @@ test('Training beenden mit offenen Sets: ohne Rückfrage zur Zusammenfassung, �
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByRole('button', { name: 'Training starten' })).toBeVisible();
   await page.getByRole('link', { name: 'Fortschritt' }).click();
-  await page.getByRole('button', { name: 'Verlauf' }).click();
+  await page.getByRole('button', { name: 'Trainings', exact: true }).click();
   await expect(page.getByText('Keine Trainings in diesem Monat.')).toBeVisible();
 });
 
@@ -144,7 +144,7 @@ test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({
   await train();
   await train();
   await page.getByRole('link', { name: 'Fortschritt' }).click();
-  await page.getByRole('button', { name: 'Verlauf' }).click();
+  await page.getByRole('button', { name: 'Trainings', exact: true }).click();
   const rows = page.locator('main a[href*="/summary"]');
   await expect(rows).toHaveCount(2);
 
@@ -159,7 +159,7 @@ test('Verlauf: Training bearbeiten, löschen und per Wischen löschen', async ({
   // in der Zusammenfassung löschen → zurück im Verlauf
   await page.getByRole('button', { name: 'Training löschen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
-  await expect(page.getByRole('button', { name: 'Verlauf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trainings', exact: true })).toBeVisible();
   await expect(rows).toHaveCount(1);
 
   // nach links wischen → Rückfrage → weg

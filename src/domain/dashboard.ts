@@ -2,10 +2,8 @@ import { tr } from '../i18n';
 /**
  * Auswertungen für das Fortschritt-Dashboard – reine Funktionen ohne DB/React.
  */
-import { addWeeks, weekStart } from './insights';
 import { e1rm } from './metrics';
 import type { WorkSet } from './progression';
-import { splitSide } from './exerciseDefaults';
 import type { ExerciseType } from '../model/types';
 
 const DAY = 86400000;
@@ -31,10 +29,6 @@ const startOfDay = (ts: number) => {
   const d = new Date(ts);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
-const addDays = (ts: number, n: number) => {
-  const d = new Date(ts);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
-};
 
 // ---------------------------------------------------------------------------
 // Eingabedaten
@@ -44,12 +38,17 @@ export interface DSession {
   gymId: string;
   split: Split;
   startedAt: number;
+  /** bewusst leichtes Training – zählt nicht für die Entwicklung */
+  deload?: boolean;
 }
 export interface DSet {
   sessionId: string;
   stationId: string;
   weightKg?: number;
   reps?: number;
+  durationSec?: number;
+  distanceM?: number;
+  side?: 'links' | 'rechts';
   isWarmup: boolean;
   excluded?: boolean;
   /** unterwegs an fremden Geräten: zählt als Training, aber nicht für Kraft-Vergleiche */
@@ -65,6 +64,8 @@ export interface DStation {
   weightIncrement: number;
   weightSteps?: number[];
   startWeight?: number;
+  /** Machine Matching: gleicher Schlüssel = gleiches Gerät, auch in anderen Gyms */
+  deviceKey?: string;
 }
 export interface DExercise {
   id: string;
@@ -74,89 +75,6 @@ export interface DExercise {
 export interface DCardio {
   date: string;
   durationMin: number;
-}
-
-// ---------------------------------------------------------------------------
-// 1) Konsistenz
-
-export interface DayCell {
-  date: string;
-  ts: number;
-  splits: Split[];
-  sessionIds: string[];
-  cardioMin: number;
-  future: boolean;
-}
-export interface WeekCol {
-  start: number;
-  days: DayCell[];
-  sessions: number;
-  goalMet: boolean;
-  current: boolean;
-}
-export interface Consistency {
-  weeks: WeekCol[];
-  /** Trainings in den letzten 7 Tagen (inkl. heute) */
-  last7: number;
-  /** Ø Trainings pro Woche, rollierend über die letzten 28 Tage */
-  avg4w: number;
-  /** dasselbe für die 28 Tage davor (Trend) */
-  avg4wPrev: number;
-  /**
-   * Kalenderwochen in Folge mit erreichtem Ziel, rückwärts ab der letzten abgeschlossenen Woche.
-   * Die laufende Woche zählt mit, sobald ihr Ziel erreicht ist – bricht die Serie aber nie ab (sonst stünde montags „–“).
-   */
-  inGoalWeeks: number;
-  goal: number;
-}
-
-export function consistency(sessions: DSession[], cardio: DCardio[], goal: number, weeks = 16, now = Date.now()): Consistency {
-  const cur = weekStart(now);
-  const today = startOfDay(now);
-  const byDay = new Map<string, DSession[]>();
-  for (const s of sessions) byDay.set(isoOf(s.startedAt), [...(byDay.get(isoOf(s.startedAt)) ?? []), s]);
-  const cardioByDay = new Map<string, number>();
-  for (const c of cardio) cardioByDay.set(c.date, (cardioByDay.get(c.date) ?? 0) + c.durationMin);
-
-  const cols: WeekCol[] = [];
-  for (let i = weeks - 1; i >= 0; i--) {
-    const start = addWeeks(cur, -i);
-    const days: DayCell[] = Array.from({ length: 7 }, (_, d) => {
-      const ts = addDays(start, d);
-      const date = isoOf(ts);
-      const ss = byDay.get(date) ?? [];
-      return {
-        date,
-        ts,
-        splits: [...new Set(ss.map((s) => s.split))],
-        sessionIds: ss.map((s) => s.id),
-        cardioMin: cardioByDay.get(date) ?? 0,
-        future: ts > today,
-      };
-    });
-    const n = days.reduce((a, d) => a + d.sessionIds.length, 0);
-    cols.push({ start, days, sessions: n, goalMet: n >= goal, current: start === cur });
-  }
-
-  // Rollierende Fenster (Tage, heute inklusive) – unabhängig von Kalenderwochen
-  const starts = sessions.map((x) => startOfDay(x.startedAt));
-  const countDays = (lastDay: number, days: number) => {
-    const from = addDays(lastDay, -(days - 1));
-    return starts.filter((t) => t >= from && t <= lastDay).length;
-  };
-  const avgAt = (lastDay: number) => countDays(lastDay, 28) / 4;
-  const inWeek = (start: number) => starts.filter((t) => t >= start && t < addWeeks(start, 1)).length;
-  let inGoalWeeks = inWeek(cur) >= goal ? 1 : 0;
-  for (let i = 1; i <= 104 && inWeek(addWeeks(cur, -i)) >= goal; i++) inGoalWeeks++;
-
-  return {
-    weeks: cols,
-    last7: countDays(today, 7),
-    avg4w: avgAt(today),
-    avg4wPrev: avgAt(addDays(today, -28)),
-    inGoalWeeks,
-    goal,
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -305,126 +223,6 @@ export function progressRate(
   res.down.sort((x, y) => x.pct - y.pct);
   res.flat.sort((x, y) => x.label.localeCompare(y.label));
   return res;
-}
-
-// ---------------------------------------------------------------------------
-// 5) Kraft-Trend: eine Messgröße für alle Ansichten.
-//    Je Gerät: bester Satz pro Training als geschätztes Maximalgewicht (bzw. Wdh. bei Körpergewicht),
-//    erstes vs. letztes Training im Zeitraum (Standard 12 Wochen). Je Übung: Mittel über die Geräte (Gyms).
-
-export const TREND_WEEKS = 12;
-export const TREND_THRESHOLD = 0.01;
-
-export interface TrendSeries {
-  gymId: string;
-  unit: 'kg' | 'Reps';
-  stationId: string;
-  points: { ts: number; v: number }[];
-  first: number;
-  last: number;
-  pct: number;
-  /** schwerster Satz (kg) bzw. meiste Wdh. im ersten und letzten Training des Zeitraums – zum Anzeigen („60 → 80 kg“) */
-  firstTop: number;
-  lastTop: number;
-  /** letzter neuer Bestwert an diesem Gerät (gesamter Verlauf) und alle Trainings dort – für „kein neuer Bestwert seit …“ */
-  lastBestTs: number;
-  allTs: number[];
-}
-export type TrendStatus = 'up' | 'flat' | 'down';
-export interface ExerciseTrend {
-  exerciseId: string;
-  name: string;
-  unit: 'kg' | 'Reps';
-  /** Trainings im Zeitraum (alle Geräte) */
-  sessions: number;
-  pct: number;
-  status: TrendStatus;
-  series: TrendSeries[];
-  /** Trainings (alle Geräte, gesamter Verlauf) seit dem letzten neuen Bestwert an irgendeinem Gerät; 0 = zuletzt Bestwert */
-  sinceBest: number;
-  /** letztes Training im Zeitraum */
-  lastTs: number;
-}
-
-/** Ab so vielen Trainings ohne neuen Bestwert gilt eine Übung als stagniert */
-export const STALL_SESSIONS = 3;
-
-export const trendStatus = (pct: number): TrendStatus => (pct > TREND_THRESHOLD ? 'up' : pct < -TREND_THRESHOLD ? 'down' : 'flat');
-
-/** Alle Übungen mit mindestens zwei Trainings an einem Gerät im Zeitraum, meisttrainierte zuerst. */
-export function strengthTrend(
-  sessions: DSession[],
-  sets: DSet[],
-  stations: DStation[],
-  exercises: Map<string, DExercise>,
-  opts: { weeks?: number; now?: number } = {},
-): ExerciseTrend[] {
-  const now = opts.now ?? Date.now();
-  const from = now - (opts.weeks ?? TREND_WEEKS) * 7 * DAY;
-  const per = stationSessions(sessions, sets);
-  const byExercise = new Map<string, TrendSeries[]>();
-  const count = new Map<string, number>();
-  for (const st of stations) {
-    const ex = exercises.get(st.exerciseId);
-    if (!ex || ex.type === 'time_distance' || splitSide(ex.name).side) continue;
-    const full = (per.get(st.id) ?? []).filter((h) => h.ts <= now);
-    const hist = full.filter((h) => h.ts >= from);
-    count.set(ex.id, (count.get(ex.id) ?? 0) + hist.length);
-    if (hist.length < 2) continue;
-    const scored = hist.map((h) => ({ ts: h.ts, ...sessionScore(ex.type, h.sets) }));
-    const unit = scored[scored.length - 1].unit;
-    const points = scored.filter((p) => p.v > 0 && p.unit === unit).map(({ ts, v }) => ({ ts, v }));
-    if (points.length < 2) continue;
-    const first = points[0].v;
-    const last = points[points.length - 1].v;
-    const top = (sets: { weightKg?: number; reps?: number }[]) => Math.max(0, ...sets.map((x) => (unit === 'kg' ? (x.weightKg ?? 0) : (x.reps ?? 0))));
-    const withUnit = hist.filter((_, i) => scored[i].v > 0 && scored[i].unit === unit);
-    // Trainings seit dem letzten Bestwert – über den ganzen Verlauf, nicht nur den Zeitraum
-    let best = -Infinity;
-    let lastBestTs = 0;
-    const allTs: number[] = [];
-    for (const h of full) {
-      const sc = sessionScore(ex.type, h.sets);
-      if (sc.unit !== unit || sc.v <= 0) continue;
-      allTs.push(h.ts);
-      if (sc.v > best + 1e-9) ((best = sc.v), (lastBestTs = h.ts));
-    }
-    byExercise.set(ex.id, [
-      ...(byExercise.get(ex.id) ?? []),
-      {
-        gymId: st.gymId,
-        unit,
-        stationId: st.id,
-        points,
-        first,
-        last,
-        pct: (last - first) / first,
-        firstTop: top(withUnit[0].sets),
-        lastTop: top(withUnit.at(-1)!.sets),
-        lastBestTs,
-        allTs,
-      },
-    ]);
-  }
-  return [...byExercise]
-    .map(([exerciseId, series]) => {
-      const pct = series.reduce((a, x) => a + x.pct, 0) / series.length;
-      return {
-        exerciseId,
-        name: exercises.get(exerciseId)!.name,
-        unit: series[0].unit,
-        sessions: count.get(exerciseId) ?? 0,
-        pct,
-        status: trendStatus(pct),
-        series,
-        sinceBest: (() => {
-          const lastBest = Math.max(...series.map((x) => x.lastBestTs));
-          return series.reduce((a, x) => a + x.allTs.filter((ts) => ts > lastBest).length, 0);
-        })(),
-        lastTs: Math.max(...series.map((x) => x.points.at(-1)!.ts)),
-      };
-    })
-    .sort((a, b) => b.sessions - a.sessions || a.name.localeCompare(b.name));
 }
 
 // ---------------------------------------------------------------------------
