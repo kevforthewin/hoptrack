@@ -7,10 +7,10 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronLeft, Info, Plus, UserRound, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent';
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const variants: Record<Variant, string> = {
-  primary: 'bg-white text-black active:bg-slate-200 disabled:bg-white/30 disabled:text-black/50',
-  accent: 'bg-emerald-500 text-black active:bg-emerald-600 disabled:bg-emerald-500/30',
+  // orange: nur die wichtigste Aktion des Bildschirms
+  primary: 'bg-goal text-black active:bg-goal-dark disabled:bg-goal/30 disabled:text-black/50',
   secondary: 'bg-slate-800 text-slate-50 active:bg-slate-700 disabled:text-slate-500',
   danger: 'bg-red-500/15 text-red-400 active:bg-red-500/25',
   ghost: 'text-slate-400 active:bg-slate-800',

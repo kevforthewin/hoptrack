@@ -216,7 +216,7 @@ export function SetupPage() {
                       <span className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 text-lg font-bold">{t.name}</span>
                         {i === 0 ? (
-                          <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Empfohlen')}</span>
+                          <span className="chip bg-goal/15 text-goal-light">{tr('Empfohlen')}</span>
                         ) : (
                           <span className="chip bg-slate-700 text-slate-300">{tr('Passt auch')}</span>
                         )}
@@ -228,7 +228,7 @@ export function SetupPage() {
                         <ul className="mt-3 animate-fade-in space-y-1.5">
                           {r.reasons.map((x) => (
                             <li key={x} className="flex gap-2 text-sm text-slate-200">
-                              <Check size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+                              <Check size={16} className="mt-0.5 shrink-0 text-goal" />
                               {x}
                             </li>
                           ))}
@@ -377,7 +377,7 @@ function GymStep({ selected, onPick, onSkip }: { selected: Gym | null; onPick: (
                 <span className="block font-semibold">{g.name}</span>
                 <span className="block truncate text-xs text-slate-500">{[g.district, g.city].filter(Boolean).join(' · ')}</span>
               </span>
-              {selected?.id === g.id && <Check size={18} className="text-emerald-400" />}
+              {selected?.id === g.id && <Check size={18} className="text-goal" />}
             </button>
           </li>
         ))}
@@ -437,7 +437,7 @@ function DayCard({ name, first, dayId, exercises }: { name: string; first: boole
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 font-bold">
             {name}
-            {first && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">{tr('heute dran')}</span>}
+            {first && <span className="rounded-full bg-goal/15 px-2 py-0.5 text-xs font-semibold text-goal-light">{tr('heute dran')}</span>}
           </span>
           {!open && <span className="block truncate text-xs text-slate-500">{list.map(({ e }) => splitName(trName(e.name)).title).join(', ')}</span>}
         </span>

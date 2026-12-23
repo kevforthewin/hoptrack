@@ -82,7 +82,7 @@ export function TemplatePicker({ open, onClose }: { open: boolean; onClose: () =
                 <span>
                   <span className="block font-semibold">{t.name}</span>
                   <span className="block text-xs text-slate-400">{tr('Passt, wenn {0}', [t.guide.fits])}</span>
-                  {t.guide.beginner && !expanded && <span className="chip mt-1.5 bg-emerald-500/15 text-emerald-300">{tr('Für Einsteiger empfohlen')}</span>}
+                  {t.guide.beginner && !expanded && <span className="chip mt-1.5 bg-goal/15 text-goal-light">{tr('Für Einsteiger empfohlen')}</span>}
                 </span>
                 <span className="chip ml-2 shrink-0 bg-slate-700 text-slate-200">
                   {tr('{0}×', [

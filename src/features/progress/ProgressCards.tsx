@@ -166,7 +166,7 @@ export function ProgressCards({ onOpen, gymId, trendOf }: { onOpen: (exerciseId:
                 </div>
                 {trendOf.get(c.exercise.id) && (
                   <div className="text-right">
-                    <span className={`chip px-2.5 py-1 text-sm ${trendOf.get(c.exercise.id)!.status === 'up' ? 'bg-white text-black' : 'bg-slate-700 text-slate-200'}`}>
+                    <span className={`chip px-2.5 py-1 text-sm ${trendOf.get(c.exercise.id)!.status === 'up' ? 'bg-goal text-black' : 'bg-slate-700 text-slate-200'}`}>
                       {fmtTrendPct(trendOf.get(c.exercise.id)!)}
                     </span>
                     <p className="mt-1 text-xs text-slate-500">{tr('in {0} Wochen', [TREND_WEEKS])}</p>

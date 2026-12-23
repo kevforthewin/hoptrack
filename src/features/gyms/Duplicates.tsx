@@ -14,17 +14,17 @@ export function Duplicates({ gymId, showEmpty = false }: { gymId?: string; showE
   }, [gymId]);
   if (!data) return null;
   const { groups, gymName } = data;
-  if (!groups.length) return showEmpty ? <p className="text-sm text-emerald-400">{tr('Keine doppelten Geräte gefunden ✓')}</p> : null;
+  if (!groups.length) return showEmpty ? <p className="text-sm text-goal">{tr('Keine doppelten Geräte gefunden ✓')}</p> : null;
   const count = groups.reduce((n, g) => n + g.remove.length, 0);
   return (
-    <div className="space-y-2 rounded-card bg-amber-500/10 p-3 text-sm">
-      <p className="flex items-center gap-2 font-semibold text-amber-200">
+    <div className="space-y-2 rounded-card bg-slate-900 p-3 text-sm">
+      <p className="flex items-center gap-2 font-semibold text-slate-100">
         <Copy size={16} /> {count === 1 ? tr('1 Gerät ist doppelt') : tr('{0} Geräte sind doppelt', [count])}
       </p>
-      <ul className="space-y-1 text-amber-100/80">
+      <ul className="space-y-1 text-slate-300">
         {groups.map((g) => (
           <li key={g.keep.id}>
-            {!gymId && <span className="text-amber-200/60">{gymName.get(g.gymId)}: </span>}„{g.keep.label}“ = {g.remove.map((m) => `„${m.label}“`).join(', ')}
+            {!gymId && <span className="text-slate-500">{gymName.get(g.gymId)}: </span>}„{g.keep.label}“ = {g.remove.map((m) => `„${m.label}“`).join(', ')}
           </li>
         ))}
       </ul>

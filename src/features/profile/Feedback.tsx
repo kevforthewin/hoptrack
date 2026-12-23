@@ -52,7 +52,7 @@ export function Feedback() {
   return (
     <div className="space-y-2">
       {state === 'sent' ? (
-        <p className="text-sm text-emerald-400">{supabase ? tr('Danke! Dein Feedback ist angekommen.') : tr('Danke! Dein Feedback ist unterwegs.')}</p>
+        <p className="text-sm text-goal">{supabase ? tr('Danke! Dein Feedback ist angekommen.') : tr('Danke! Dein Feedback ist unterwegs.')}</p>
       ) : (
         <>
           <textarea
@@ -74,7 +74,7 @@ export function Feedback() {
           {!supabase && state !== 'copied' && (
             <p className="text-xs text-slate-500">{tr('Öffnet das Teilen-Menü – schick es per Mail oder Messenger. App-Version wird angehängt.')}</p>
           )}
-          {state === 'copied' && <p className="text-sm text-emerald-400">{tr('Text kopiert – füg ihn in eine Mail oder Nachricht ein.')}</p>}
+          {state === 'copied' && <p className="text-sm text-goal">{tr('Text kopiert – füg ihn in eine Mail oder Nachricht ein.')}</p>}
           {state === 'error' && <p className="text-sm text-red-400">{tr('Fehler: {0}', [err])}</p>}
         </>
       )}

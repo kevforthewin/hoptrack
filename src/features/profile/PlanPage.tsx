@@ -97,9 +97,9 @@ export function PlanPage() {
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             {isActive ? (
-              <span className="font-semibold text-emerald-400">{tr('Aktiver Plan')}</span>
+              <span className="font-semibold text-goal">{tr('Aktiver Plan')}</span>
             ) : (
-              <button type="button" className="chip bg-white px-3 py-1 text-sm text-black" onClick={() => setActivePlan(id)}>
+              <button type="button" className="chip bg-goal px-3 py-1 text-sm text-black" onClick={() => setActivePlan(id)}>
                 <Check size={14} /> {tr('Als aktiven Plan nutzen')}
               </button>
             )}
@@ -176,7 +176,7 @@ export function PlanPage() {
         <Button variant="secondary" className="w-full" onClick={addDay}>
           {tr('+ Tag')}
         </Button>
-        {shareMsg && <p className="text-center text-sm text-emerald-400">{shareMsg}</p>}
+        {shareMsg && <p className="text-center text-sm text-goal">{shareMsg}</p>}
       </div>
       <button
         type="button"
@@ -293,9 +293,9 @@ function PdeRow({
     </div>
   );
   return (
-    <li className={`py-2 ${inSuperset ? 'border-l-2 border-amber-400 pl-2' : ''}`}>
+    <li className={`py-2 ${inSuperset ? 'border-l-2 border-slate-500 pl-2' : ''}`}>
       {pde.supersetWithPrev && (
-        <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-amber-300">
+        <p className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-300">
           <Link2 size={12} /> {tr('Superset mit der Übung darüber')}
         </p>
       )}
@@ -348,7 +348,7 @@ function PdeRow({
             {prevName !== undefined && (
               <button
                 type="button"
-                className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm ${pde.supersetWithPrev ? 'bg-amber-400/15 text-amber-200' : 'bg-slate-800'}`}
+                className={`flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm ${pde.supersetWithPrev ? 'bg-slate-700 text-white' : 'bg-slate-800'}`}
                 onClick={() => set({ supersetWithPrev: !pde.supersetWithPrev || undefined })}
               >
                 <Link2 size={16} />

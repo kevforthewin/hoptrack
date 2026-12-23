@@ -110,7 +110,7 @@ export function ExternalImport() {
                 </select>
               </label>
             ) : (
-              <p className="text-amber-300">{tr('Füge zuerst unter „Plan“ ein Gym hinzu – die Trainings brauchen ein Gym.')}</p>
+              <p className="text-slate-200">{tr('Füge zuerst unter „Plan“ ein Gym hinzu – die Trainings brauchen ein Gym.')}</p>
             )}
             <p className="text-xs text-slate-500">
               {tr('Die Sets hängen an keinem bestimmten Gerät: Sie zählen für Fortschritt und Verlauf. Gewichtsvorschläge an Maschinen entstehen ab deinem ersten Training dort.')}

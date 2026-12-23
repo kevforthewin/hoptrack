@@ -47,7 +47,7 @@ export function AddGymModal({ open, onClose, stay }: { open: boolean; onClose: (
                 setCreating(true);
               }}
             >
-              <span className="text-emerald-400">+</span> {tr('„{0}“ als neues Gym anlegen', [q.trim()])}
+              <span className="text-goal">+</span> {tr('„{0}“ als neues Gym anlegen', [q.trim()])}
             </button>
           )}
           <ul className="divide-y divide-slate-800">
@@ -58,7 +58,7 @@ export function AddGymModal({ open, onClose, stay }: { open: boolean; onClose: (
                     <span className="block truncate">{g.name}</span>
                     <span className="block truncate text-xs text-slate-500">{[g.district ?? g.city, g.address].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="shrink-0 text-sm text-emerald-400">{mine?.has(g.id) ? '✓ dabei' : tr('Übernehmen')}</span>
+                  <span className="shrink-0 text-sm text-goal">{mine?.has(g.id) ? '✓ dabei' : tr('Übernehmen')}</span>
                 </button>
               </li>
             ))}

@@ -87,7 +87,7 @@ export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
                     ) : (
                       <span className="block truncate text-xs text-slate-500">
                         {where}
-                        {it.reason === 'model-known' && it.knownFrom && <span className="text-emerald-400"> {tr('· wie in {0}', [it.knownFrom])}</span>}
+                        {it.reason === 'model-known' && it.knownFrom && <span className="text-goal"> {tr('· wie in {0}', [it.knownFrom])}</span>}
                       </span>
                     )}
                   </span>

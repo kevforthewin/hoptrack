@@ -37,7 +37,7 @@ export function TemplateFacts({
       <div className="flex flex-wrap gap-1.5">
         {!hideFreq && <span className="chip bg-slate-700 text-slate-200">{tr('{0}× pro Woche', [freq])}</span>}
         {!hideCount && <span className="chip bg-slate-700 text-slate-200">{tr('{0} Übungen pro Training', [exerciseRange(t)])}</span>}
-        {t.guide.beginner && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Für Einsteiger empfohlen')}</span>}
+        {t.guide.beginner && <span className="chip bg-goal/15 text-goal-light">{tr('Für Einsteiger empfohlen')}</span>}
       </div>
       <dl className="space-y-1.5 text-sm">
         {rows.map((r) => (

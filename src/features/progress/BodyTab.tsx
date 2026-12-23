@@ -113,7 +113,7 @@ function BodyweightCard({ data }: { data: ProgressData }) {
           onKeyDown={(e) => e.key === 'Enter' && add()}
           aria-label={tr('Körpergewicht heute')}
         />
-        <button type="button" className="rounded-2xl bg-white px-4 font-semibold text-black disabled:opacity-40" disabled={!parseNum(value)} onClick={add}>
+        <button type="button" className="rounded-2xl bg-goal px-4 font-semibold text-black disabled:opacity-40" disabled={!parseNum(value)} onClick={add}>
           {tr('Eintragen')}
         </button>
       </div>

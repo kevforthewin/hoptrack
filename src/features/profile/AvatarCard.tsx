@@ -24,7 +24,7 @@ export function AvatarCard() {
         <p className="font-semibold">{tr('Profilbild')}</p>
         {err ? <p className="text-sm text-red-400">{tr('Bild konnte nicht geladen werden.')}</p> : <p className="text-sm text-slate-500">{tr('Bleibt nur auf diesem Gerät.')}</p>}
         <div className="mt-1 flex gap-4 text-sm font-semibold">
-          <button type="button" className="text-orange-400" onClick={pick}>
+          <button type="button" className="text-goal" onClick={pick}>
             {avatar ? tr('Ändern') : tr('Foto wählen')}
           </button>
           {avatar && (

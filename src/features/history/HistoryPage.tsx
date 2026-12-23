@@ -169,7 +169,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
                           <Trophy size={12} /> {tn(s.prs, '{0} PR', '{0} PRs')}
                         </span>
                       )}
-                      {!s.finished && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('läuft')}</span>}
+                      {!s.finished && <span className="chip bg-goal/15 text-goal-light">{tr('läuft')}</span>}
                       {cardioBySession.get(s.id)?.map((x) => (
                         <span key={x.id} className="chip gap-1 bg-cardio/25 text-cardio-light">
                           <CardioIcon kind={x.kind} size={12} /> {Math.round(x.durationMin)} {tr('min')}
@@ -195,7 +195,7 @@ function Stat({ label, value, unit, delta }: { label: string; value: string; uni
         {value}
         {unit && <span className="ml-0.5 text-sm font-normal text-slate-500">{unit}</span>}
         {delta !== undefined && (
-          <span className={`ml-1.5 text-sm font-semibold ${delta > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0'}</span>
+          <span className={`ml-1.5 text-sm font-semibold ${delta > 0 ? 'text-goal' : 'text-slate-500'}`}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0'}</span>
         )}
       </dd>
       <dt className="text-xs text-slate-500">{label}</dt>

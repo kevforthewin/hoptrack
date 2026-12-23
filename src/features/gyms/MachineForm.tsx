@@ -92,9 +92,9 @@ export function AddMachineModal({
       {!exercise ? (
         <>
           {added.length > 0 && (
-            <p className="mb-3 flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+            <p className="mb-3 flex items-center gap-1.5 rounded-xl bg-goal/10 px-3 py-2 text-sm text-goal-light">
               <Check size={16} /> {tr('Hinzugefügt:')} {added[added.length - 1]}
-              {added.length > 1 && <span className="text-emerald-400/70"> (+{added.length - 1})</span>}
+              {added.length > 1 && <span className="text-goal/70"> (+{added.length - 1})</span>}
             </p>
           )}
           <ExercisePicker gymId={gymId} split={split} preferId={presetExercise} onPick={choose} />

@@ -20,8 +20,8 @@ export default {
           950: '#0b0b0c',
         },
         best: '#ffd60a',
-        // Ziel und Erledigt im Training (Orange der leuchtenden Muskelfasern)
-        goal: '#f58a42',
+        // Die eine Akzentfarbe: wichtigster Knopf, heute dran, geschafft (light = Schrift auf dunklen Flächen, deep = Schrift auf hellen)
+        goal: { DEFAULT: '#f58a42', light: '#f9b98c', dark: '#dc7530', deep: '#9a4a12' },
         // Cardio: Violett (Flächen), helles Violett für Schrift/Symbole auf Schwarz – siehe domain/palette.ts
         cardio: { DEFAULT: '#7d5bd9', light: '#b9a3ff' },
       },

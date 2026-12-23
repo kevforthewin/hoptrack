@@ -10,7 +10,7 @@ export function PlateHint({ kg }: { kg?: number }) {
   return (
     <p className="mt-1.5 text-center text-xs text-slate-400" data-testid="plates">
       {tr('Pro Seite: {0}', [r.plates.length ? r.plates.map(fmtPlate).join(' + ') : '–'])}
-      {r.rest > 0 && <span className="text-orange-300">{' · ' + tr('{0} kg fehlen je Seite', [fmtPlate(r.rest)])}</span>}
+      {r.rest > 0 && <span className="text-slate-200">{' · ' + tr('{0} kg fehlen je Seite', [fmtPlate(r.rest)])}</span>}
       <span className="text-slate-500">{' · ' + tr('Stange {0} kg', [BAR_KG])}</span>
     </p>
   );

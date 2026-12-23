@@ -71,7 +71,7 @@ export function PlanHubPage() {
             <Card className="text-center">
               <h2 className="text-lg font-bold">{tr('Noch kein Trainingsplan')}</h2>
               <p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">{tr('Drei kurze Fragen – dann steht dein Plan, passend zu den Geräten in deinem Gym.')}</p>
-              <Link to="/setup" className="mt-4 block w-full rounded-full bg-white py-3 font-semibold text-black">
+              <Link to="/setup" className="mt-4 block w-full rounded-full bg-goal py-3 font-semibold text-black">
                 {tr('Plan einrichten')}
               </Link>
               <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setPicker(true)}>
@@ -83,14 +83,14 @@ export function PlanHubPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="text-xl font-bold leading-tight">{planTitle(active.name)}</h2>
-                  {data.recommended && <span className="chip mb-1 mt-1 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">{tr('Empfehlung von HopTrack')}</span>}
+                  {data.recommended && <span className="chip mb-1 mt-1 bg-goal/15 px-2 py-0.5 text-xs text-goal-light">{tr('Empfehlung von HopTrack')}</span>}
                   <p className="text-sm text-slate-500">
                     {activeDays.length > 1 ? tr('{0} Tage im Wechsel', [activeDays.length]) : tn(activeDays.length, '{0} Trainingstag', '{0} Trainingstage')}
                     {tr(' · {0}× pro Woche', [goal])}
                     {active.deloadEvery ? tr(' · Deload alle {0} Wochen', [active.deloadEvery]) : ''}
                   </p>
                 </div>
-                <Link to={`/plan/${active.id}`} className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black">
+                <Link to={`/plan/${active.id}`} className="shrink-0 rounded-full bg-goal px-4 py-2 text-sm font-semibold text-black">
                   {tr('Bearbeiten')}
                 </Link>
               </div>
@@ -102,7 +102,7 @@ export function PlanHubPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold">
                           {day.name}
-                          {day.id === next && <span className="chip bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">{tr('heute dran')}</span>}
+                          {day.id === next && <span className="chip bg-goal/15 px-2 py-0.5 text-xs text-goal-light">{tr('heute dran')}</span>}
                         </span>
                         <span className="block truncate text-xs text-slate-500">{count ? names.join(', ') : tr('Noch keine Übungen')}</span>
                       </span>

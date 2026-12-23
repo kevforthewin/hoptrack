@@ -166,9 +166,9 @@ export function ExerciseCard({
           ? ''
           : tr('Gerät wählen');
   const machineLine = (
-    <span className={needsMachine ? 'font-semibold text-amber-300' : ''}>
+    <span className={needsMachine ? 'font-semibold text-goal' : ''}>
       {superset && (
-        <span className="font-semibold text-amber-300">
+        <span className="font-semibold text-slate-200">
           <Link2 size={13} strokeWidth={2.4} className="mr-1 inline align-[-2px]" aria-hidden />
           {tr('Superset')}
           {(machineText || origin) && ' · '}
@@ -177,7 +177,7 @@ export function ExerciseCard({
       {machineText}
       {machineText && origin && ' · '}
       {origin && (
-        <span data-testid="origin" data-kind={origin.kind} className={origin.kind === 'match' ? 'text-sky-300' : origin.kind === 'new' ? 'text-amber-300' : ''}>
+        <span data-testid="origin" data-kind={origin.kind} className={origin.kind === 'match' ? 'text-goal-light' : origin.kind === 'new' ? 'text-slate-200' : ''}>
           {origin.kind === 'match' && <Link2 size={13} strokeWidth={2.4} className="mr-1 inline align-[-2px]" aria-hidden />}
           {origin.text}
         </span>
@@ -317,7 +317,7 @@ export function ExerciseCard({
             .
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
+            <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
               Match
             </Button>
             <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>

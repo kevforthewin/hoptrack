@@ -176,10 +176,10 @@ export function SummaryPage() {
             ))}
           </section>
         )}
-        <Group icon={<Trophy size={16} className="text-best" />} title={tr('Neue PRs')} items={s.prs} accent="text-amber-300" />
-        <Group icon={<TrendingUp size={16} className="text-emerald-400" />} title={tr('Gesteigert')} items={s.up} accent="text-emerald-400" />
+        <Group icon={<Trophy size={16} className="text-best" />} title={tr('Neue PRs')} items={s.prs} accent="text-best" />
+        <Group icon={<TrendingUp size={16} className="text-goal" />} title={tr('Gesteigert')} items={s.up} accent="text-goal" />
         <Group icon={<Equal size={16} className="text-slate-500" />} title={tr('Wie letztes Mal')} items={s.same} accent="text-slate-500" />
-        <Group icon={<TrendingDown size={16} className="text-red-400" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-red-400" />
+        <Group icon={<TrendingDown size={16} className="text-slate-300" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-slate-300" />
         <Group icon={<Sparkles size={16} className="text-slate-400" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-slate-500" />
         <Group icon={<MapPin size={16} className="text-slate-400" />} title={tr('Unterwegs an Geräten – ohne Vergleich')} items={s.other} accent="text-slate-500" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
@@ -332,8 +332,8 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
 
   if (saved)
     return (
-      <Card className="flex items-center gap-3 bg-emerald-500/10">
-        <Check size={20} className="shrink-0 text-emerald-400" />
+      <Card className="flex items-center gap-3 bg-goal/10">
+        <Check size={20} className="shrink-0 text-goal" />
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-semibold">{tr('„{0}“ gespeichert', [saved.day])}</span>
           <span className="text-slate-400">{tr('im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.', [saved.plan])}</span>
@@ -363,7 +363,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
   return (
     <Card className="space-y-3">
       <div className="flex items-start gap-3">
-        <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-emerald-400" />
+        <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-goal" />
         <div>
           <h2 className="text-lg font-bold">{tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
@@ -391,7 +391,7 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
           </select>
         </label>
       </div>
-      <Button className="w-full" onClick={store}>
+      <Button variant="secondary" className="w-full" onClick={store}>
         {tr('Speichern')}
       </Button>
     </Card>
@@ -414,6 +414,7 @@ function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; d
           </p>
           <div className="mt-2 flex gap-2">
             <Button
+              variant="secondary"
               className="flex-1"
               onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, ...defaultReps(e.exerciseId), sets: e.sets })}
             >

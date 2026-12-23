@@ -150,7 +150,7 @@ export function HomePage() {
         </div>
       )}
       {active && (
-        <Link to={`/session/${active.id}`} className="mb-4 block rounded-card bg-emerald-500 p-4 font-semibold text-black">
+        <Link to={`/session/${active.id}`} className="mb-4 block rounded-card bg-goal p-4 font-semibold text-black">
           {tr('▶ Laufendes Training fortsetzen · {0}', [names?.day.get(active.planDayId ?? '') ?? tr('Freies Training')])}
         </Link>
       )}
@@ -186,7 +186,7 @@ export function HomePage() {
                   heading
                   icon={<DayIcon name={dayId ? dayName(dayId) : undefined} size={18} />}
                   value={dayId ? dayName(dayId) || tr('Freies Training') : tr('Freies Training')}
-                  badge={dayId && dayId === dueId ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span> : undefined}
+                  badge={dayId && dayId === dueId ? <span className="chip shrink-0 bg-goal/15 text-goal-light">{tr('heute dran')}</span> : undefined}
                   label={tr('Einheit wählen')}
                   selected={dayId}
                   onChange={setDayId}
@@ -217,7 +217,8 @@ export function HomePage() {
               </p>
             )}
             {dayId && validGym && !travel && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
-            <Button className="w-full" disabled={!validGym} onClick={start}>
+            {/* läuft schon ein Training, ist „fortsetzen“ oben die Hauptaktion */}
+            <Button variant={active ? 'secondary' : 'primary'} className="w-full" disabled={!validGym} onClick={start}>
               {tr('Training starten')}
             </Button>
             {newGym && !!dayId && (
@@ -232,7 +233,7 @@ export function HomePage() {
               </div>
             )}
             {days && !days.length && (
-              <Link to="/setup" className="block rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+              <Link to="/setup" className="block rounded-2xl bg-goal/10 px-4 py-3 text-sm text-goal-light">
                 <span className="block font-semibold text-white">{tr('Noch kein Plan?')}</span>
                 {tr('Drei Fragen, dann steht er – passend zu deinem Gym ›')}
               </Link>
@@ -265,7 +266,7 @@ export function HomePage() {
                 {trained ? <DayIcon name={dayName} size={18} mono /> : c ? <Footprints size={14} strokeWidth={2.2} /> : <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />}
               </span>
               {/* heute: Punkt statt Rahmen */}
-              <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-orange-400' : 'bg-transparent'}`} />
+              <span className={`mx-auto mt-1 block h-1 w-1 rounded-full ${today ? 'bg-goal' : 'bg-transparent'}`} />
             </div>
           ))}
         </div>

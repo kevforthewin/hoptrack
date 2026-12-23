@@ -76,13 +76,13 @@ function ModelVisual() {
           <span className="text-sm font-semibold tabular-nums">45 kg × 12</span>
         </span>
       </div>
-      <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-emerald-300">
+      <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-goal-light">
         <Link2 size={15} /> {tr('Dieselbe Maschine? – Match')} <ArrowDown size={14} />
       </div>
-      <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(48,209,88,0.4)]">
+      <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(245,138,66,0.4)]">
         <span className="flex items-center justify-between text-xs">
           <span className="text-slate-400">{tr('Studio Nippes · neu')}</span>
-          <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">{tr('Matched · Südstadt')}</span>
+          <span className="whitespace-nowrap rounded-full bg-goal/15 px-2 py-0.5 font-semibold text-goal-light">{tr('Matched · Südstadt')}</span>
         </span>
         <span className="mt-0.5 flex items-baseline justify-between">
           <span className="font-semibold">{tr('Brustpresse')}</span>
@@ -124,7 +124,7 @@ function FlexVisual() {
       </div>
       <div className="flex items-center justify-between rounded-xl bg-slate-800 px-3 py-2">
         <span className="text-sm font-semibold">{tr('Pull')}</span>
-        <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>
+        <span className="chip bg-goal/15 text-goal-light">{tr('heute dran')}</span>
       </div>
     </div>
   );
@@ -139,14 +139,14 @@ function PlanVisual() {
     <div className="w-full rounded-3xl bg-slate-900 p-4 text-left">
       <div className="mb-3 flex items-center justify-between">
         <span className="font-bold">{tr('Full Body')}</span>
-        <span className="chip bg-emerald-500/15 text-emerald-300">{tr('Empfehlung von HopTrack')}</span>
+        <span className="chip bg-goal/15 text-goal-light">{tr('Empfehlung von HopTrack')}</span>
       </div>
       <div className="space-y-1.5">
         {days.map((d) => (
           <div key={d.name} className={`rounded-xl px-3 py-2 ${d.next ? 'bg-slate-800' : 'opacity-60'}`}>
             <span className="flex items-center justify-between text-sm font-semibold">
               {d.name}
-              {d.next && <span className="chip bg-emerald-500/15 text-emerald-300">{tr('heute dran')}</span>}
+              {d.next && <span className="chip bg-goal/15 text-goal-light">{tr('heute dran')}</span>}
             </span>
             <span className="block truncate text-xs text-slate-400">{d.ex}</span>
           </div>
@@ -259,7 +259,7 @@ export function Tour({ onDone }: { onDone: () => void }) {
       }}
     >
       {/* sanftes Licht hinter dem Bild */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-[#ff6a2c] opacity-[0.12] blur-3xl" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-goal opacity-[0.12] blur-3xl" />
 
       {/* Fortschritt wie bei Stories + Marke */}
       <div className="relative flex gap-1.5">
@@ -296,7 +296,7 @@ export function Tour({ onDone }: { onDone: () => void }) {
                 </div>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8a50]">{s.kicker}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-goal">{s.kicker}</p>
                 <h1 className="mt-2 text-[1.7rem] font-bold [@media(max-height:620px)]:text-[1.45rem] leading-[1.1] tracking-tight [@media(min-height:720px)]:text-[2rem]">
                   {s.title}
                 </h1>
@@ -344,8 +344,8 @@ export function DemoBanner() {
   const demo = useLiveQuery(hasDemo, []);
   if (!demo) return null;
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-card bg-best/10 px-4 py-3 text-sm">
-      <span className="flex-1 text-best">{tr('Du siehst Beispieldaten – probier alles aus.')}</span>
+    <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm">
+      <span className="flex-1 text-slate-300">{tr('Du siehst Beispieldaten – probier alles aus.')}</span>
       <button
         type="button"
         className="shrink-0 font-semibold text-white"

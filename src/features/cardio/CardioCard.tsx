@@ -6,6 +6,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts';
 import { all } from '../../local/db';
 import { addWeeks, isoWeek, weekStart } from '../../domain/insights';
 import { fmtNumber } from '../../domain/units';
+import { CARDIO, DIM } from '../../domain/palette';
 import { cardioKind } from '../../model/types';
 
 export function CardioCard() {
@@ -56,7 +57,7 @@ export function CardioCard() {
             <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#8e8e93' }} axisLine={false} tickLine={false} interval={1} />
             <Bar dataKey="min" radius={[4, 4, 4, 4]} isAnimationActive={false}>
               {data.bars.map((b) => (
-                <Cell key={b.w} fill={b.current ? '#ffd60a' : '#636366'} />
+                <Cell key={b.w} fill={b.current ? CARDIO : DIM} />
               ))}
             </Bar>
           </BarChart>

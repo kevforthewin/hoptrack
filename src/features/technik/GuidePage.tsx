@@ -16,12 +16,12 @@ function Point({ icon, title, hop, children }: { icon: ReactNode; title: string;
   return (
     <section>
       <h2 className="flex items-center gap-2 font-semibold text-white">
-        <span className="text-orange-400">{icon}</span>
+        <span className="text-goal">{icon}</span>
         {title}
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-slate-400">{children}</p>
       {hop && (
-        <p className="mt-1.5 text-[13px] leading-snug text-emerald-300/90">
+        <p className="mt-1.5 text-[13px] leading-snug text-goal-light/90">
           <span className="font-semibold">HopTrack · </span>
           {hop}
         </p>
@@ -37,7 +37,7 @@ export const useGuideSeen = () => useLiveQuery(async () => (await getMeta<boolea
 export function GuideTile({ seen }: { seen: boolean }) {
   return (
     <Link to="/plan/einstieg" className="flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 transition-transform duration-150 active:scale-[0.98]">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-400">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-goal/15 text-goal">
         <GraduationCap size={19} />
       </span>
       <span className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ export function GuidePage() {
           {tr('Wachstum passiert in der Pause: 7–9 h Schlaf, ca. 1,6 g Eiweiß pro kg Körpergewicht täglich. Bei Stagnation hilft eine Woche mit weniger Volumen.')}
         </Point>
       </div>
-      <p className="mt-4 rounded-card bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+      <p className="mt-4 rounded-card bg-goal/10 px-4 py-3 text-sm text-goal-light">
         <span className="block font-semibold text-white">{tr('Konstanz schlägt Perfektion')}</span>
         {tr('Der größte Effekt kommt vom regelmäßigen Training selbst – nicht vom perfekten Plan.')}
       </p>

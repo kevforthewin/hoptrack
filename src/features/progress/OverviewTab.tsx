@@ -88,13 +88,13 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
       <p className="mt-2 text-[17px] font-semibold leading-snug">
         {streak ? (
           <>
-            <span className="text-emerald-400">{tn(c.inGoalWeeks, '{0} Woche', '{0} Wochen')}</span> {tr('in Folge dein Ziel geschafft')}
+            <span className="text-goal">{tn(c.inGoalWeeks, '{0} Woche', '{0} Wochen')}</span> {tr('in Folge dein Ziel geschafft')}
           </>
         ) : fresh ? (
           tr('Diese Woche {0} von {1} Trainings', [thisWeek, c.goal])
         ) : (
           <>
-            <span className={c.avg4w >= c.goal ? 'text-emerald-400' : undefined}>{tr('Ø {0}', [fmtNumber(c.avg4w, 1)])}</span> {tr('Trainings pro Woche')}
+            <span className={c.avg4w >= c.goal ? 'text-goal' : undefined}>{tr('Ø {0}', [fmtNumber(c.avg4w, 1)])}</span> {tr('Trainings pro Woche')}
           </>
         )}
       </p>
@@ -145,7 +145,7 @@ function ConsistencyCard({ data }: { data: ProgressData }) {
                 </button>
               );
             })}
-            <span className={`flex items-center justify-end text-xs tabular-nums ${w.goalMet ? 'font-bold text-emerald-400' : 'text-slate-500'}`}>{w.sessions || ''}</span>
+            <span className={`flex items-center justify-end text-xs tabular-nums ${w.goalMet ? 'font-bold text-goal' : 'text-slate-500'}`}>{w.sessions || ''}</span>
           </Row>
         ))}
       </div>
@@ -239,7 +239,7 @@ function StrengthCard({ data, onOpen }: { data: ProgressData; onOpen: (exerciseI
       ) : (
         <>
           <p className="mt-2 text-[17px] font-semibold leading-snug">
-            <span className="text-emerald-400">{tr('{0} von {1}', [up, trend.length])}</span> {tn(trend.length, 'Übung stärker geworden', 'Übungen stärker geworden')}
+            <span className="text-goal">{tr('{0} von {1}', [up, trend.length])}</span> {tn(trend.length, 'Übung stärker geworden', 'Übungen stärker geworden')}
           </p>
           {/* Anteil stärker / gleich / schwächer */}
           <div className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
@@ -418,7 +418,7 @@ function BalanceCard({ data }: { data: ProgressData }) {
         ) : low.length ? (
           <>
             {tr('Zu wenig:')}{' '}
-            <span style={{ color: COLOR.low }}>
+            <span>
               {low
                 .slice(0, 3)
                 .map((x) => trName(x))
@@ -427,7 +427,7 @@ function BalanceCard({ data }: { data: ProgressData }) {
             {low.length > 3 && <span className="text-slate-400"> {tr('+{0} weitere', [low.length - 3])}</span>}
           </>
         ) : (
-          <span className="text-emerald-400">{tr('Alle Muskeln im Zielbereich')}</span>
+          <span className="text-goal">{tr('Alle Muskeln im Zielbereich')}</span>
         )}
       </p>
 

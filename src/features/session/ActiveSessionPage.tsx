@@ -769,7 +769,7 @@ export function ActiveSessionPage() {
               <span className="min-w-0 truncate font-medium">{undo.text}</span>
               <button
                 type="button"
-                className="shrink-0 font-bold text-emerald-700"
+                className="shrink-0 font-bold text-goal-deep"
                 onClick={async () => {
                   await undo.run();
                   setUndo(null);
@@ -835,7 +835,7 @@ function GroupRow({
           <ExerciseName name={title} className="block font-semibold leading-snug" />
         </span>
         <span className="flex items-center gap-1 text-[13px] text-slate-400">
-          {superset && <Link2 size={13} className="shrink-0 text-amber-300" aria-label="Superset" />}
+          {superset && <Link2 size={13} className="shrink-0 text-slate-400" aria-label="Superset" />}
           {sub}
         </span>
       </span>

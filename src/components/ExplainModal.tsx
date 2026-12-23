@@ -19,7 +19,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
   const movement = views.find((v) => !isFront(v)) ?? views[0];
   return (
     <Modal open onClose={onClose} title={trName(title)}>
-      <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-orange-400">{tr('Technik')}</p>
+      <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-goal">{tr('Technik')}</p>
       <div className="overflow-hidden rounded-2xl bg-black/60 py-2">
         <Suspense fallback={<div className="flex h-80 items-center justify-center text-sm text-slate-500">{tr('Bewegung wird geladen …')}</div>}>
           <Exercise3D ids={views.map((v) => v.id)} label={tr('Bewegung: {0} – zum Drehen wischen', [trName(title)])} />
@@ -55,7 +55,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
           <ul className="mt-1.5 space-y-1.5 text-sm text-slate-300">
             {tipsFor(movement.id).map((t) => (
               <li key={t} className="flex gap-2">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" />
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-goal" />
                 <span>{tr(t)}</span>
               </li>
             ))}
@@ -67,7 +67,7 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
           {tr('Atmung: beim Drücken oder Ziehen ausatmen, beim Zurückführen einatmen. Tempo: kontrolliert, das Absenken etwa 2–3 Sekunden.')}
         </p>
       )}
-      <p className="mt-3 flex gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+      <p className="mt-3 flex gap-2 rounded-xl bg-slate-800 px-3 py-2 text-sm text-slate-200">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {tr(movement.mistake)}
       </p>
       <p className="mt-3 text-center text-xs text-slate-500">{tr('Orientierung, keine Trainerberatung – bei Schmerzen abbrechen.')}</p>

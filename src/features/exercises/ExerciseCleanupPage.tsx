@@ -43,10 +43,10 @@ export function CleanupHint() {
   const n = useLiveQuery(async () => (await loadCleanup()).reduce((a, s) => a + s.from.length, 0), []);
   if (!n) return null;
   return (
-    <Link to="/exercises/cleanup" className="mb-3 flex items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
-      <Copy size={16} className="shrink-0 text-amber-300" />
+    <Link to="/exercises/cleanup" className="mb-3 flex items-center gap-2 rounded-2xl bg-slate-900 px-3 py-2.5 text-sm text-slate-200">
+      <Copy size={16} className="shrink-0 text-slate-400" />
       <span className="flex-1">{tr('{0} {1} doppelt – aufräumen', [n, n === 1 ? tr('Übung ist') : tr('Übungen sind')])}</span>
-      <span className="text-amber-300">›</span>
+      <span className="text-slate-400">›</span>
     </Link>
   );
 }
@@ -100,7 +100,7 @@ export function ExerciseCleanupPage() {
       <PageHeader title={tr('Übungen aufräumen')} back={() => nav(-1)} />
       {!data ? null : data.suggestions.length === 0 ? (
         <Card className="flex items-center gap-3">
-          <Check size={20} className="shrink-0 text-emerald-400" />
+          <Check size={20} className="shrink-0 text-goal" />
           <span className="text-sm">{tr('{0}Alles aufgeräumt.', [done ? tn(done, '{0} Übung zusammengeführt. ', '{0} Übungen zusammengeführt. ') : ''])}</span>
         </Card>
       ) : (

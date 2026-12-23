@@ -13,7 +13,7 @@ export function ConsistencyInfo() {
       <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Grün sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl grün, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.',
+            'Orange sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl orange, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.',
           )}
         </P>
       </InfoSection>
@@ -106,12 +106,12 @@ export function BalanceInfo() {
       <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Orange heißt zu wenig, grün passt, weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.',
+            'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Dunkles Orange heißt zu wenig, helles Orange passt, Weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.',
           )}
         </P>
       </InfoSection>
       <InfoSection title={tr('Welche Woche?')}>
-        <P>{tr('Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst wäre montags alles orange.')}</P>
+        <P>{tr('Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst stünde montags überall „zu wenig“.')}</P>
       </InfoSection>
       <InfoSection title={tr('Was zählt als Satz?')}>
         <P>
@@ -203,7 +203,7 @@ export function CardioInfo() {
       <InfoSection title={tr('Was zeigt die Kachel?')}>
         <P>
           {tr(
-            'Deine Cardio-Minuten pro Woche. Gelb ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.',
+            'Deine Cardio-Minuten pro Woche. Lila ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.',
           )}
         </P>
       </InfoSection>

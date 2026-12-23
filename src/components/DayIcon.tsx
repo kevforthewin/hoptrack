@@ -2,6 +2,7 @@
  * Icon für die Art eines Trainingstags (aus dem Namen): kleine Figur mit hervorgehobener Muskel-Zone.
  * Freies Training und Unbekanntes bleiben bei der Hantel.
  */
+import { BRAND } from '../domain/palette';
 import { Dumbbell } from 'lucide-react';
 
 export type DayKind = 'push' | 'pull' | 'legs' | 'upper' | 'lower' | 'full' | 'arms' | 'free';
@@ -29,8 +30,7 @@ const ZONES: Record<DayKind, Zone[]> = {
   arms: ['arms'],
   free: [],
 };
-const ORANGE = '#fb923c';
-const SLATE = '#475569';
+const REST = '#636366';
 
 /**
  * Eine Figur für alle Trainingstage, die trainierte Zone hervorgehoben (wie die Muskelkarte): Push = Brust, Pull = Arme hoch + Rücken,
@@ -38,8 +38,8 @@ const SLATE = '#475569';
  */
 function ZoneFigure({ kind, size, mono }: { kind: DayKind; size: number; mono?: boolean }) {
   const hi = ZONES[kind];
-  const on = mono ? 'currentColor' : ORANGE;
-  const off = mono ? 'currentColor' : SLATE;
+  const on = mono ? 'currentColor' : BRAND;
+  const off = mono ? 'currentColor' : REST;
   const c = (z: Zone) => (hi.includes(z) ? on : off);
   const o = (z: Zone) => (mono && !hi.includes(z) ? 0.3 : 1);
   const up = kind === 'pull';

@@ -23,7 +23,7 @@ export function PasswordRecovery() {
             {r.error === 'expired' ? tr('Der Link ist abgelaufen oder wurde schon benutzt. Fordere unter Profil → „Passwort vergessen?“ einfach einen neuen an.') : r.error}
           </p>
         ) : done ? (
-          <p className="text-sm text-emerald-300">{tr('Passwort geändert. Melde dich jetzt in HopTrack mit deiner E-Mail und dem neuen Passwort an.')}</p>
+          <p className="text-sm text-goal-light">{tr('Passwort geändert. Melde dich jetzt in HopTrack mit deiner E-Mail und dem neuen Passwort an.')}</p>
         ) : (
           <>
             <input

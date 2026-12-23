@@ -59,7 +59,7 @@ export function TechnikButton({ exercise, className = '' }: { exercise: Ex; clas
           e.stopPropagation();
           t.open();
         }}
-        className={`inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-1 text-xs font-semibold text-orange-300 active:scale-95 ${className}`}
+        className={`inline-flex items-center gap-1 rounded-full bg-goal/15 px-2.5 py-1 text-xs font-semibold text-goal-light active:scale-95 ${className}`}
       >
         <Rotate3d size={13} strokeWidth={2.2} /> {tr('Technik')}
       </button>

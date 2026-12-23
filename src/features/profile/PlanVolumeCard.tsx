@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import { defaultReps } from '../../domain/slots';
-import { BRAND_SOFT, GOOD, WHITE } from '../../domain/palette';
+import { BRAND, BRAND_DEEP, WHITE } from '../../domain/palette';
 /**
  * Wochenvolumen des Plans als Körperkarte: jede Muskelgruppe ist nach Abdeckung eingefärbt
  * (nicht trainiert · zu wenig · gut · sehr viel). Muskel antippen → Sätze pro Woche + passende Übungen,
@@ -21,7 +21,7 @@ import { fmtNumber } from '../../domain/units';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
 
 const SCALE_MAX = 24;
-export const COLOR = { none: '#4a4a4f', low: BRAND_SOFT, ok: GOOD, high: WHITE } as const;
+export const COLOR = { none: '#4a4a4f', low: BRAND_DEEP, ok: BRAND, high: WHITE } as const;
 export const LABEL = { none: 'nicht trainiert', low: 'zu wenig', ok: 'gut', high: 'viel' } as const;
 const tone = (v?: MuscleVolume) => (!v || v.sets === 0 ? 'none' : v.status);
 
@@ -77,7 +77,7 @@ export function PlanVolumeCard({ days, pdes, exercises }: { days: PlanDay[]; pde
         <MuscleDetail v={sel} days={days} pdes={pdes} exercises={exercises} onClose={() => setSelected(undefined)} />
       ) : (
         (low.length > 0 || missing.length > 0) && (
-          <div className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="mt-3 rounded-xl bg-slate-800 px-3 py-2 text-xs text-slate-200">
             {missing.length > 0 && (
               <p>
                 {tr('Nicht trainiert:')}{' '}
@@ -195,7 +195,7 @@ function MuscleDetail({ v, days, pdes, exercises, onClose }: { v: MuscleVolume; 
                   {plannedOn && <p className="text-xs text-slate-500">{tr('im Plan: {0}', [[...new Set(plannedOn)].join(', ')])}</p>}
                 </div>
                 {justAdded ? (
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-black" aria-label={tr('Hinzugefügt')}>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-goal text-black" aria-label={tr('Hinzugefügt')}>
                     <Check size={18} strokeWidth={3} />
                   </span>
                 ) : (

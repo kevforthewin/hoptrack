@@ -32,7 +32,7 @@ export function BackupReminder() {
   return (
     <div className="mb-4 rounded-card bg-slate-900 px-4 py-3 text-sm" data-testid="backup-reminder">
       <p className="flex items-center gap-2 font-semibold">
-        <ShieldCheck size={17} className="text-emerald-400" /> {tr('Sichere deine Trainings')}
+        <ShieldCheck size={17} className="text-goal" /> {tr('Sichere deine Trainings')}
       </p>
       <p className="mt-1 text-slate-400">
         {cloudEnabled
@@ -41,11 +41,11 @@ export function BackupReminder() {
       </p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
         {cloudEnabled && (
-          <Link to="/profile" state={{ from: '/' }} className="text-orange-400">
+          <Link to="/profile" state={{ from: '/' }} className="text-goal">
             {tr('Konto anlegen')}
           </Link>
         )}
-        <button type="button" className={cloudEnabled ? 'text-slate-200' : 'text-orange-400'} onClick={() => exportAll()}>
+        <button type="button" className={cloudEnabled ? 'text-slate-200' : 'text-goal'} onClick={() => exportAll()}>
           {tr('Datei sichern')}
         </button>
         <button type="button" className="text-slate-500" onClick={() => snoozeBackup()}>

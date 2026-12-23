@@ -183,7 +183,7 @@ function Account() {
         <h2 className="text-lg font-bold">{tr('Konto')}</h2>
         <p className="text-sm">{auth.user.email}</p>
         {!auth.user.user_metadata?.consent_version && (
-          <div className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-100">
+          <div className="space-y-2 rounded-xl bg-slate-800 p-3 text-xs text-slate-200">
             <p>
               {tr('Bitte bestätige: Ich willige ein, dass meine Trainings- und Körperdaten in meinem Konto gespeichert werden. Widerruf jederzeit durch Löschen des Kontos.')}{' '}
               <Link to="/rechtliches?s=datenschutz" className="underline">
@@ -349,7 +349,7 @@ function ToggleRow({ k, label, hint }: { k: Toggle; label: string; hint: string 
         {label}
         <span className="block text-xs text-slate-500">{hint}</span>
       </span>
-      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-goal' : 'bg-slate-700'}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[1.375rem]' : 'translate-x-0.5'}`} />
       </span>
     </button>

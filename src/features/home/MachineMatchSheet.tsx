@@ -43,7 +43,7 @@ export function MachineMatchSheet({
   return (
     <Modal open={!!candidates} onClose={onClose} title={tr('Neu im {0}', [gymName])}>
       <div data-testid="machine-match">
-        <p className="-mt-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-orange-400">
+        <p className="-mt-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-goal">
           <Link2 size={14} /> Machine Matching
         </p>
         <p className="mt-1.5 text-sm text-slate-400">
@@ -71,7 +71,7 @@ export function MachineMatchSheet({
                       role="radio"
                       aria-checked={on === v}
                       onClick={() => setSame((s) => ({ ...s, [c.exerciseId]: v }))}
-                      className={`rounded-full px-2.5 py-1.5 ${on === v ? (v ? 'bg-emerald-500 text-black' : 'bg-slate-600 text-white') : 'text-slate-400'}`}
+                      className={`rounded-full px-2.5 py-1.5 ${on === v ? (v ? 'bg-goal text-black' : 'bg-slate-600 text-white') : 'text-slate-400'}`}
                     >
                       {v ? 'Match' : tr('Neu')}
                     </button>

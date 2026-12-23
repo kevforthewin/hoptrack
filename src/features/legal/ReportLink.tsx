@@ -56,7 +56,7 @@ export function ReportLink({ kind, id, name }: { kind: string; id: string; name:
         <Modal open onClose={() => setOpen(false)} title={`${kind} melden`}>
           {state === 'sent' ? (
             <div className="space-y-3 text-sm">
-              <p className="text-emerald-400">{tr('Danke! Wir schauen uns das an.')}</p>
+              <p className="text-goal">{tr('Danke! Wir schauen uns das an.')}</p>
               <Button className="w-full" onClick={() => setOpen(false)}>
                 {tr('Schließen')}
               </Button>

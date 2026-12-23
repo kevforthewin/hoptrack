@@ -162,7 +162,7 @@ export function AuthForm({
         </button>
       )}
       {resetSent && (
-        <p className="text-sm text-emerald-300">
+        <p className="text-sm text-goal-light">
           {tr(
             'Falls es ein Konto mit dieser E-Mail gibt, ist ein Link unterwegs. Tippe darauf (öffnet sich im Browser, das ist okay), lege ein neues Passwort fest und melde dich dann hier an.',
           )}

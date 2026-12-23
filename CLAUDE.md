@@ -11,6 +11,7 @@ Live: https://kevforthewin.github.io/hoptrack/ · Repo: kevforthewin/hoptrack ·
 - Vor jedem Push: `npm test`, `npm run e2e` (Playwright, echte Abläufe im lokalen Modus), Build. Neue Abläufe bekommen einen e2e-Test in `e2e/`.
 - Keine privaten Daten des Nutzers in Code/Commits (Adresse, private E-Mail). Impressum-Daten erst eintragen, wenn der Nutzer c/o-Adresse + App-E-Mail liefert (`src/legal/operator.ts`).
 - Einheitliches Design (Nutzerwunsch): Neues sieht aus wie Bestehendes gleicher Art – gleiche Komponente statt Eigenbau. Auswahl auf Hauptseiten = `PickerBox` (ui.tsx, Kasten wie „Wo trainierst du heute?“), Formular-Auswahl = `select.input`, Sheets = `Modal`, Bestätigen = `askConfirm`, Hinweis-Chips = `chip`. Vollbild-Ebenen per Portal an body (sonst liegen sie unter der Navigation).
+- Farben (Nutzerwunsch, Dez. 2026): genau ein Orange (`goal`, palette.ts) für den wichtigsten Knopf je Bildschirm, „heute dran“, trainierte Tage und Geschafftes – nie für etwas Schlechtes. Alles andere Weiß/Grau (auch Auswahl, „schwächer“, Superset, Hinweise). Gelb (`best`) nur PRs, Violett (`cardio`) nur Cardio, Rot nur Löschen/Fehler, kein Grün/Blau. Ausnahme auf Nutzerwunsch: Muskelkarte Rot/Blau. `palette.test.ts` prüft das.
 - Kein Code aus „Stacked“. Nie nach Supabase service_role/secret key fragen.
 
 ## Prüfen

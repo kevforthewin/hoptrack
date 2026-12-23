@@ -1,7 +1,7 @@
 import { shortGymName } from '../../domain/gymName';
 import { gymDisplayName, isTravel, TRAVEL_GYM } from '../../domain/travel';
 import { tr } from '../../i18n';
-import { BRAND, BRAND_SOFT, CARDIO, GREY, PEACH, SERIES, TRAINED, WHITE } from '../../domain/palette';
+import { BRAND, CARDIO, GREY, LIGHT_GREY, PEACH, SERIES, TRAINED, WHITE } from '../../domain/palette';
 import { fmtNumber } from '../../domain/units';
 /**
  * Gemeinsame Daten für den Fortschritt-Bereich: Trainings, Sätze, „Stationen“ (Gerät je Gym bzw. Freihantel),
@@ -65,7 +65,7 @@ export interface ProgressData {
   trendOf: Map<string, ExerciseTrend>;
 }
 
-export const TREND_COLOR: Record<TrendStatus, string> = { up: TRAINED, flat: GREY, down: BRAND_SOFT };
+export const TREND_COLOR: Record<TrendStatus, string> = { up: TRAINED, flat: GREY, down: LIGHT_GREY };
 /** „+13 %“, „−4 %“, „±0 %“ */
 export const fmtTrendPct = (t: { pct: number; status: TrendStatus }) =>
   `${t.status === 'up' ? '+' : t.status === 'down' ? '−' : '±'}${fmtNumber(Math.abs(Math.round(t.pct * 100)), 0)} %`;

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSyncStore } from '../../sync/useSync';
 
 const STYLE: Record<string, [string, string, LucideIcon]> = {
-  offline: ['Offline', 'text-amber-400', CloudOff],
+  offline: ['Offline', 'text-slate-400', CloudOff],
   error: ['Sync-Fehler', 'text-red-400', TriangleAlert],
 };
 

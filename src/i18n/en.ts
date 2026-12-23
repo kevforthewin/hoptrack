@@ -382,8 +382,8 @@ export const en: Record<string, string> = {
   'Dein Plan steht. Füge noch dein Gym hinzu, dann kannst du loslegen.': 'Your plan is ready. Add your gym and you can get started.',
   'Dein letztes Training im Vergleich zum ersten in den letzten 12 Wochen. Das ist dieselbe Zahl wie in der Kachel „Kraft“ und in der Übungsliste. Der hell hinterlegte Bereich in der Kurve sind genau diese 12 Wochen.':
     "Your last workout compared with your first one in the last 12 weeks. It's the same number as in the “Strength” card and the exercise list. The lighter area in the chart is exactly those 12 weeks.",
-  'Deine Cardio-Minuten pro Woche. Gelb ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.':
-    "Your cardio minutes per week. Yellow is the current week, next to it the average of the four weeks before. Cardio doesn't count towards your strength weekly goal.",
+  'Deine Cardio-Minuten pro Woche. Lila ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.':
+    "Your cardio minutes per week. Purple is the current week, next to it the average of the four weeks before. Cardio doesn't count towards your strength weekly goal.",
   'Deine E-Mail wird mitgeschickt, damit wir antworten können. ': 'Your email is included so we can reply. ',
   'Deine Gewichte gelten dann in beiden Gyms, der Verlauf ist vergleichbar.': 'Your weights then apply in both gyms and your history is comparable.',
   'Deine Gyms': 'Your gyms',
@@ -447,8 +447,8 @@ export const en: Record<string, string> = {
     'Your sets should be hard. Rule of thumb: by the end you could have done 1 to 3 more reps at most. Easy sets still count here, but they do less.',
   'Die WHO empfiehlt Erwachsenen pro Woche 150 bis 300 Minuten moderate Ausdauer (du kannst dabei noch reden) oder 75 bis 150 Minuten intensive (nur noch ein paar Worte am Stück). Dazu an mindestens zwei Tagen Krafttraining (WHO, 2020).':
     'The WHO recommends adults get 150 to 300 minutes of moderate cardio per week (you can still talk) or 75 to 150 minutes of vigorous cardio (only a few words at a time). Plus strength training on at least two days (WHO, 2020).',
-  'Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst wäre montags alles orange.':
-    "The last full calendar week. The current one only once you've hit your weekly goal. Otherwise everything would be orange on Mondays.",
+  'Die letzte komplette Kalenderwoche. Die aktuelle erst, wenn du dein Wochenziel erreicht hast. Sonst stünde montags überall „zu wenig“.':
+    "The last full calendar week. The current one only once you've hit your weekly goal. Otherwise everything would read “too little” on Mondays.",
   'Die meiste Kraft kommt aus den Beinen.': 'Most of the power comes from your legs.',
   'Diese Datei kenne ich nicht. Exportiere deine Trainings in Hevy oder Strong als CSV-Datei (jeweils in den Einstellungen) und wähle diese Datei aus.':
     'I don’t recognise this file. Export your workouts from Hevy or Strong as a CSV file (in their settings) and choose that file.',
@@ -772,8 +772,8 @@ export const en: Record<string, string> = {
     'Based on the ACSM Position Stand 2026 and recent meta-analyses. Stop if you feel pain.',
   Gruppe: 'group',
   Gruppen: 'groups',
-  'Grün sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl grün, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.':
-    'Green days are strength workouts, purple days are cardio. On the right is how often you did strength training that week. If the number is green, you hit your weekly goal. Tap a day to see what you did.',
+  'Orange sind Tage mit Krafttraining, lila Tage mit Cardio. Rechts steht, wie oft du in der Woche Kraft trainiert hast. Ist die Zahl orange, hast du dein Wochenziel geschafft. Tipp auf einen Tag, dann siehst du, was du gemacht hast.':
+    'Orange days are strength workouts, purple days are cardio. On the right is how often you did strength training that week. If the number is orange, you hit your weekly goal. Tap a day to see what you did.',
   'Gut als Aufwärmen vor Latzug oder Klimmzügen.': 'Good as a warm-up before lat pulldowns or pull-ups.',
   'Gut für die Haltung – leichtes Gewicht, viele saubere Reps.': 'Good for posture – light weight, many clean reps.',
   'Gut zu wissen': 'Good to know',
@@ -1969,8 +1969,8 @@ export const en: Record<string, string> = {
   'Wie viele Reps hast du geschafft?': 'How many reps did you get?',
   'Wie viele Reps wären noch drin?': 'How many reps were left?',
   'Wie viele Reps wären noch drin? Am Limit steigert HopTrack erst beim nächsten Mal.': 'How many reps were left? At your limit, HopTrack waits until next time to increase.',
-  'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Orange heißt zu wenig, grün passt, weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.':
-    'How many working sets each muscle got in one week. The grey band is the target range. Orange means too little, green is good, white is a lot. Tap a muscle to see the weeks before.',
+  'Wie viele Working Sets jeder Muskel in einer Woche bekommen hat. Grau hinterlegt ist der Zielbereich. Dunkles Orange heißt zu wenig, helles Orange passt, Weiß ist viel. Tipp auf einen Muskel, dann siehst du die Wochen davor.':
+    'How many working sets each muscle got in one week. The grey band is the target range. Dark orange means too little, bright orange is good, white is a lot. Tap a muscle to see the weeks before.',
   'Wie viele saubere Reps noch gegangen wären. Beende Working Sets mit 1–3 RIR: Muskelversagen bringt laut Studienlage kaum mehr Wachstum, kostet aber deutlich mehr Erholung.':
     'How many clean reps you could still have done. End working sets with 1–3 RIR: according to research, training to failure adds little growth but costs much more recovery.',
   'Wie viele saubere Reps noch gingen. Beende Working Sets mit 1–3 RIR – Muskelversagen bringt kaum mehr Wachstum, kostet aber mehr Erholung.':
