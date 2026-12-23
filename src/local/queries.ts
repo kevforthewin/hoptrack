@@ -1,11 +1,15 @@
 /** Lese-Abfragen für die Oberfläche (alle lokal, offline-fähig). */
 import { isTravel } from '../domain/travel';
 import { modelTitle } from '../catalog/catalog';
-import { loadStep } from '../domain/loadStep';
+import { growingElsewhere, isAssisted, progressElsewhere, startFromElsewhere } from '../domain/carry';
+import { inputStep, loadStep } from '../domain/loadStep';
+import { shortGymName } from '../domain/gymName';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
-import { computeTarget, type Prescription, type Target } from '../domain/progression';
+import { computeTarget, floorToStep, STAGNATION_SESSIONS, type Prescription, type Target } from '../domain/progression';
 import { estimateStartWeight, relatedVariants, type StartEstimate } from '../domain/startWeight';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
+import { tr } from '../i18n';
+import { fmtKg } from '../domain/units';
 import { alive, all, db, getMeta, patch, save } from './db';
 
 export const counted = (s: SetEntry) => !s.isWarmup && !s.excluded && !s.deletedAt;
@@ -158,6 +162,8 @@ export interface TargetInfo {
   target: Target;
   /** erstes Mal: Startgewicht geschätzt aus einer verwandten Variante (LH ↔ KH …) */
   estimate?: StartEstimate;
+  /** erstes Mal an diesem Gerät, die Übung aber schon woanders gemacht: Hinweis mit dem Gewicht von dort */
+  startHint?: string;
 }
 
 /** Startgewicht aus der zuletzt trainierten verwandten Variante schätzen */
@@ -197,16 +203,43 @@ export async function targetFor(args: {
   );
   const used = bestLevel(levels, args.exercise.freeWeight);
   const estimate = args.startWeightKg === undefined && !allSets.length ? await startEstimate(args.exercise, args.prescription) : undefined;
+  const equip = args.machine?.weightStepKg || 2.5;
+  const settable = (w: number) => inputStep(args.exercise, w, equip);
+
+  // Progress aus anderen Gyms: nur Geräteübungen mit Gewicht (Free Weights haben ohnehin einen Verlauf über alle Gyms)
+  const transfers = args.exercise.type === 'weight_reps' && !args.exercise.freeWeight && !args.travel && !isAssisted(args.exercise);
+  const elsewhere = levels.exercise.sessions;
+  const keys = new Map(machines.map((m) => [m.id, m.deviceKey]));
+  const keyOf = (id: string) => keys.get(id) ?? id;
+  const carry = transfers && used ? progressElsewhere(used.sessions, elsewhere, keyOf) : undefined;
+  const third = used?.sessions.at(-STAGNATION_SESSIONS);
+  const growing = transfers && !!third && growingElsewhere(used!.sessions, elsewhere, keyOf, third.date);
+  const start = transfers && !used && args.startWeightKg === undefined ? startFromElsewhere(elsewhere, args.prescription.repMin) : undefined;
+  const startKg = start && floorToStep(start.weightKg, settable(start.weightKg), args.machine?.weightSteps);
+  const gymText = async (gymId: string | undefined) => {
+    const gym = gymId && gymId !== args.machine?.gymId ? await db.gyms.get(gymId) : undefined;
+    return gym && shortGymName(gym);
+  };
+  const carryGym = await gymText(carry?.gymId);
+  const startGym = await gymText(start?.gymId);
+
   const target = computeTarget({
     type: args.exercise.type,
     prescription: args.prescription,
     increment: args.machine?.weightStepKg ?? 2.5,
     incrementAt: (w) => loadStep(args.exercise, w, args.machine?.weightStepKg ?? 2.5),
     steps: args.machine?.weightSteps,
-    startWeight: args.startWeightKg ?? estimate?.weightKg,
+    startWeight: args.startWeightKg ?? estimate?.weightKg ?? (startKg || undefined),
     history: used?.sessions ?? [],
+    carry: carry && { factor: carry.factor, from: carryGym ? tr('in {0}', [carryGym]) : tr('an einem anderen Gerät'), step: settable },
+    growing,
   });
-  return { levels, used, target, estimate };
+  const startHint = !startKg
+    ? undefined
+    : startGym
+      ? tr('In {0} schaffst du {1}. Hier erst mal leichter antesten.', [startGym, fmtKg(start!.topKg)])
+      : tr('Am anderen Gerät schaffst du {0}. Hier erst mal leichter antesten.', [fmtKg(start!.topKg)]);
+  return { levels, used, target, estimate, startHint };
 }
 
 export const prescriptionOf = (p?: PlanDayExercise): Prescription =>
@@ -239,66 +272,38 @@ export async function linkMachines(machineId: string, otherId: string) {
 /** Verknüpfung lösen – das Gerät steht danach für sich (auch ohne Herstellermodell-Vergleich) */
 export const unlinkMachine = (machineId: string) => setLinkKey(machineId, `own:${machineId}`);
 
-/**
- * „Neu hier“ entscheiden: gleiches Gerät → mit dem zuletzt genutzten Gerät der Übung in einem anderen Gym verknüpfen,
- * anderes Gerät → für sich stehen lassen.
- */
-export async function decideNewHere(exerciseId: string, gymId: string, machine: GymMachine, same: boolean) {
-  if (!same) return unlinkMachine(machine.id);
-  const machines = new Map((await all('gymMachines')).map((m) => [m.id, m]));
-  const last = (await db.sets.where('exerciseId').equals(exerciseId).toArray())
-    .filter((s) => alive(s) && s.machineId && s.machineId !== machine.id && machines.get(s.machineId)?.gymId !== gymId)
-    .sort((a, b) => b.createdAt - a.createdAt)[0];
-  if (last?.machineId) await linkMachines(machine.id, last.machineId);
-}
-
-/** Machine Matching: Übung, die man in einem anderen Gym schon an einem Gerät gemacht hat, hier aber noch nicht */
-export interface MatchCandidate {
-  exerciseId: string;
-  name: string;
-  fromGymId: string;
-  /** schwerster Arbeitssatz der letzten Einheit dort */
-  last: { weightKg?: number; reps?: number };
+/** Gerät derselben Übung in einem anderen Gym, mit dem sich ein Gerät matchen lässt */
+export interface MatchOption {
+  id: string;
+  gymId: string;
+  title: string;
 }
 
 /**
- * Kandidaten fürs Machine Matching beim ersten Training in einem Gym: Geräte-Übungen ohne Training hier,
- * ohne getroffene Entscheidung („gleich/anders“), aber mit Training an einem Gerät in einem anderen Gym.
+ * Machine Matching: Geräte derselben Übung in anderen Gyms, an denen man schon trainiert hat (und bereits gematchte), zuletzt genutzte zuerst.
+ * `linked` = damit ist das Gerät gerade gematcht.
  */
-export async function matchCandidates(gymId: string, exerciseIds: string[]): Promise<MatchCandidate[]> {
-  const [exercises, machines, notes] = await Promise.all([all('exercises'), all('gymMachines'), all('machineNotes')]);
-  const exById = new Map(exercises.map((e) => [e.id, e]));
-  const machineById = new Map(machines.map((m) => [m.id, m]));
-  const decided = new Set(notes.filter((n) => n.linkKey).map((n) => n.machineId));
-  const out: MatchCandidate[] = [];
-  for (const exerciseId of [...new Set(exerciseIds)]) {
-    const ex = exById.get(exerciseId);
-    if (!ex || ex.freeWeight || ex.type === 'time_distance') continue;
-    const here = machines.filter((m) => m.gymId === gymId && m.exerciseId === exerciseId);
-    if (here.some((m) => decided.has(m.id))) continue;
-    const sets = (await db.sets.where('exerciseId').equals(exerciseId).toArray()).filter((s) => alive(s) && !s.isWarmup && s.machineId);
-    if (sets.some((s) => machineById.get(s.machineId!)?.gymId === gymId)) continue;
-    const elsewhere = sets.filter((s) => {
-      const g = machineById.get(s.machineId!)?.gymId;
-      return g && g !== gymId;
-    });
-    if (!elsewhere.length) continue;
-    const newest = elsewhere.reduce((a, c) => (c.createdAt > a.createdAt ? c : a));
-    const top = elsewhere.filter((s) => s.sessionId === newest.sessionId).reduce((a, c) => ((c.weightKg ?? 0) > (a.weightKg ?? 0) ? c : a));
-    out.push({ exerciseId, name: ex.name, fromGymId: machineById.get(newest.machineId!)!.gymId, last: { weightKg: top.weightKg, reps: top.reps } });
-  }
-  return out;
+export async function matchOptions(exerciseId: string, gymId: string, machineId?: string): Promise<{ options: MatchOption[]; linked?: string }> {
+  const [machines, gyms, keys, sets] = await Promise.all([all('gymMachines'), all('gyms'), deviceKeys(), db.sets.where('exerciseId').equals(exerciseId).toArray()]);
+  const last = new Map<string, number>();
+  for (const s of sets) if (alive(s) && s.machineId) last.set(s.machineId, Math.max(last.get(s.machineId) ?? 0, s.createdAt));
+  const gymById = new Map(gyms.map((g) => [g.id, g]));
+  const key = machineId && keys.get(machineId);
+  const others = machines
+    .filter((m) => m.exerciseId === exerciseId && m.gymId !== gymId && (last.has(m.id) || (!!key && keys.get(m.id) === key)))
+    .sort((a, b) => (last.get(b.id) ?? 0) - (last.get(a.id) ?? 0));
+  const options = others.map((m) => {
+    const gym = gymById.get(m.gymId);
+    const name = gym ? shortGymName(gym) : tr('anderes Gym');
+    // Gerätename nur, wenn es dort mehrere gibt
+    return { id: m.id, gymId: m.gymId, title: others.filter((o) => o.gymId === m.gymId).length > 1 ? `${name} · ${m.label}` : name };
+  });
+  return { options, linked: key ? others.find((m) => keys.get(m.id) === key)?.id : undefined };
 }
 
-/** Entscheidungen aus dem Machine Matching übernehmen: Gerät hier anlegen (falls nötig) und verknüpfen bzw. für sich stehen lassen */
-export async function applyMatches(gymId: string, decisions: { exerciseId: string; same: boolean }[]) {
-  const [exercises, machines] = await Promise.all([all('exercises'), all('gymMachines')]);
-  for (const d of decisions) {
-    const ex = exercises.find((e) => e.id === d.exerciseId);
-    if (!ex) continue;
-    const machine =
-      machines.find((m) => m.gymId === gymId && m.exerciseId === d.exerciseId) ??
-      (await save('gymMachines', { gymId, exerciseId: d.exerciseId, label: ex.name, weightStepKg: 2.5 }));
-    await decideNewHere(d.exerciseId, gymId, machine, d.same);
-  }
+/** Links/Rechts-Paar: zweite Übung mit ihrem zuletzt genutzten Gerät im selben anderen Gym matchen bzw. trennen */
+export async function matchInGym(exerciseId: string, machine: GymMachine, otherGymId: string | undefined) {
+  if (!otherGymId) return unlinkMachine(machine.id);
+  const other = (await matchOptions(exerciseId, machine.gymId, machine.id)).options.find((o) => o.gymId === otherGymId);
+  if (other) await linkMachines(machine.id, other.id);
 }

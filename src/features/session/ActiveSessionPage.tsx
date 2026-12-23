@@ -23,7 +23,7 @@ import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
-import { decideNewHere, lastMachineFor, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
+import { lastMachineFor, matchInGym, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
 import { planDayForGym } from '../../local/dayPlan';
 import { alternativesFor, defaultReps, isCompound } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
@@ -530,11 +530,11 @@ export function ActiveSessionPage() {
         onClose={focus?.wasDone && groupDone(g) ? closeCard : undefined}
         onPickMachine={() => !travel && setPicking(u)}
         ensureMachine={u.exercise.freeWeight || travel ? undefined : () => createMachine(u)}
-        decideAlso={
+        matchAlso={
           g.length === 2 && !travel
-            ? async (same) => {
+            ? async (otherGymId) => {
                 const o = u === g[0] ? g[1] : g[0];
-                if (!o.exercise.freeWeight) await decideNewHere(o.exercise.id, session.gymId, machineOf(o) ?? (await createMachine(o)), same);
+                if (!o.exercise.freeWeight) await matchInGym(o.exercise.id, machineOf(o) ?? (await createMachine(o)), otherGymId);
               }
             : undefined
         }

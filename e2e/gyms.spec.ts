@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { exerciseNames, saveSet, setupNewUser, startTraining } from './helpers';
 
-/** Ein Set Beinpresse (10 kg) im ersten Gym, dann zweites Gym anlegen und dort Full Body A starten – endet im Machine-Matching-Sheet */
-async function secondGym(page: Page) {
+/** Ein Set Beinpresse (10 kg) im ersten Gym, dann zweites Gym anlegen und dort Full Body A starten */
+async function secondGym(page: Page, start = true) {
   await setupNewUser(page);
   // Gym 1: ein Set Beinpresse – das Gerät entsteht dabei
   await startTraining(page);
@@ -24,45 +24,48 @@ async function secondGym(page: Page) {
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await page.getByRole('link', { name: 'Training', exact: true }).click();
 
-  // dort denselben Tag wählen und starten → Machine Matching fragt einmal gesammelt
+  // dort denselben Tag wählen und starten: ohne Zwischenfrage direkt ins Training
   await page.getByLabel('Gym wählen').selectOption({ label: 'McFit Test' });
   await page.getByLabel('Einheit wählen').selectOption({ label: 'Full Body A' });
+  if (!start) return;
   await page.getByRole('button', { name: 'Training starten' }).click();
-  return page.getByTestId('machine-match');
+  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
 }
 
-test('Machine Matching: im zweiten Gym gesammelt fragen, „Match“ übernimmt das Gewicht, Karte zeigt die Herkunft', async ({ page }) => {
-  const sheet = await secondGym(page);
-  await expect(sheet).toContainText('Machine Matching');
-  await expect(sheet).toContainText('Iron Gym Test: 10 kg');
-  await expect(sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Match' })).toHaveAttribute('aria-checked', 'true');
-  await sheet.getByRole('button', { name: '1 Gerät matchen' }).click();
-  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
-
-  // Karte: Herkunft sichtbar, Gewicht von dort übernommen
+test('Neues Gym: leichter Start ohne Frage; Machine Matching im Menü der Übung übernimmt das Gewicht', async ({ page }) => {
+  await secondGym(page);
   const card = page.locator('section').first();
-  await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'match');
-  await expect(card.getByTestId('origin')).toContainText('Matched · Iron Gym Test');
+  await expect(card.getByTestId('origin')).toHaveText('Neues Gerät');
+  await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('7,5');
+  await expect(card).toContainText('In Iron Gym Test schaffst du 10 kg. Hier erst mal leichter antesten.');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/neues-geraet.png` });
+
+  // baugleich: im Menü matchen → dieselben Kilo wie dort
+  const match = async (label: string) => {
+    await card.getByRole('button', { name: 'Optionen' }).click();
+    await page
+      .getByRole('dialog')
+      .getByLabel(/Machine Matching/)
+      .selectOption({ label });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/match-menu.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await match('Iron Gym Test');
+  await expect(card.getByTestId('origin')).toHaveText('Matched · Iron Gym Test');
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('10');
   await expect(card.getByTestId('reps')).toHaveAttribute('data-value', '9');
-  await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
-});
+  await match('Keine – eigenes Gerät');
+  await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('7,5');
 
-test('Machine Matching: „Neu“ – neues Gerät, Gewicht von dort nur als Orientierung', async ({ page }) => {
-  const sheet = await secondGym(page);
-  await sheet.getByRole('radiogroup', { name: 'Beinpresse' }).getByRole('radio', { name: 'Neu' }).click();
-  await sheet.getByRole('button', { name: 'Weiter ohne Match' }).click();
-  await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
-  const card = page.locator('section').first();
-  await expect(card.getByTestId('origin')).toHaveAttribute('data-kind', 'new');
-  await expect(card.getByTestId('origin')).toContainText('Neues Gerät · Orientierung 10 kg');
-  await expect(page.getByText(/dieselbe Maschine wie in/i)).toHaveCount(0);
+  // nach dem ersten Set zählt, was man hier geschafft hat
+  await saveSet(page);
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await expect(card).not.toContainText('leichter antesten');
 });
 
 test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, danach als Trainingstag speichern', async ({ page }) => {
-  await secondGym(page);
-  await page.getByRole('dialog').getByRole('button', { name: 'Schließen' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await secondGym(page, false);
   // erstes Gym zeigt den Hinweis nicht, das neue schon
   const free = page.getByTestId('free-start');
   await expect(free).toContainText('Neu im McFit Test?');
@@ -108,8 +111,7 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
 });
 
 test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übungen kommen nicht dazu', async ({ page }) => {
-  const sheet = await secondGym(page);
-  await sheet.getByRole('button', { name: '1 Gerät matchen' }).click();
+  await secondGym(page);
   // im McFit die Beinpresse weglassen (bleibt für Iron Gym im Plan)
   const leg = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Beinpresse' }) });
   await leg.getByRole('button', { name: 'Optionen' }).click();

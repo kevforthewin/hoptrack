@@ -177,3 +177,43 @@ describe('computeTarget – Zeit/Distanz', () => {
     expect(t.sets[0].distanceM).toBe(4000);
   });
 });
+
+describe('computeTarget – Progress aus einem anderen Gym', () => {
+  const carry = (factor: number, step = 2.5) => ({ factor, from: 'in Gym 2', step: () => step });
+  const show = (h: WorkSet[][], extra: Partial<TargetInput>) => {
+    const t = computeTarget(base(h, extra));
+    return `${t.reason} ${t.sets[0].weightKg}: ${t.sets.map((x) => x.reps).join('/')}`;
+  };
+
+  it('nächste einstellbare Stufe darunter, gleiche Reps, mit Grund', () => {
+    const t = computeTarget(base([s(50, 8, 8, 8)], { carry: carry(1.095) }));
+    expect(t.sets).toEqual(s(52.5, 8, 8, 8));
+    expect(t.message).toBe('+2,5 kg, weil du in Gym 2 stärker geworden bist');
+  });
+
+  it('nicht genug für mehr Gewicht: mehr Reps; über der Rep-Range: nächste Stufe', () => {
+    expect(show([s(50, 8, 8, 8)], { carry: carry(1.08, 5) })).toBe('carry 50: 12/12/11');
+    expect(show([s(50, 11, 11, 10)], { carry: carry(1.04) })).toBe('carry 52.5: 11/11/9');
+    // Zuwachs zu klein für einen Rep → normales Ziel
+    expect(show([s(50, 8, 8, 8)], { carry: carry(1.01) })).toBe('repeat 50: 9/9/8');
+  });
+
+  it('kommt zur fälligen Steigerung dazu', () => {
+    expect(show([s(50, 12, 12, 12)], { carry: carry(1.09) })).toBe('carry 55: 8/8/8');
+    expect(show([s(50, 12, 12, 12)], { carry: carry(1.01) })).toBe('increase 52.5: 8/8/8');
+  });
+
+  it('feste Stufen des Geräts werden eingehalten', () => {
+    expect(show([s(50, 8, 8, 8)], { carry: carry(1.1), steps: [40, 47, 50, 54, 61] })).toBe('carry 54: 8/8/8');
+  });
+
+  it('letztes Mal zu schwer: nichts drauflegen', () => {
+    expect(show([s(60, 5, 5, 4)], { carry: carry(1.1) })).toBe('repeat 60: 6/6/4');
+  });
+
+  it('3× gleich, aber woanders stärker geworden: kein Deload', () => {
+    const h = [s(50, 10, 10, 9), s(50, 10, 10, 9), s(50, 10, 9, 9)];
+    expect(show(h, {})).toMatch(/^deload/);
+    expect(show(h, { growing: true })).toBe('repeat 50: 11/10/9');
+  });
+});

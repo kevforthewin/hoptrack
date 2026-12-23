@@ -3,10 +3,11 @@ import { MuscleShot } from '../components/MuscleShot';
 import { askConfirm } from '../components/confirm';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Check, Link2, Palmtree, Pencil, Repeat } from 'lucide-react';
+import { ArrowDown, Check, Palmtree, Pencil, Repeat } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
+import { fmtNumber } from '../domain/units';
 import { all, getMeta, setMeta } from '../local/db';
 import { hasDemo, loadDemo, removeDemo } from './demoData';
 
@@ -66,29 +67,24 @@ function SetVisual() {
   );
 }
 
-function ModelVisual() {
+function CarryVisual() {
+  const row = (gym: string, before: string, now: string, note: string, main?: boolean) => (
+    <div className={`rounded-2xl px-4 py-3 text-left ${main ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(245,138,66,0.4)]' : 'bg-slate-900'}`}>
+      <span className="block text-xs text-slate-400">{gym}</span>
+      <span className="mt-0.5 flex items-baseline justify-between">
+        <span className="font-semibold">{tr('Brustpresse')}</span>
+        <span className="text-sm font-semibold tabular-nums">
+          <span className="text-slate-500">{before} →</span> {now}
+        </span>
+      </span>
+      <span className={`block text-right text-xs font-semibold ${main ? 'text-goal-light' : 'text-slate-400'}`}>{note}</span>
+    </div>
+  );
   return (
     <div className="w-full space-y-2">
-      <div className="rounded-2xl bg-slate-900 px-4 py-3 text-left opacity-70">
-        <span className="block text-xs text-slate-500">{tr('Studio Südstadt')}</span>
-        <span className="flex items-baseline justify-between">
-          <span className="font-semibold">{tr('Brustpresse')}</span>
-          <span className="text-sm font-semibold tabular-nums">45 kg × 12</span>
-        </span>
-      </div>
-      <div className="flex items-center justify-center gap-2 py-1 text-xs font-semibold text-goal-light">
-        <Link2 size={15} /> {tr('Dieselbe Maschine? – Match')} <ArrowDown size={14} />
-      </div>
-      <div className="rounded-2xl bg-slate-800 px-4 py-3 text-left shadow-[0_10px_40px_-10px_rgba(245,138,66,0.4)]">
-        <span className="flex items-center justify-between text-xs">
-          <span className="text-slate-400">{tr('Studio Nippes · neu')}</span>
-          <span className="whitespace-nowrap rounded-full bg-goal/15 px-2 py-0.5 font-semibold text-goal-light">{tr('Matched · Südstadt')}</span>
-        </span>
-        <span className="mt-0.5 flex items-baseline justify-between">
-          <span className="font-semibold">{tr('Brustpresse')}</span>
-          <span className="text-sm font-semibold tabular-nums">45 kg</span>
-        </span>
-      </div>
+      {row(tr('Studio Nippes'), '40', '45 kg', tr('2 Wochen Training'))}
+      <ArrowDown size={16} className="mx-auto text-goal-light" aria-hidden />
+      {row(tr('Zurück im Studio Südstadt'), '50', `${fmtNumber(52.5)} kg`, tr('Progress kommt mit'), true)}
     </div>
   );
 }
@@ -209,10 +205,10 @@ const SLIDES = [
     text: tr('An jedem Set steht, was du zuletzt geschafft hast. Reps antippen, speichern – HopTrack markiert PRs und sagt dir, wann du steigern kannst.'),
   },
   {
-    visual: ModelVisual,
-    kicker: 'Machine Matching',
+    visual: CarryVisual,
+    kicker: tr('Mehrere Gyms'),
     title: tr('50 kg sind nicht überall 50 kg.'),
-    text: tr('HopTrack merkt sich deine Gewichte pro Gym und Gerät. Im neuen Studio erkennst du gleiche Geräte mit einem Tipp – und startest mit deinem Gewicht statt zu raten.'),
+    text: tr('Jedes Gerät fühlt sich anders schwer an. HopTrack merkt sich dein Gewicht an jedem Gerät – und nimmt deinen Progress in jedes Gym mit.'),
   },
   {
     visual: StartVisual,

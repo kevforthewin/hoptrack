@@ -35,13 +35,17 @@ export interface TargetInput {
   /** Einstellbare Gewichte am Gerät (optional). Haben Vorrang vor `increment`. */
   steps?: number[];
   startWeight?: number;
+  /** Progress an anderen Geräten seit dem letzten Training hier (carry.ts); `step` = einstellbare Stufe */
+  carry?: { factor: number; from: string; step: (weightKg: number) => number };
+  /** an einem anderen Gerät gerade stärker geworden: Gleichstand hier ist keine Stagnation */
+  growing?: boolean;
   /** Vergangene Sessions an DIESER Station, älteste zuerst. */
   history: SessionHistory[];
   /** Anteil der Steigerung bei Zeit/Distanz (Default 5 %). */
   enduranceStep?: number;
 }
 
-export type TargetReason = 'first' | 'increase' | 'repeat' | 'deload';
+export type TargetReason = 'first' | 'increase' | 'repeat' | 'deload' | 'carry';
 
 export interface Target {
   reason: TargetReason;
@@ -113,7 +117,48 @@ function repeat<T>(n: number, f: (i: number) => T): T[] {
 export function computeTarget(input: TargetInput): Target {
   const history = input.history.filter((h) => h.sets.length > 0);
   if (input.type === 'time_distance') return enduranceTarget(input, history);
-  return strengthTarget(input, history);
+  const last = history.at(-1);
+  const target = strengthTarget(input, history);
+  return (last && input.carry && input.type === 'weight_reps' && carried(input, last, target)) || target;
+}
+
+/**
+ * Progress aus einem anderen Gym: Ziel um den Zuwachs dort anheben – erst auf die nächste einstellbare Stufe darunter.
+ * Reicht es nicht für mehr Gewicht, gibt es mehr Reps; über der Rep-Range dann doch die nächste Stufe mit entsprechend weniger Reps.
+ * Nur wenn das wirklich mehr ist als das normale Ziel.
+ */
+function carried(input: TargetInput, last: SessionHistory, target: Target): Target | undefined {
+  const { prescription: p, steps } = input;
+  const { factor, from, step } = input.carry!;
+  const top = topWeight(last.sets);
+  const done = last.sets.filter((s) => (s.weightKg ?? 0) === top).map((s) => Math.floor(s.reps ?? 0));
+  // letztes Mal schon zu schwer: erst hier die Reps schaffen
+  if (!(top > 0) || Math.min(...done.slice(0, p.sets)) < p.repMin) return undefined;
+  const up = target.reason === 'increase';
+  const base = up ? target.sets[0].weightKg! : top;
+  const reps = repeat(p.sets, (i) => (up ? p.repMin : Math.min(p.repMax, done[i] ?? done.at(-1)!)));
+  // bleibt es beim Gewicht, kommt der Zuwachs auf die heute ohnehin fälligen Reps obendrauf
+  const due = target.reason === 'repeat' ? target.sets.map((s) => s.reps!) : reps;
+  // so viele Reps gibt der Zuwachs bei Gewicht `w` her (Epley)
+  const repsAt = (w: number) => due.map((r) => Math.floor(fix(((30 + r) * factor * base) / w - 30)));
+  const by = step(base);
+  let weightKg = steps?.length ? Math.max(base, floorToStep(base * factor, by, steps)) : fix(base + Math.floor(fix((base * factor - base) / by)) * by);
+  let next = reps;
+  if (weightKg === base) {
+    const heavier = stepUp(base, by, steps);
+    const same = repsAt(base);
+    if (Math.max(...same) > p.repMax && Math.min(...repsAt(heavier)) >= p.repMin) {
+      weightKg = heavier;
+      next = repsAt(heavier);
+    } else next = same.map((r) => Math.min(p.repMax, r));
+  }
+  const goal = target.reason === 'deload' ? { weightKg: base, sum: Infinity } : { weightKg: target.sets[0].weightKg!, sum: target.sets.reduce((a, s) => a + (s.reps ?? 0), 0) };
+  if (weightKg < goal.weightKg || (weightKg === goal.weightKg && next.reduce((a, r) => a + r, 0) <= goal.sum)) return undefined;
+  return {
+    reason: 'carry',
+    message: weightKg > top ? tr('+{0}, weil du {1} stärker geworden bist', [fmtKg(fix(weightKg - top)), from]) : tr('Mehr Reps, weil du {0} stärker geworden bist', [from]),
+    sets: next.map((r) => ({ weightKg, reps: r })),
+  };
 }
 
 function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
@@ -163,7 +208,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
 
   // Stagnation: letzte N Sessions gleiches Top-Gewicht und keine Verbesserung der Reps.
   const recent = history.slice(-STAGNATION_SESSIONS);
-  if (recent.length === STAGNATION_SESSIONS && top > 0) {
+  if (recent.length === STAGNATION_SESSIONS && top > 0 && !input.growing) {
     const sameWeight = recent.every((h) => topWeight(h.sets) === top);
     const reps = recent.map((h) => repsAtTop(h.sets, p.sets));
     const noProgress = reps.every((r, i) => i === 0 || r <= reps[i - 1]);

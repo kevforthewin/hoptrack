@@ -9,7 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, EmptyState, PageHeader, PickerBox } from '../../components/ui';
 import { all, getMeta, save, setMeta } from '../../local/db';
-import { applyMatches, matchCandidates, myGyms, travelBaseGym, type MatchCandidate } from '../../local/queries';
+import { myGyms, travelBaseGym } from '../../local/queries';
 import { weekStart } from '../../domain/insights';
 import { isoOf } from '../../domain/dashboard';
 import { CardioSheet } from '../cardio/CardioSheet';
@@ -23,8 +23,7 @@ import { DayIcon } from '../../components/DayIcon';
 import { dayBackground } from '../../domain/palette';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
-import { planDayForGym, sessionMappingFor } from '../../local/dayPlan';
-import { MachineMatchSheet } from './MachineMatchSheet';
+import { sessionMappingFor } from '../../local/dayPlan';
 
 export function HomePage() {
   const nav = useNavigate();
@@ -79,21 +78,7 @@ export function HomePage() {
   const validGym = isTravel(gymId) || gyms?.some((g) => g.id === gymId) ? gymId : (lastGym ?? gyms?.[0]?.id ?? '');
   const travel = isTravel(validGym);
 
-  // Machine Matching: erstes Training in diesem Gym mit Übungen, die man woanders schon an Geräten gemacht hat → einmal gesammelt fragen
-  const [matching, setMatching] = useState<MatchCandidate[] | null>(null);
-  const start = async () => {
-    if (dayId && validGym && !travel && !(await getMeta<Record<string, boolean>>('matchLater'))?.[validGym]) {
-      const items = (await planDayForGym(dayId, validGym)).filter((i) => !i.skipped);
-      const c = await matchCandidates(
-        validGym,
-        items.map((i) => i.exerciseId),
-      );
-      if (c.length) return setMatching(c);
-    }
-    await go(dayId);
-  };
   const go = async (dayId: string) => {
-    setMatching(null);
     const deload = (await deloadState()).active;
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
     // unterwegs: Plan wie im zuletzt besuchten Gym (Übungen und Ersatz), aber ohne dessen Geräte
@@ -218,7 +203,7 @@ export function HomePage() {
             )}
             {dayId && validGym && !travel && days?.some((d) => d.id === dayId) && <DayPreview dayId={dayId} gymId={validGym} />}
             {/* läuft schon ein Training, ist „fortsetzen“ oben die Hauptaktion */}
-            <Button variant={active ? 'secondary' : 'primary'} className="w-full" disabled={!validGym} onClick={start}>
+            <Button variant={active ? 'secondary' : 'primary'} className="w-full" disabled={!validGym} onClick={() => go(dayId)}>
               {tr('Training starten')}
             </Button>
             {newGym && !!dayId && (
@@ -274,22 +259,6 @@ export function HomePage() {
 
       <CardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
       <AddGymModal open={addingGym} onClose={() => setAddingGym(false)} stay />
-      <MachineMatchSheet
-        gymName={(() => {
-          const g = gyms?.find((x) => x.id === validGym);
-          return g ? shortGymName(g) : '';
-        })()}
-        candidates={matching}
-        onClose={() => setMatching(null)}
-        onDone={async (d) => {
-          await applyMatches(validGym, d);
-          await go(dayId);
-        }}
-        onLater={async () => {
-          await setMeta('matchLater', { ...((await getMeta<Record<string, boolean>>('matchLater')) ?? {}), [validGym]: true });
-          await go(dayId);
-        }}
-      />
     </>
   );
 }

@@ -16,7 +16,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Field, Modal, PageHeader, StatRow } from '../../components/ui';
 import { all, currentUserId, db, patch, remove, save } from '../../local/db';
-import { counted, deviceKeys, gymMachines, linkMachines, unlinkMachine, type MachineView } from '../../local/queries';
+import { counted, gymMachines, linkMachines, unlinkMachine, type MachineView } from '../../local/queries';
+import { MatchField } from './MatchField';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
 import type { Split } from '../../model/types';
@@ -187,17 +188,6 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
   const [text, setText] = useState<string | null>(null);
   const [step, setStep] = useState(String(machine.weightStepKg));
   const [label, setLabel] = useState(machine.label);
-  // „Gleiches Gerät wie in …“ (nur für dich): Geräte derselben Übung in anderen Gyms
-  const link = useLiveQuery(async () => {
-    const [machines, gyms, keys] = await Promise.all([all('gymMachines'), all('gyms'), deviceKeys()]);
-    const gymName = new Map(gyms.map((g) => [g.id, g.name]));
-    const others = machines
-      .filter((m) => m.exerciseId === machine.exerciseId && m.gymId !== machine.gymId)
-      .map((m) => ({ id: m.id, title: `${gymName.get(m.gymId) ?? 'Gym'} · ${m.label}`, key: keys.get(m.id) }))
-      .sort((a, b) => a.title.localeCompare(b.title, 'de'));
-    const myKey = keys.get(machine.id);
-    return { others, linked: myKey ? others.filter((o) => o.key === myKey) : [] };
-  }, [machine.id]);
   const value = text ?? note?.note ?? '';
 
   const saveAll = async () => {
@@ -220,22 +210,13 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
           </Field>
         )}
-        {!machine.exercise?.freeWeight && !!link?.others.length && (
-          <Field label={tr('Machine Matching: dieselbe Maschine wie in …')}>
-            <select
-              className="input"
-              value={link.linked[0]?.id ?? ''}
-              onChange={async (e) => (e.target.value ? linkMachines(machine.id, e.target.value) : unlinkMachine(machine.id))}
-            >
-              <option value="">{tr('Neu – eigenes Gerät')}</option>
-              {link.others.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs text-slate-500">{tr('Matched: Deine Gewichte gelten in beiden Gyms, der Verlauf ist vergleichbar. Nur für dich sichtbar.')}</span>
-          </Field>
+        {!machine.exercise?.freeWeight && (
+          <MatchField
+            exerciseId={machine.exerciseId}
+            gymId={machine.gymId}
+            machineId={machine.id}
+            onChange={(other) => (other ? linkMachines(machine.id, other.id) : unlinkMachine(machine.id))}
+          />
         )}
         <Field label={tr('Meine Einstellungen (privat)')}>
           <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />

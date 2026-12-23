@@ -13,7 +13,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
-import { decideNewHere, targetFor } from '../../local/queries';
+import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import type { Prescription } from '../../domain/progression';
 import { fmtDate, fmtKg, fmtNumber, fmtShortDate } from '../../domain/units';
@@ -21,6 +21,7 @@ import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetBoard, type Saved } from './SetBoard';
 import { SetTable } from './SetTable';
+import { MatchField } from '../gyms/MatchField';
 import { scoreOf } from './setFormat';
 
 interface Props {
@@ -52,8 +53,8 @@ interface Props {
   onPickMachine: () => void;
   /** Gerät in diesem Gym anlegen, falls noch keins da ist (Gerät entsteht beim Trainieren) */
   ensureMachine?: () => Promise<GymMachine>;
-  /** Links/Rechts-Paar: eine „Neu hier“-Entscheidung gilt für beide Seiten */
-  decideAlso?: (same: boolean) => Promise<void>;
+  /** Links/Rechts-Paar: Machine Matching gilt für beide Seiten (ohne Gym: Match lösen) */
+  matchAlso?: (otherGymId: string | undefined) => Promise<void>;
   /** Plan-Übung durch eine andere ersetzen (gibt's hier nicht / nur heute) */
   onReplace?: () => void;
   /** Übung beenden: angefangen → offene Sets entfallen, sonst heute weglassen */
@@ -86,7 +87,7 @@ export function ExerciseCard({
   onClose,
   onPickMachine,
   ensureMachine,
-  decideAlso,
+  matchAlso,
   onReplace,
   onEnd,
   plan,
@@ -123,20 +124,12 @@ export function ExerciseCard({
   const levelText = used?.level === 'free' ? LEVEL_LABEL.free : info?.levels.exercise.sessions.length ? tr('Neues Gerät') : tr('Erstes Mal');
   // unterwegs: Orientierung nur aus deinem Gym (Sätze an einem Gerät), nicht von früheren Reisen
   const orientation = !used ? (travel && !exercise.freeWeight ? info?.levels.exercise.sessions.filter((s) => s.machineId) : info?.levels.exercise.sessions)?.at(-1) : undefined;
-  // „Neu hier“: Übung schon in einem anderen Gym an einem Gerät gemacht, hier noch nicht entschieden
-  const elsewhere =
-    !travel && !exercise.freeWeight && !used && !noteRow?.linkKey ? info?.levels.exercise.sessions.filter((s) => s.machineId && s.gymId && s.gymId !== gymId).at(-1) : undefined;
-  const elsewhereGym = useLiveQuery(async () => {
-    const g = elsewhere?.gymId ? await db.gyms.get(elsewhere.gymId) : undefined;
-    return g && shortGymName(g);
-  }, [elsewhere?.gymId]);
-  const decide = async (same: boolean) => {
+  const match = async (other?: { id: string; gymId: string }) => {
     const m = machine ?? (ensureMachine ? await ensureMachine() : undefined);
     if (!m) return;
-    await decideNewHere(exercise.id, gymId, m, same);
-    await decideAlso?.(same);
+    await (other ? linkMachines(m.id, other.id) : unlinkMachine(m.id));
+    await matchAlso?.(other?.gymId);
   };
-  const asksMatch = !!elsewhere && sets.length === 0;
 
   // Machine Matching: woher die Zahlen stammen – dieses Gerät, das baugleiche in einem anderen Gym, oder nur Orientierung
   const travelMachine = !!travel && !exercise.freeWeight;
@@ -148,7 +141,7 @@ export function ExerciseCard({
       : used?.level === 'model'
         ? { kind: 'match' as const, text: tr('Matched · {0}', [linkedGym ?? tr('anderes Gym')]) }
         : !exercise.freeWeight && orientation
-          ? { kind: 'new' as const, text: orientationKg ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
+          ? { kind: 'new' as const, text: orientationKg && !info?.startHint ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
           : undefined;
   // eine Zeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht die Herkunft
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -188,13 +181,18 @@ export function ExerciseCard({
   // kurzer Hinweis nur, wenn heute etwas anders ist als sonst
   const hint = !target
     ? ''
-    : target.reason === 'increase' || (target.reason === 'deload' && !deload)
+    : target.reason === 'increase' || target.reason === 'carry' || (target.reason === 'deload' && !deload)
       ? target.message
-      : info?.estimate && !used
-        ? tr('Gewicht geschätzt aus {0}', [trName(info.estimate.fromName)])
-        : target.reason === 'first' && travelMachine
-          ? [tr('Gewicht nach Gefühl'), orientationKg ? tr('zuhause zuletzt {0}', [fmtKg(orientationKg)]) : ''].filter(Boolean).join(' · ')
-          : '';
+      : info?.startHint
+        ? // gilt nur fürs erste Set: danach zählt, was man hier geschafft hat
+          sets.length
+          ? ''
+          : info.startHint
+        : info?.estimate && !used
+          ? tr('Gewicht geschätzt aus {0}', [trName(info.estimate.fromName)])
+          : target.reason === 'first' && travelMachine
+            ? [tr('Gewicht nach Gefühl'), orientationKg ? tr('zuhause zuletzt {0}', [fmtKg(orientationKg)]) : ''].filter(Boolean).join(' · ')
+            : '';
   const details = target && (
     <div className="mb-3 space-y-1.5 text-sm leading-snug text-slate-400">
       <p>
@@ -296,35 +294,13 @@ export function ExerciseCard({
               previous={previous}
               bestBefore={bestBefore}
               rows={rows}
-              hint={asksMatch ? '' : hint}
+              hint={hint}
               saved={saved}
               locked={locked}
               onSave={onSave}
               onAddRow={onAddRow}
             />
           )}
-        </div>
-      )}
-      {target && asksMatch && (
-        <div className="mt-3 rounded-2xl bg-slate-800/70 p-3 text-sm">
-          <p className="text-slate-300">
-            <span className="font-semibold text-white">{tr('Machine Matching: dieselbe Maschine wie in {0}?', [elsewhereGym ?? tr('deinem anderen Gym')])}</span>{' '}
-            {tr('Dort zuletzt')}{' '}
-            {elsewhere.sets
-              .slice(0, 1)
-              .map((x) => fmtSet(exercise.type, x))
-              .join('')}
-            .
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(true)}>
-              Match
-            </Button>
-            <Button variant="secondary" className="min-h-10 px-2 text-sm" onClick={() => decide(false)}>
-              {tr('Neu')}
-            </Button>
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">{tr('Bei „Match“ gelten deine Gewichte von dort auch hier.')}</p>
         </div>
       )}
       {target && note && (
@@ -403,6 +379,11 @@ export function ExerciseCard({
         ) : (
           <div className="space-y-2">
             {details}
+            {!exercise.freeWeight && !travel && (
+              <div className="pb-2">
+                <MatchField exerciseId={exercise.id} gymId={gymId} machineId={machine?.id} onChange={match} />
+              </div>
+            )}
             {onReplace && (
               <Button
                 variant="secondary"

@@ -1,0 +1,83 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { db, save } from './db';
+import { linkMachines, matchInGym, matchOptions, targetFor } from './queries';
+
+const DAY = 86400000;
+const prescription = { sets: 3, repMin: 8, repMax: 12 };
+
+/** Gym 1 (50 kg × 8), davor und danach Gym 2 mit anderer Brustpresse (40 → 47,5 kg) */
+async function twoGyms(extra: Record<string, unknown> = {}) {
+  const ex = await save('exercises', { name: 'Brustpresse', type: 'weight_reps', muscleGroup: 'Brust', split: 'push', ...extra });
+  const g1 = await save('gyms', { name: 'Gym 1' });
+  const g2 = await save('gyms', { name: 'Gym 2' });
+  const a = await save('gymMachines', { gymId: g1.id, exerciseId: ex.id, label: 'Brustpresse', weightStepKg: 2.5 });
+  const b = await save('gymMachines', { gymId: g2.id, exerciseId: ex.id, label: 'Brustpresse', weightStepKg: 2.5 });
+  const train = async (m: typeof a, day: number, kg: number, reps: number) => {
+    const s = await save('sessions', { gymId: m.gymId, startedAt: day * DAY, finishedAt: day * DAY + 1 });
+    for (let i = 0; i < 3; i++)
+      await save('sets', { sessionId: s.id, exerciseId: ex.id, machineId: m.id, setIndex: i, weightKg: kg, reps, isWarmup: false, createdAt: day * DAY + i });
+  };
+  await train(b, 1, 40, 10);
+  await train(b, 4, 40, 10);
+  await train(a, 10, 50, 8);
+  await train(b, 14, 42.5, 10);
+  await train(b, 18, 45, 10);
+  await train(b, 23, 47.5, 8);
+  return { ex, g1, g2, a, b, train };
+}
+
+describe('Progress geht mit ins andere Gym', () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+  });
+
+  it('zurück in Gym 1: mehr Gewicht mit Grund, aber nicht die Kilo aus Gym 2', async () => {
+    const { ex, a } = await twoGyms();
+    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    expect(t.used?.level).toBe('machine');
+    expect(t.target).toMatchObject({ reason: 'carry', message: '+2,5 kg, weil du in Gym 2 stärker geworden bist' });
+    expect(t.target.sets[0]).toEqual({ weightKg: 52.5, reps: 8 });
+  });
+
+  it('danach zählt wieder, was man in Gym 1 geschafft hat', async () => {
+    const { ex, a, train } = await twoGyms();
+    await train(a, 26, 52.5, 8);
+    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    expect(t.target.reason).toBe('repeat');
+    expect(t.target.sets[0]).toEqual({ weightKg: 52.5, reps: 9 });
+  });
+
+  it('gematcht: dieselben Kilo in beiden Gyms', async () => {
+    const { ex, a, b } = await twoGyms();
+    await linkMachines(a.id, b.id);
+    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    expect(t.used?.level).toBe('model');
+    expect(t.target.sets[0].weightKg).toBe(47.5);
+  });
+
+  it('neues Gerät in einem dritten Gym: leichter Start mit Hinweis; bei Gegengewicht und Unterwegs nicht', async () => {
+    const { ex } = await twoGyms();
+    const g3 = await save('gyms', { name: 'Gym 3' });
+    const c = await save('gymMachines', { gymId: g3.id, exerciseId: ex.id, label: 'Brustpresse', weightStepKg: 2.5 });
+    const t = await targetFor({ exercise: ex, machine: c, prescription });
+    expect(t.used).toBeNull();
+    expect(t.target.sets[0]).toEqual({ weightKg: 37.5, reps: 8 });
+    expect(t.startHint).toBe('In Gym 2 schaffst du 47,5 kg. Hier erst mal leichter antesten.');
+    // Gerät noch nicht angelegt (entsteht beim ersten Set): derselbe Vorschlag
+    expect((await targetFor({ exercise: ex, prescription })).startHint).toBe(t.startHint);
+    expect((await targetFor({ exercise: ex, prescription, travel: true })).target.sets[0].weightKg).toBeUndefined();
+    const assisted = { ...ex, name: 'Klimmzüge (unterstützt)' };
+    expect((await targetFor({ exercise: assisted, machine: c, prescription })).target.sets[0].weightKg).toBeUndefined();
+  });
+
+  it('Machine Matching: nur Geräte aus anderen Gyms, an denen man trainiert hat', async () => {
+    const { ex, g2, a, b } = await twoGyms();
+    await save('gymMachines', { gymId: 'fremd', exerciseId: ex.id, label: 'Brustpresse', weightStepKg: 2.5 });
+    expect(await matchOptions(ex.id, a.gymId, a.id)).toEqual({ options: [{ id: b.id, gymId: g2.id, title: 'Gym 2' }], linked: undefined });
+    await matchInGym(ex.id, a, g2.id);
+    expect((await matchOptions(ex.id, a.gymId, a.id)).linked).toBe(b.id);
+    await matchInGym(ex.id, a, undefined);
+    expect((await matchOptions(ex.id, a.gymId, a.id)).linked).toBeUndefined();
+  });
+});
