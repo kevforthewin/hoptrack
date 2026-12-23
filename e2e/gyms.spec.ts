@@ -32,12 +32,12 @@ async function secondGym(page: Page, start = true) {
   await expect(page.getByRole('button', { name: 'Training beenden' })).toBeVisible();
 }
 
-test('Neues Gym: leichter Start ohne Frage; Machine Matching im Menü der Übung übernimmt das Gewicht', async ({ page }) => {
+test('Neues Gym: erstes Set als Test, danach passt das Gewicht; Machine Matching im Menü der Übung übernimmt das Gewicht', async ({ page }) => {
   await secondGym(page);
   const card = page.locator('section').first();
   await expect(card.getByTestId('origin')).toHaveText('Neues Gerät');
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('7,5');
-  await expect(card).toContainText('In Iron Gym Test schaffst du 10 kg. Hier erst mal leichter antesten.');
+  await expect(card).toContainText('So viele saubere Reps, wie du schaffst');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/neues-geraet.png` });
 
   // baugleich: im Menü matchen → dieselben Kilo wie dort
@@ -58,10 +58,14 @@ test('Neues Gym: leichter Start ohne Frage; Machine Matching im Menü der Übung
   await match('Keine – eigenes Gerät');
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('7,5');
 
-  // nach dem ersten Set zählt, was man hier geschafft hat
+  // Testset leicht geschafft: das nächste Set ist schwerer, mit Grund
+  await card.getByRole('textbox', { name: 'Gewicht' }).fill('40');
+  await card.getByLabel('Reps eintippen').fill('18');
   await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
-  await expect(card).not.toContainText('leichter antesten');
+  await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('45');
+  await expect(card).toContainText('18 Reps geschafft, weiter mit 45 kg.', { timeout: 15000 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nach-test.png` });
 });
 
 test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, danach als Trainingstag speichern', async ({ page }) => {

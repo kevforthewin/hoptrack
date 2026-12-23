@@ -25,3 +25,8 @@ describe('Deload', () => {
     expect(t.reason).toBe('deload');
   });
 });
+
+it('Gegengewicht: in der Deload-Woche mehr statt weniger Unterstützung', () => {
+  const t = applyDeload({ reason: 'repeat', message: '', sets: [{ weightKg: 50, reps: 8 }] }, 2.5, undefined, true);
+  expect(t.sets[0].weightKg).toBe(55);
+});

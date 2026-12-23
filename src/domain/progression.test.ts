@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTarget, floorToIncrement, type TargetInput, type WorkSet } from './progression';
+import { computeTarget, floorToIncrement, type TargetInput, type WorkSet, nextAfterTest } from './progression';
 
 const rx = { sets: 3, repMin: 8, repMax: 12 };
 const s = (weightKg: number, ...reps: number[]): WorkSet[] => reps.map((r) => ({ weightKg, reps: r }));
@@ -188,7 +188,7 @@ describe('computeTarget – Progress aus einem anderen Gym', () => {
   it('nächste einstellbare Stufe darunter, gleiche Reps, mit Grund', () => {
     const t = computeTarget(base([s(50, 8, 8, 8)], { carry: carry(1.095) }));
     expect(t.sets).toEqual(s(52.5, 8, 8, 8));
-    expect(t.message).toBe('+2,5 kg, weil du in Gym 2 stärker geworden bist');
+    expect(t.message).toBe('+2,5 kg dank Progress in Gym 2');
   });
 
   it('nicht genug für mehr Gewicht: mehr Reps; über der Rep-Range: nächste Stufe', () => {
@@ -199,8 +199,8 @@ describe('computeTarget – Progress aus einem anderen Gym', () => {
   });
 
   it('kommt zur fälligen Steigerung dazu', () => {
-    expect(show([s(50, 12, 12, 12)], { carry: carry(1.09) })).toBe('carry 55: 8/8/8');
-    expect(show([s(50, 12, 12, 12)], { carry: carry(1.01) })).toBe('increase 52.5: 8/8/8');
+    expect(show([s(50, 12, 12, 12)], { carry: carry(1.09) })).toBe('carry 55: 9/9/9');
+    expect(show([s(50, 12, 12, 12)], { carry: carry(1.01) })).toBe('increase 52.5: 9/9/9');
   });
 
   it('feste Stufen des Geräts werden eingehalten', () => {
@@ -215,5 +215,55 @@ describe('computeTarget – Progress aus einem anderen Gym', () => {
     const h = [s(50, 10, 10, 9), s(50, 10, 10, 9), s(50, 10, 9, 9)];
     expect(show(h, {})).toMatch(/^deload/);
     expect(show(h, { growing: true })).toBe('repeat 50: 11/10/9');
+  });
+});
+
+describe('computeTarget – wie viel mehr', () => {
+  it('die geschafften Reps entscheiden: eine Stufe immer, höchstens +10 %', () => {
+    expect(computeTarget(base([s(50, 12, 12, 12)])).sets[0].weightKg).toBe(52.5);
+    expect(computeTarget(base([s(50, 20, 20, 20)])).sets).toEqual(s(55, 12, 12, 12));
+    // große Stufen: auch wenn eine Stufe mehr als 10 % ist
+    expect(computeTarget(base([s(20, 12, 12, 12)], { increment: 5 })).sets[0]).toEqual({ weightKg: 25, reps: 8 });
+  });
+
+  it('verschiedene Gewichte je Set blockieren die Steigerung nicht', () => {
+    const t = computeTarget(base([[...s(60, 12), ...s(55, 12), ...s(50, 12)]]));
+    expect(t.reason).toBe('increase');
+  });
+
+  it('nach dem leichteren Training jedes Mal eine Stufe zurück, danach normal weiter', () => {
+    const h = [s(60, 10, 9, 8), s(60, 10, 9, 8), s(60, 10, 9, 8)];
+    const seen = Array.from({ length: 6 }, () => {
+      const t = computeTarget(base(h));
+      h.push(t.sets);
+      return `${t.reason} ${t.sets[0].weightKg}`;
+    });
+    expect(seen).toEqual(['deload 52.5', 'increase 55', 'increase 57.5', 'increase 60', 'repeat 60', 'repeat 60']);
+    expect(computeTarget(base(h.slice(0, 4))).message).toBe('Zurück zu deinen 60 kg: heute 55 kg');
+    // leichter Tag nicht geschafft: nicht weiter hoch
+    expect(computeTarget(base([...h.slice(0, 3), s(52.5, 7, 6, 6)])).reason).toBe('repeat');
+  });
+
+  it('Gegengewicht: geschafft heißt weniger Unterstützung, nie mehr', () => {
+    const t = computeTarget(base([s(30, 12, 12, 12)], { assisted: true }));
+    expect(t.sets[0]).toEqual({ weightKg: 27.5, reps: 8 });
+    expect(t.message).toBe('Letztes Mal geschafft: heute 2,5 kg weniger Unterstützung');
+    expect(computeTarget(base([s(30, 9, 8, 8)], { assisted: true })).sets).toEqual(s(30, 10, 9, 8));
+    expect(computeTarget(base([s(0, 12, 12, 12)], { assisted: true })).sets[0].weightKg).toBe(0);
+  });
+});
+
+describe('nextAfterTest – neues Gerät', () => {
+  const p = { sets: 3, repMin: 8, repMax: 12 };
+  const next = (kg: number, reps: number, steps?: number[]) => nextAfterTest({ weightKg: kg, reps }, p, () => 2.5, steps);
+  it('zu leicht → schwerer, zu schwer → leichter, passt → bleibt', () => {
+    expect(next(40, 14)).toEqual({ weightKg: 42.5, reps: 10 });
+    expect(next(40, 20)).toEqual({ weightKg: 47.5, reps: 11 });
+    expect(next(40, 5).weightKg).toBe(32.5);
+    expect(next(40, 10)).toEqual({ weightKg: 40, reps: 10 });
+  });
+  it('echte Gewichtsstufen; ohne kleinere Stufe bleibt es', () => {
+    expect(next(40, 20, [30, 40, 45, 50])).toEqual({ weightKg: 45, reps: 12 });
+    expect(next(2.5, 2)).toEqual({ weightKg: 2.5, reps: 2 });
   });
 });

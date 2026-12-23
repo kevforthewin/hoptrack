@@ -15,7 +15,8 @@ import { Button, Modal } from '../../components/ui';
 import { all, db } from '../../local/db';
 import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
-import type { Prescription } from '../../domain/progression';
+import { nextAfterTest, type Prescription } from '../../domain/progression';
+import { isAssisted } from '../../domain/strength';
 import { fmtDate, fmtKg, fmtNumber, fmtShortDate } from '../../domain/units';
 import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
@@ -110,8 +111,12 @@ export function ExerciseCard({
     setRemoving(false);
   };
 
-  const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps) : info.target);
+  const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps, isAssisted(exercise)) : info.target);
   const used = info?.used;
+  // neues Gerät: Das erste Set ist ein Test, danach richtet sich das Gewicht nach dem, was gerade ging
+  const testing = !!info?.test && !deload;
+  const tested = testing ? sets.filter((s) => !s.isWarmup && s.setType !== 'drop' && !s.excluded).at(-1) : undefined;
+  const after = tested && nextAfterTest(tested, prescription, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps);
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
@@ -141,7 +146,7 @@ export function ExerciseCard({
       : used?.level === 'model'
         ? { kind: 'match' as const, text: tr('Matched · {0}', [linkedGym ?? tr('anderes Gym')]) }
         : !exercise.freeWeight && orientation
-          ? { kind: 'new' as const, text: orientationKg && !info?.startHint ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
+          ? { kind: 'new' as const, text: orientationKg && !info?.test ? tr('Neues Gerät · Orientierung {0}', [fmtKg(orientationKg)]) : tr('Neues Gerät') }
           : undefined;
   // eine Zeile ohne Doppelungen: heißt das Gerät wie die Übung, reicht die Herkunft
   const sameName = !!machine && exercise.name.trim().toLowerCase().includes(machine.label.trim().toLowerCase());
@@ -183,11 +188,12 @@ export function ExerciseCard({
     ? ''
     : target.reason === 'increase' || target.reason === 'carry' || (target.reason === 'deload' && !deload)
       ? target.message
-      : info?.startHint
-        ? // gilt nur fürs erste Set: danach zählt, was man hier geschafft hat
-          sets.length
-          ? ''
-          : info.startHint
+      : testing
+        ? after
+          ? after.weightKg !== tested.weightKg
+            ? tr('{0} Reps geschafft, weiter mit {1}.', [tested.reps ?? 0, fmtKg(after.weightKg!)])
+            : ''
+          : tr('So viele saubere Reps, wie du schaffst')
         : info?.estimate && !used
           ? tr('Gewicht geschätzt aus {0}', [trName(info.estimate.fromName)])
           : target.reason === 'first' && travelMachine
@@ -195,10 +201,14 @@ export function ExerciseCard({
             : '';
   const details = target && (
     <div className="mb-3 space-y-1.5 text-sm leading-snug text-slate-400">
-      <p>
-        <span className="text-slate-200">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
-      </p>
-      {target.message !== hint && <p>{target.message}</p>}
+      {!testing && (
+        <>
+          <p>
+            <span className="text-slate-200">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
+          </p>
+          {target.message !== hint && <p>{target.message}</p>}
+        </>
+      )}
       {!origin && <p>{tr('Vergleich: {0}', [levelText])}</p>}
       {info?.estimate && (
         <p>
@@ -291,6 +301,8 @@ export function ExerciseCard({
               machine={machine}
               sets={sets}
               target={target.sets}
+              test={testing}
+              after={after}
               previous={previous}
               bestBefore={bestBefore}
               rows={rows}

@@ -5,7 +5,7 @@ import { matchOptions } from '../../local/queries';
 
 /**
  * Machine Matching (nur für dich): Steht in einem anderen Gym wirklich dieselbe Maschine, gelten in beiden dieselben Kilo.
- * Freiwillig – der Progress geht auch ohne Match mit (src/domain/carry.ts). Unsichtbar, solange es nichts zu matchen gibt.
+ * Freiwillig – der Progress geht auch ohne Match mit (src/domain/strength.ts). Unsichtbar, solange es nichts zu matchen gibt.
  */
 export function MatchField({
   exerciseId,
@@ -30,7 +30,7 @@ export function MatchField({
           </option>
         ))}
       </select>
-      <span className="mt-1 block text-xs text-slate-500">{tr('Nur bei baugleichen Geräten: Dann gelten in beiden Gyms dieselben Kilo.')}</span>
+      <span className="mt-1 block text-xs text-slate-500">{tr('Steht hier genau dieselbe Maschine? Dann gelten dieselben Kilo.')}</span>
     </Field>
   );
 }

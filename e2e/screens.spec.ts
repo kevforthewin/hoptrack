@@ -103,7 +103,7 @@ test('Rundgang aus dem Profil: über der Navigation, Knöpfe unten erreichbar, S
     'Mal raus gewesen? Weiter geht’s.',
     'Unsicher bei einer Übung?',
     'Letztes Mal 10, heute 11.',
-    '50 kg sind nicht überall 50 kg.',
+    'Neues Gym? Dein Progress kommt mit.',
   ]) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible();
     await page.getByRole('button', { name: 'Weiter' }).click();

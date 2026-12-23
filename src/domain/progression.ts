@@ -35,10 +35,12 @@ export interface TargetInput {
   /** Einstellbare Gewichte am Gerät (optional). Haben Vorrang vor `increment`. */
   steps?: number[];
   startWeight?: number;
-  /** Progress an anderen Geräten seit dem letzten Training hier (carry.ts); `step` = einstellbare Stufe */
+  /** Progress an anderen Geräten seit dem letzten Training hier (strength.ts); `step` = einstellbare Stufe */
   carry?: { factor: number; from: string; step: (weightKg: number) => number };
   /** an einem anderen Gerät gerade stärker geworden: Gleichstand hier ist keine Stagnation */
   growing?: boolean;
+  /** Gegengewicht (unterstützte Klimmzüge): weniger Gewicht = schwerer */
+  assisted?: boolean;
   /** Vergangene Sessions an DIESER Station, älteste zuerst. */
   history: SessionHistory[];
   /** Anteil der Steigerung bei Zeit/Distanz (Default 5 %). */
@@ -55,6 +57,10 @@ export interface Target {
 
 export const STAGNATION_SESSIONS = 3;
 export const DELOAD_FACTOR = 0.9;
+/** höchstens so viel mehr auf einmal (ACSM: 2–10 %); eine Gewichtsstufe geht immer */
+export const MAX_INCREASE = 0.1;
+/** so viele Reps bleiben bei einem berechneten Ziel in Reserve */
+const RESERVE = 1;
 
 const fix = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -114,9 +120,29 @@ function repeat<T>(n: number, f: (i: number) => T): T[] {
   return Array.from({ length: Math.max(1, n) }, (_, i) => f(i));
 }
 
+/** So viele Reps gibt ein geschafftes Set bei einem anderen Gewicht her (Epley) */
+const repsWith = (s: WorkSet, weightKg: number) => fix(((s.weightKg ?? 0) * (30 + Math.min(s.reps ?? 0, 20))) / weightKg - 30);
+
+/**
+ * Nach einem Set an einem neuen Gerät: Gewicht und Reps für das nächste aus dem, was gerade ging (APRE-Prinzip:
+ * die geschafften Reps bestimmen das nächste Gewicht). Passt das Gewicht schon, bleibt es.
+ */
+export function nextAfterTest(done: WorkSet, p: Prescription, step: (weightKg: number) => number, steps?: number[]): WorkSet {
+  const w = done.weightKg ?? 0;
+  const goal = Math.round((p.repMin + p.repMax) / 2);
+  const reps = done.reps ?? 0;
+  if (!(w > 0) || (reps >= p.repMin && reps <= p.repMax)) return { weightKg: done.weightKg, reps: Math.max(1, reps) };
+  const ideal = (w * (30 + Math.min(reps, 20))) / (30 + goal + RESERVE);
+  const by = step(w);
+  const kg = steps?.length ? floorToStep(ideal, by, steps) : fix(w + Math.floor(fix((ideal - w) / by)) * by);
+  if (!(kg > 0)) return { weightKg: w, reps: Math.max(1, reps) };
+  return { weightKg: kg, reps: Math.max(1, Math.min(p.repMax, Math.floor(repsWith(done, kg)) - RESERVE)) };
+}
+
 export function computeTarget(input: TargetInput): Target {
   const history = input.history.filter((h) => h.sets.length > 0);
   if (input.type === 'time_distance') return enduranceTarget(input, history);
+  if (input.assisted && history.length) return assistedTarget(input, history.at(-1)!);
   const last = history.at(-1);
   const target = strengthTarget(input, history);
   return (last && input.carry && input.type === 'weight_reps' && carried(input, last, target)) || target;
@@ -136,7 +162,7 @@ function carried(input: TargetInput, last: SessionHistory, target: Target): Targ
   if (!(top > 0) || Math.min(...done.slice(0, p.sets)) < p.repMin) return undefined;
   const up = target.reason === 'increase';
   const base = up ? target.sets[0].weightKg! : top;
-  const reps = repeat(p.sets, (i) => (up ? p.repMin : Math.min(p.repMax, done[i] ?? done.at(-1)!)));
+  const reps = repeat(p.sets, (i) => (up ? target.sets[i].reps! : Math.min(p.repMax, done[i] ?? done.at(-1)!)));
   // bleibt es beim Gewicht, kommt der Zuwachs auf die heute ohnehin fälligen Reps obendrauf
   const due = target.reason === 'repeat' ? target.sets.map((s) => s.reps!) : reps;
   // so viele Reps gibt der Zuwachs bei Gewicht `w` her (Epley)
@@ -156,8 +182,55 @@ function carried(input: TargetInput, last: SessionHistory, target: Target): Targ
   if (weightKg < goal.weightKg || (weightKg === goal.weightKg && next.reduce((a, r) => a + r, 0) <= goal.sum)) return undefined;
   return {
     reason: 'carry',
-    message: weightKg > top ? tr('+{0}, weil du {1} stärker geworden bist', [fmtKg(fix(weightKg - top)), from]) : tr('Mehr Reps, weil du {0} stärker geworden bist', [from]),
+    message: weightKg > top ? tr('+{0} dank Progress {1}', [fmtKg(fix(weightKg - top)), from]) : tr('Mehr Reps dank Progress {0}', [from]),
     sets: next.map((r) => ({ weightKg, reps: r })),
+  };
+}
+
+/** Stagnation: letzte N Sessions gleiches Top-Gewicht und keine Verbesserung der Reps */
+function stagnates(history: SessionHistory[], p: Prescription): boolean {
+  const recent = history.slice(-STAGNATION_SESSIONS);
+  const top = topWeight(recent.at(-1)?.sets ?? []);
+  if (recent.length < STAGNATION_SESSIONS || !(top > 0)) return false;
+  const reps = recent.map((h) => repsAtTop(h.sets, p.sets));
+  return recent.every((h) => topWeight(h.sets) === top) && reps.every((r, i) => i === 0 || r <= reps[i - 1]);
+}
+
+/** Läuft gerade der Weg zurück nach einem leichteren Training wegen Stagnation? Dann das Training davor (altes Gewicht). */
+function rebuildFrom(history: SessionHistory[], p: Prescription): SessionHistory | undefined {
+  for (let k = history.length - 1; k >= Math.max(STAGNATION_SESSIONS, history.length - 4); k--) {
+    const before = history[k - 1];
+    const full = topWeight(before.sets);
+    if (!stagnates(history.slice(0, k), p)) continue;
+    // seitdem durchgehend leichter: noch nicht wieder angekommen
+    return history.slice(k).every((h) => topWeight(h.sets) < full) ? before : undefined;
+  }
+  return undefined;
+}
+
+/** Gegengewicht: weniger ist schwerer. Alle Reps geschafft → eine Stufe weniger Hilfe, sonst gleiche Hilfe und mehr Reps. */
+function assistedTarget(input: TargetInput, last: SessionHistory): Target {
+  const { prescription: p, steps } = input;
+  const help = Math.min(...last.sets.map((s) => s.weightKg ?? 0));
+  const at = last.sets.filter((s) => (s.weightKg ?? 0) === help);
+  const done = repeat(p.sets, (i) => at[i]?.reps ?? 0);
+  const next = help > 0 ? stepDown(help, input.increment, steps) : 0;
+  if (next < help && done.reduce((a, r) => a + Math.max(0, p.repMax - r), 0) <= (p.sets >= 2 ? 1 : 0) && !at.some((s) => s.rir === 0))
+    return {
+      reason: 'increase',
+      message: tr('Letztes Mal geschafft: heute {0} weniger Unterstützung', [fmtKg(fix(help - next))]),
+      sets: repeat(p.sets, () => ({ weightKg: next, reps: p.repMin })),
+    };
+  let add = p.sets >= 3 ? 2 : 1;
+  return {
+    reason: 'repeat',
+    message: tr('Gleiche Unterstützung ({0}), insgesamt 1–2 Reps mehr (bis {1} je Set).', [fmtKg(help), p.repMax]),
+    sets: repeat(p.sets, (i) => {
+      const r = Math.ceil(at[i]?.reps ?? at.at(-1)?.reps ?? p.repMin);
+      const more = r < p.repMax && add > 0;
+      if (more) add--;
+      return { weightKg: help, reps: Math.min(p.repMax, more ? r + 1 : r) };
+    }),
   };
 }
 
@@ -181,13 +254,16 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
   const top = topWeight(last.sets);
   const topSets = last.sets.filter((s) => (s.weightKg ?? 0) === top);
   // Bewertet werden die geplanten Sätze – Zusatzsätze (z. B. ein 4. Satz) blockieren keine Steigerung.
-  // Steigern, wenn alle geplanten Sätze repMax erreichen – bei mehreren Sätzen darf genau einer um 1 Wdh. fehlen (z. B. 12/12/11)
-  const planned = topSets.slice(0, p.sets).map((s) => s.reps ?? 0);
-  const missing = planned.reduce((a, r) => a + Math.max(0, p.repMax - r), 0);
-  const allAtMax = topSets.length >= p.sets && missing <= (p.sets >= 2 ? 1 : 0);
+  // Wer seine Sätze mit verschiedenen Gewichten macht (60/55/50), wird an allen gemessen.
+  // Steigern, wenn alle geplanten Sätze repMax erreichen – bei mehreren Sätzen darf genau einer um 1 Wdh. fehlen (z. B. 12/12/11).
+  // „Reps noch drin“ (freiwillige Angabe) zählen mit, eine bleibt Reserve.
+  const planned = (topSets.length >= p.sets ? topSets : last.sets).slice(0, p.sets);
+  const could = (s: WorkSet) => (s.reps ?? 0) + Math.max(0, (s.rir ?? 0) - RESERVE);
+  const missing = planned.reduce((a, s) => a + Math.max(0, p.repMax - could(s)), 0);
+  const allAtMax = planned.length >= p.sets && missing <= (p.sets >= 2 ? 1 : 0);
 
   // am Limit geschafft (0 Reps drin): Gewicht halten, erst steigern, wenn es sich sicher anfühlt
-  if (allAtMax && topSets.slice(0, p.sets).some((s) => s.rir === 0)) {
+  if (allAtMax && planned.some((s) => s.rir === 0)) {
     return {
       reason: 'repeat',
       message: tr('Letztes Mal geschafft, aber am Limit – nochmal {0}, dann steigern.', [fmtKg(top)]),
@@ -196,31 +272,40 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
   }
 
   if (allAtMax) {
-    const next = stepUp(top, inc(top), steps);
+    // Wie viel mehr, entscheiden die geschafften Reps: eine Stufe immer, weitere nur bis +10 % und wenn dort alle Sätze die Rep-Range erreichen
+    const repsAt = (w: number) => planned.map((s) => Math.floor(repsWith({ ...s, reps: could(s) }, w)) - RESERVE);
+    let next = stepUp(top, inc(top), steps);
+    for (let w = stepUp(next, inc(next), steps); top > 0 && w <= top * (1 + MAX_INCREASE) + 1e-9 && Math.min(...repsAt(w)) >= p.repMin; w = stepUp(w, inc(w), steps)) next = w;
+    const reps = top > 0 ? repsAt(next).map((r) => Math.max(p.repMin, Math.min(p.repMax, r))) : repeat(p.sets, () => p.repMin);
     const jump = fix(next - top);
     const bw = type === 'bodyweight' && top === 0;
     return {
       reason: 'increase',
       message: bw ? tr('Letztes Mal geschafft: heute mit {0} Zusatzgewicht', [fmtKg(next)]) : tr('Letztes Mal geschafft: heute +{0}', [fmtKg(jump)]),
+      sets: reps.map((r) => ({ weightKg: next, reps: r })),
+    };
+  }
+
+  // Nach einem leichteren Neustart jedes Training eine Stufe zurück: die alte Leistung ist belegt, dafür braucht es keine Rep-für-Rep-Steigerung
+  const old = rebuildFrom(history, p);
+  if (old && !input.growing && planned.length >= p.sets && planned.every((s) => (s.reps ?? 0) >= p.repMin)) {
+    const full = topWeight(old.sets);
+    const next = Math.min(full, stepUp(top, inc(top), steps));
+    return {
+      reason: 'increase',
+      message: next < full ? tr('Zurück zu deinen {0}: heute {1}', [fmtKg(full), fmtKg(next)]) : tr('Wieder bei deinen {0}', [fmtKg(full)]),
       sets: repeat(p.sets, () => ({ weightKg: next, reps: p.repMin })),
     };
   }
 
-  // Stagnation: letzte N Sessions gleiches Top-Gewicht und keine Verbesserung der Reps.
-  const recent = history.slice(-STAGNATION_SESSIONS);
-  if (recent.length === STAGNATION_SESSIONS && top > 0 && !input.growing) {
-    const sameWeight = recent.every((h) => topWeight(h.sets) === top);
-    const reps = recent.map((h) => repsAtTop(h.sets, p.sets));
-    const noProgress = reps.every((r, i) => i === 0 || r <= reps[i - 1]);
-    if (sameWeight && noProgress) {
-      const deload = floorToStep(top * DELOAD_FACTOR, inc(top * DELOAD_FACTOR), steps);
-      const w = deload < top ? deload : stepDown(top, inc(top), steps);
-      return {
-        reason: 'deload',
-        message: tr('{0}× keine Steigerung bei {1} – Deload auf {2} und neu aufbauen.', [STAGNATION_SESSIONS, fmtKg(top), fmtKg(w)]),
-        sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
-      };
-    }
+  if (stagnates(history, p) && !input.growing) {
+    const deload = floorToStep(top * DELOAD_FACTOR, inc(top * DELOAD_FACTOR), steps);
+    const w = deload < top ? deload : stepDown(top, inc(top), steps);
+    return {
+      reason: 'deload',
+      message: tr('{0}× keine Steigerung bei {1} – heute leichter mit {2}, dann zurück.', [STAGNATION_SESSIONS, fmtKg(top), fmtKg(w)]),
+      sets: repeat(p.sets, () => ({ weightKg: w, reps: p.repMin })),
+    };
   }
 
   // Gleiches Gewicht: insgesamt 1–2 Wdh. mehr als letztes Mal (ab 3 Sätzen 2), je Satz höchstens +1, von vorne verteilt (dort ist man noch frisch)

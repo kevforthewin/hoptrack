@@ -207,8 +207,8 @@ const SLIDES = [
   {
     visual: CarryVisual,
     kicker: tr('Mehrere Gyms'),
-    title: tr('50 kg sind nicht überall 50 kg.'),
-    text: tr('Jedes Gerät fühlt sich anders schwer an. HopTrack merkt sich dein Gewicht an jedem Gerät – und nimmt deinen Progress in jedes Gym mit.'),
+    title: tr('Neues Gym? Dein Progress kommt mit.'),
+    text: tr('Jedes Gerät fühlt sich anders schwer an. HopTrack merkt sich, was du wo schaffst, und schlägt dir das passende Gewicht vor.'),
   },
   {
     visual: StartVisual,

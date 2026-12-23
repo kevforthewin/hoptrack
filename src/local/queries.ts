@@ -1,7 +1,7 @@
 /** Lese-Abfragen für die Oberfläche (alle lokal, offline-fähig). */
 import { isTravel } from '../domain/travel';
 import { modelTitle } from '../catalog/catalog';
-import { growingElsewhere, isAssisted, progressElsewhere, startFromElsewhere } from '../domain/carry';
+import { elsewhere, isAssisted } from '../domain/strength';
 import { inputStep, loadStep } from '../domain/loadStep';
 import { shortGymName } from '../domain/gymName';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
@@ -9,7 +9,6 @@ import { computeTarget, floorToStep, STAGNATION_SESSIONS, type Prescription, typ
 import { estimateStartWeight, relatedVariants, type StartEstimate } from '../domain/startWeight';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
 import { tr } from '../i18n';
-import { fmtKg } from '../domain/units';
 import { alive, all, db, getMeta, patch, save } from './db';
 
 export const counted = (s: SetEntry) => !s.isWarmup && !s.excluded && !s.deletedAt;
@@ -162,8 +161,8 @@ export interface TargetInfo {
   target: Target;
   /** erstes Mal: Startgewicht geschätzt aus einer verwandten Variante (LH ↔ KH …) */
   estimate?: StartEstimate;
-  /** erstes Mal an diesem Gerät, die Übung aber schon woanders gemacht: Hinweis mit dem Gewicht von dort */
-  startHint?: string;
+  /** neues Gerät, die Übung aber schon woanders gemacht: erstes Set als Test, danach passt das Gewicht (nextAfterTest) */
+  test?: boolean;
 }
 
 /** Startgewicht aus der zuletzt trainierten verwandten Variante schätzen */
@@ -208,20 +207,13 @@ export async function targetFor(args: {
 
   // Progress aus anderen Gyms: nur Geräteübungen mit Gewicht (Free Weights haben ohnehin einen Verlauf über alle Gyms)
   const transfers = args.exercise.type === 'weight_reps' && !args.exercise.freeWeight && !args.travel && !isAssisted(args.exercise);
-  const elsewhere = levels.exercise.sessions;
   const keys = new Map(machines.map((m) => [m.id, m.deviceKey]));
-  const keyOf = (id: string) => keys.get(id) ?? id;
-  const carry = transfers && used ? progressElsewhere(used.sessions, elsewhere, keyOf) : undefined;
-  const third = used?.sessions.at(-STAGNATION_SESSIONS);
-  const growing = transfers && !!third && growingElsewhere(used!.sessions, elsewhere, keyOf, third.date);
-  const start = transfers && !used && args.startWeightKg === undefined ? startFromElsewhere(elsewhere, args.prescription.repMin) : undefined;
-  const startKg = start && floorToStep(start.weightKg, settable(start.weightKg), args.machine?.weightSteps);
-  const gymText = async (gymId: string | undefined) => {
-    const gym = gymId && gymId !== args.machine?.gymId ? await db.gyms.get(gymId) : undefined;
-    return gym && shortGymName(gym);
-  };
-  const carryGym = await gymText(carry?.gymId);
-  const startGym = await gymText(start?.gymId);
+  const own = used?.sessions ?? [];
+  const other = transfers
+    ? elsewhere(own, levels.exercise.sessions, (id) => keys.get(id) ?? id, args.prescription.repMin, own.at(-STAGNATION_SESSIONS)?.date)
+    : { growing: false as const };
+  const carryGym = other.carry?.gymId && other.carry.gymId !== args.machine?.gymId ? await db.gyms.get(other.carry.gymId) : undefined;
+  const startKg = other.startKg && args.startWeightKg === undefined ? floorToStep(other.startKg, settable(other.startKg), args.machine?.weightSteps) || undefined : undefined;
 
   const target = computeTarget({
     type: args.exercise.type,
@@ -229,17 +221,16 @@ export async function targetFor(args: {
     increment: args.machine?.weightStepKg ?? 2.5,
     incrementAt: (w) => loadStep(args.exercise, w, args.machine?.weightStepKg ?? 2.5),
     steps: args.machine?.weightSteps,
-    startWeight: args.startWeightKg ?? estimate?.weightKg ?? (startKg || undefined),
-    history: used?.sessions ?? [],
-    carry: carry && { factor: carry.factor, from: carryGym ? tr('in {0}', [carryGym]) : tr('an einem anderen Gerät'), step: settable },
-    growing,
+    startWeight: args.startWeightKg ?? estimate?.weightKg ?? startKg,
+    history: own,
+    carry: other.carry && { factor: other.carry.factor, from: carryGym ? tr('in {0}', [shortGymName(carryGym)]) : tr('an einem anderen Gerät'), step: settable },
+    growing: other.growing,
+    assisted: isAssisted(args.exercise),
   });
-  const startHint = !startKg
-    ? undefined
-    : startGym
-      ? tr('In {0} schaffst du {1}. Hier erst mal leichter antesten.', [startGym, fmtKg(start!.topKg)])
-      : tr('Am anderen Gerät schaffst du {0}. Hier erst mal leichter antesten.', [fmtKg(start!.topKg)]);
-  return { levels, used, target, estimate, startHint };
+  // Testset: bis zum oberen Ende der Rep-Range vorbelegt – gezählt wird, was wirklich ging
+  const test = !own.length && startKg !== undefined;
+  if (test) target.sets = target.sets.map((x) => ({ ...x, reps: args.prescription.repMax }));
+  return { levels, used, target, estimate, test };
 }
 
 export const prescriptionOf = (p?: PlanDayExercise): Prescription =>

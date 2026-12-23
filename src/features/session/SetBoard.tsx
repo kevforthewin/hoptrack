@@ -34,6 +34,8 @@ export function SetBoard({
   machine,
   sets,
   target,
+  test,
+  after,
   previous,
   bestBefore,
   rows,
@@ -47,6 +49,10 @@ export function SetBoard({
   machine?: GymMachine;
   sets: SetEntry[];
   target: WorkSet[];
+  /** neues Gerät: erstes Set ist ein Test (so viele Reps wie möglich) … */
+  test?: boolean;
+  /** … und daraus Gewicht und Reps für das nächste */
+  after?: WorkSet;
   /** Sets des letzten vergleichbaren Trainings */
   previous: WorkSet[];
   /** Bestwert vor diesem Training */
@@ -83,7 +89,7 @@ export function SetBoard({
   const last = numbered.at(-1) ?? work.at(-1);
   const plan = target[work.length] ?? target.at(-1) ?? {};
   const onPlan = !last || (plan.weightKg !== undefined ? last.weightKg === plan.weightKg : type === 'bodyweight' && !last.weightKg);
-  const next: WorkSet = onPlan ? plan : { weightKg: last.weightKg, reps: last.reps };
+  const next: WorkSet = after ?? (onPlan ? plan : { weightKg: last.weightKg, reps: last.reps });
   const nameOf = (i: number) => {
     const s = sets[i];
     if (s?.isWarmup) return tr('Warm-up');
@@ -120,9 +126,15 @@ export function SetBoard({
                 ? (prev.weightKg ?? 0) === (ref ?? 0)
                   ? tr('zuletzt {0}', [prev.reps ?? '–'])
                   : shortSet(type, prev)
-                : goal?.reps
-                  ? tr('Ziel {0}', [goal.reps])
-                  : '';
+                : test
+                  ? w === 0
+                    ? tr('Test')
+                    : after && !s
+                      ? tr('Ziel {0}', [after.reps ?? '–'])
+                      : ''
+                  : goal?.reps
+                    ? tr('Ziel {0}', [goal.reps])
+                    : '';
           return (
             <button
               key={s?.id ?? `o${i}`}
