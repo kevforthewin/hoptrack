@@ -168,7 +168,7 @@ export function useNextTargets(lifts: Lift[], exercises: Map<string, Exercise>):
         const texts = targets.map((t) => setText(ex.type, t.target.sets[0]));
         out.set(ex.id, {
           text: new Set(texts).size > 1 ? `L\u00a0${texts[0]}\nR\u00a0${texts[1]}` : texts[0],
-          lighter: targets.some((t) => t.target.reason === 'deload'),
+          lighter: targets.some((t) => t.target.reason === 'deload' || t.target.reason === 'pause'),
         });
       }
       return out;

@@ -36,8 +36,8 @@ describe('Links/Rechts → eine einseitige Übung', () => {
     expect((await all('planDayExercises')).length).toBe(1);
 
     const p = { sets: 3, repMin: 8, repMax: 12 };
-    const left = await targetFor({ exercise: ex[0], machine: machines[0], prescription: p, side: 'links' });
-    const right = await targetFor({ exercise: ex[0], machine: machines[0], prescription: p, side: 'rechts' });
+    const left = await targetFor({ exercise: ex[0], machine: machines[0], prescription: p, side: 'links', now: 0 });
+    const right = await targetFor({ exercise: ex[0], machine: machines[0], prescription: p, side: 'rechts', now: 0 });
     expect(left.target.sets[0].weightKg).toBeGreaterThan(40);
     expect(right.target.sets[0].weightKg).toBe(30);
   });

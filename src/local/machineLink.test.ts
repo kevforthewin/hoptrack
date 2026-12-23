@@ -16,15 +16,15 @@ describe('„Gleiches Gerät“ ohne Hersteller', () => {
     for (let i = 0; i < 3; i++) await save('sets', { sessionId: s.id, exerciseId: ex.id, machineId: a.id, setIndex: i, weightKg: 60, reps: 10, isWarmup: false, createdAt: 1 });
     const prescription = { sets: 3, repMin: 8, repMax: 12 };
 
-    expect((await targetFor({ exercise: ex, machine: b, prescription })).used).toBeNull();
+    expect((await targetFor({ exercise: ex, machine: b, prescription, now: 0 })).used).toBeNull();
     await linkMachines(b.id, a.id);
     const hm = await allHistMachines();
     expect(hm.find((m) => m.id === a.id)?.deviceKey).toBe(hm.find((m) => m.id === b.id)?.deviceKey);
-    const t = await targetFor({ exercise: ex, machine: b, prescription });
+    const t = await targetFor({ exercise: ex, machine: b, prescription, now: 0 });
     expect(t.used?.level).toBe('model');
     expect(t.target.sets[0].weightKg).toBeGreaterThanOrEqual(60);
 
     await unlinkMachine(b.id);
-    expect((await targetFor({ exercise: ex, machine: b, prescription })).used).toBeNull();
+    expect((await targetFor({ exercise: ex, machine: b, prescription, now: 0 })).used).toBeNull();
   });
 });

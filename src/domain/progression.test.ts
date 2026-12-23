@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTarget, floorToIncrement, type TargetInput, type WorkSet, nextAfterTest } from './progression';
+import { computeTarget, floorToIncrement, type TargetInput, type WorkSet, nextAfterTest, stepsDownTo } from './progression';
 
 const rx = { sets: 3, repMin: 8, repMax: 12 };
 const s = (weightKg: number, ...reps: number[]): WorkSet[] => reps.map((r) => ({ weightKg, reps: r }));
@@ -222,8 +222,8 @@ describe('computeTarget – wie viel mehr', () => {
   it('die geschafften Reps entscheiden: eine Stufe immer, höchstens +10 %', () => {
     expect(computeTarget(base([s(50, 12, 12, 12)])).sets[0].weightKg).toBe(52.5);
     expect(computeTarget(base([s(50, 20, 20, 20)])).sets).toEqual(s(55, 12, 12, 12));
-    // große Stufen: auch wenn eine Stufe mehr als 10 % ist
-    expect(computeTarget(base([s(20, 12, 12, 12)], { increment: 5 })).sets[0]).toEqual({ weightKg: 25, reps: 8 });
+    // eine Stufe geht auch über 10 %, solange der Sprung nicht riesig ist
+    expect(computeTarget(base([s(20, 12, 12, 12)])).sets[0]).toEqual({ weightKg: 22.5, reps: 8 });
   });
 
   it('verschiedene Gewichte je Set blockieren die Steigerung nicht', () => {
@@ -265,5 +265,61 @@ describe('nextAfterTest – neues Gerät', () => {
   it('echte Gewichtsstufen; ohne kleinere Stufe bleibt es', () => {
     expect(next(40, 20, [30, 40, 45, 50])).toEqual({ weightKg: 45, reps: 12 });
     expect(next(2.5, 2)).toEqual({ weightKg: 2.5, reps: 2 });
+  });
+});
+
+describe('computeTarget – große Gewichtsstufen', () => {
+  const show = (h: WorkSet[][]) => {
+    const t = computeTarget(base(h));
+    return `${t.reason} ${t.sets.map((x) => `${x.weightKg}×${x.reps}`).join(' ')}`;
+  };
+  it('10 → 12,5 kg: erst mehr Reps, dann die nächste Stufe', () => {
+    expect(show([s(10, 12, 12, 12)])).toBe('reps 10×13 10×13 10×12');
+    expect(computeTarget(base([s(10, 12, 12, 12)])).message).toBe('Erst 16 Reps, dann 12,5 kg');
+    expect(show([s(10, 16, 15, 14)])).toBe('increase 12.5×5 12.5×5 12.5×4');
+  });
+  it('geht es bei den Reps nicht weiter, trotzdem die nächste Stufe', () => {
+    expect(show([s(10, 14, 13, 13), s(10, 14, 13, 13), s(10, 14, 13, 13)])).toMatch(/^increase 12.5/);
+  });
+  it('leichter immer in ganzen Stufen vom eigenen Gewicht aus', () => {
+    expect(stepsDownTo(11, 9.9, 2.5)).toBe(8.5);
+    expect(stepsDownTo(60, 54, 2.5)).toBe(52.5);
+    expect(stepsDownTo(38.9, 35, 2.5, [29.8, 32, 34.3, 36.6, 38.9])).toBe(34.3);
+  });
+});
+
+describe('computeTarget – lange Pause', () => {
+  const after = (pauseWeeks: number, extra: Partial<TargetInput> = {}) => computeTarget(base([s(50, 10, 9, 8)], { pauseWeeks, ...extra }));
+  it('bis 4 Wochen normal weiter, danach leichter mit Testset', () => {
+    expect(after(3).reason).toBe('repeat');
+    const t = after(6);
+    expect(t.sets[0]).toEqual({ weightKg: 45, reps: 12 });
+    expect(t.message).toBe('6 Wochen Pause: Wie viele Reps schaffst du?');
+    expect(after(20).sets[0].weightKg).toBe(40);
+    expect(after(20).message).toMatch(/^5 Monate Pause/);
+  });
+  it('Körpergewicht: gleiche Reps als Test; Gegengewicht: mehr Unterstützung; Zeit: kürzer', () => {
+    expect(computeTarget(base([s(0, 10, 9)], { type: 'bodyweight', pauseWeeks: 6 })).sets[0]).toEqual({ weightKg: 0, reps: 10 });
+    expect(after(6, { assisted: true }).sets[0]).toEqual({ weightKg: 55, reps: 8 });
+    const plank = computeTarget({ ...base([], { type: 'time_distance', pauseWeeks: 6 }), history: [{ date: 1, sets: [{ durationSec: 60 }] }] });
+    expect(plank.sets[0].durationSec).toBe(55);
+  });
+  it('Kraft noch da → direkt zurück zum alten Gewicht, sonst passend, nie darüber', () => {
+    const next = (kg: number, reps: number) => nextAfterTest({ weightKg: kg, reps }, rx, () => 2.5, undefined, { weightKg: 50, reps: 10 });
+    expect(next(45, 15)).toEqual({ weightKg: 50, reps: 10 });
+    expect(next(45, 20)).toEqual({ weightKg: 50, reps: 10 });
+    expect(next(45, 10)).toEqual({ weightKg: 45, reps: 10 });
+    expect(next(45, 5).weightKg).toBe(37.5);
+  });
+  it('danach jedes Training eine Stufe zurück', () => {
+    const W = 7 * 86400000;
+    const t = computeTarget({
+      ...base([]),
+      history: [
+        { date: 0, sets: s(50, 10, 9, 8) },
+        { date: 6 * W, sets: s(45, 10, 9, 9) },
+      ],
+    });
+    expect(t).toMatchObject({ reason: 'increase', message: 'Zurück zu deinen 50 kg: heute 47,5 kg' });
   });
 });

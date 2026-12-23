@@ -12,7 +12,7 @@ import { MuscleShot } from '../../components/MuscleShot';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
-import { all, db } from '../../local/db';
+import { all, db, patch } from '../../local/db';
 import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { nextAfterTest, type Prescription } from '../../domain/progression';
@@ -111,12 +111,25 @@ export function ExerciseCard({
     setRemoving(false);
   };
 
-  const target = info && (deload ? applyDeload(info.target, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps, isAssisted(exercise)) : info.target);
+  const equip = info?.equip ?? 2.5;
+  const step = (w: number) => loadStep(exercise, w, equip);
+  const target = info && (deload ? applyDeload(info.target, step, machine?.weightSteps, isAssisted(exercise)) : info.target);
   const used = info?.used;
-  // neues Gerät: Das erste Set ist ein Test, danach richtet sich das Gewicht nach dem, was gerade ging
+  // neues Gerät oder lange Pause: Das erste Set ist ein Test, danach richtet sich das Gewicht nach dem, was gerade ging
   const testing = !!info?.test && !deload;
   const tested = testing ? sets.filter((s) => !s.isWarmup && s.setType !== 'drop' && !s.excluded).at(-1) : undefined;
-  const after = tested && nextAfterTest(tested, prescription, (w) => loadStep(exercise, w, machine?.weightStepKg || 2.5), machine?.weightSteps);
+  const after = tested && nextAfterTest(tested, prescription, step, machine?.weightSteps, info?.before);
+  // Vorschlag 52,5 kg, gemacht 50 oder 55: Hat das Gerät nur 5-kg-Stufen? Ein Tipp, und ab dann passen Vorschläge und −/+
+  const top = target?.sets[0]?.weightKg ?? 0;
+  const done = sets.filter((s) => !s.isWarmup && s.weightKg).map((s) => s.weightKg!);
+  const onlyFives =
+    !!machine &&
+    !machine.weightSteps?.length &&
+    equip === 2.5 &&
+    top % 5 !== 0 &&
+    done.length > 0 &&
+    [...done, ...(used?.sessions.flatMap((s) => s.sets.map((x) => x.weightKg ?? 0)) ?? [])].every((w) => w % 5 === 0) &&
+    Math.abs(done[0] - top) <= 2.5;
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
@@ -184,21 +197,30 @@ export function ExerciseCard({
   );
 
   // kurzer Hinweis nur, wenn heute etwas anders ist als sonst
-  const hint = !target
+  const hintText = !target
     ? ''
-    : target.reason === 'increase' || target.reason === 'carry' || (target.reason === 'deload' && !deload)
+    : target.reason === 'increase' || target.reason === 'carry' || target.reason === 'reps' || (target.reason === 'pause' && !testing) || (target.reason === 'deload' && !deload)
       ? target.message
       : testing
         ? after
           ? after.weightKg !== tested.weightKg
             ? tr('{0} Reps geschafft, weiter mit {1}.', [tested.reps ?? 0, fmtKg(after.weightKg!)])
             : ''
-          : tr('So viele saubere Reps, wie du schaffst')
+          : target.reason === 'pause'
+            ? target.message
+            : tr('So viele saubere Reps, wie du schaffst')
         : info?.estimate && !used
           ? tr('Gewicht geschätzt aus {0}', [trName(info.estimate.fromName)])
           : target.reason === 'first' && travelMachine
             ? [tr('Gewicht nach Gefühl'), orientationKg ? tr('zuhause zuletzt {0}', [fmtKg(orientationKg)]) : ''].filter(Boolean).join(' · ')
             : '';
+  const hint = onlyFives ? (
+    <button type="button" className="py-1" onClick={() => patch('gymMachines', machine.id, { weightStepKg: 5 })}>
+      {tr('Geht hier nur in 5-kg-Stufen?')} <span className="font-semibold text-slate-50 underline underline-offset-4">{tr('Ja')}</span>
+    </button>
+  ) : (
+    hintText
+  );
   const details = target && (
     <div className="mb-3 space-y-1.5 text-sm leading-snug text-slate-400">
       {!testing && (
@@ -206,7 +228,7 @@ export function ExerciseCard({
           <p>
             <span className="text-slate-200">{tr('Ziel:')}</span> {target.sets.map((x) => fmtSet(exercise.type, x)).join(' · ')}
           </p>
-          {target.message !== hint && <p>{target.message}</p>}
+          {target.message !== hintText && <p>{target.message}</p>}
         </>
       )}
       {!origin && <p>{tr('Vergleich: {0}', [levelText])}</p>}
@@ -299,6 +321,7 @@ export function ExerciseCard({
               key={side}
               exercise={exercise}
               machine={machine}
+              equip={equip}
               sets={sets}
               target={target.sets}
               test={testing}

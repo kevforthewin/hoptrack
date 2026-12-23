@@ -107,7 +107,7 @@ describe('Pläne aus Vorlagen', () => {
     for (const i of [1, 2, 3]) await save('sets', { sessionId: s1.id, exerciseId: 'db-curl', setIndex: i, isWarmup: false, createdAt: i, weightKg: 14, reps: 12 });
     const s2 = await save('sessions', { gymId: 'g', startedAt: 2, deload: true });
     for (const i of [1, 2]) await save('sets', { sessionId: s2.id, exerciseId: 'db-curl', setIndex: i, isWarmup: false, createdAt: 10 + i, weightKg: 12, reps: 10 });
-    const t = await targetFor({ exercise: ex, prescription: { sets: 3, repMin: 8, repMax: 12 } });
+    const t = await targetFor({ exercise: ex, prescription: { sets: 3, repMin: 8, repMax: 12 }, now: 0 });
     expect(t.used?.sessions).toHaveLength(1);
     expect(t.target.reason).toBe('increase');
   });

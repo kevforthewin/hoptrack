@@ -72,13 +72,13 @@ describe('Import aus der alten App', () => {
     const machine = await db.gymMachines.get('s1');
     expect(machine?.exerciseId).toBe('lat-pulldown');
     const ex = (await db.exercises.get('lat-pulldown'))!;
-    const info = await targetFor({ exercise: ex, machine: machine!, prescription: { sets: 3, repMin: 8, repMax: 12 } });
+    const info = await targetFor({ exercise: ex, machine: machine!, prescription: { sets: 3, repMin: 8, repMax: 12 }, now: 0 });
     expect(info.used?.level).toBe('machine');
     expect(info.target.reason).toBe('increase');
     expect(info.target.sets[0].weightKg).toBe(55);
     // Freihantel: Gym 1 nutzt Historie aus Gym 2
     const curl = (await db.exercises.get('db-curl'))!;
-    const c = await targetFor({ exercise: curl, machine: (await db.gymMachines.get('s4'))!, prescription: { sets: 3, repMin: 8, repMax: 12 } });
+    const c = await targetFor({ exercise: curl, machine: (await db.gymMachines.get('s4'))!, prescription: { sets: 3, repMin: 8, repMax: 12 }, now: 0 });
     expect(c.used?.level).toBe('free');
     // erneuter Import erzeugt keine Duplikate
     await importLegacy(backup);

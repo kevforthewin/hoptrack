@@ -1,13 +1,10 @@
 /**
- * Sinnvolle Gewichtsschritte je Übung – relativ zum aktuellen Gewicht.
+ * Gewichtsschritte: Vorschläge und −/+ nutzen dieselben – vorgeschlagen wird nur, was man auch einstellen kann.
  *
- * Problem: Eine feste Gerätestufe (z. B. 2,2 kg am Kabelzug) ist bei 6 kg Seitheben ein Sprung von +37 %,
- * bei 60 kg Latzug nur +4 %. Deshalb wird der Schritt nach Übungsart begrenzt:
- *  - Isolation (Seitheben, Curls, Trizeps, Fly, Beinstrecker …): höchstens ~17 %  → 6 kg → +1 kg
- *  - Grundübung Oberkörper (Drücken, Rudern, Latzug …):           höchstens ~10 %
- *  - Grundübung Beine (Beinpresse, Kniebeuge …):                   höchstens ~10 %, ab 100 kg 5 kg
- * Der Schritt wird auf „runde“ Werte gelegt (0,5 · 1 · 2 · 2,5 · 5 · 10 kg) und ist nie größer als die Gerätestufe.
- * Kurzhanteln: bis 10 kg in 1-kg-Schritten, darüber 2 kg (wenn das Gewicht auf 2er-Stufen liegt) oder die Gerätestufe (Standard 2,5 kg).
+ *  - Gerät: seine Gewichtsstufe (Standard 2,5 kg). Feinere Stufen lernt die App aus den Gewichten, die man schon benutzt hat (`usedStep`).
+ *  - Beinpresse, Kniebeuge … ab 100 kg: 5 kg
+ *  - Kurzhanteln: bis 10 kg in 1-kg-Schritten, darüber 2 kg (wenn das Gewicht auf 2er-Stufen liegt) oder 2,5 kg
+ * Ist die nächste Stufe im Verhältnis zu groß (10 → 12,5 kg), gibt es erst mehr Reps (progression.ts, BIG_STEP).
  */
 export type LoadClass = 'isolation' | 'upper' | 'lower';
 
@@ -91,35 +88,24 @@ export function loadClass(ex: ExLike): LoadClass {
   return ex.muscleGroup === 'Beine' || ex.muscleGroup === 'Gesäß' ? 'lower' : 'upper';
 }
 
-export const MAX_JUMP: Record<LoadClass, number> = { isolation: 0.17, upper: 0.1, lower: 0.1 };
-const NICE = [10, 5, 2.5, 2, 1, 0.5];
-
 const isDumbbell = (ex: ExLike) => ex.freeWeight && (/^db-|hammer-curl|lateral/.test(ex.id) || /kurzhantel|\bKH\b|hammercurl/i.test(ex.name));
 
-/** Gewichtsschritt bei Gewicht `w` (kg) für diese Übung; `equipStep` = Stufe des Geräts (Standard 2,5). */
+/** Gewichtsschritt bei Gewicht `w` (kg) für diese Übung; `equipStep` = Stufe des Geräts */
 export function loadStep(ex: ExLike, w: number, equipStep = 2.5): number {
   const equip = equipStep > 0 ? equipStep : 2.5;
-  if (!(w > 0)) return equip; // erstes Zusatzgewicht / unbekannt
-  if (isDumbbell(ex)) {
+  if (w > 0 && isDumbbell(ex)) {
     if (w < 10) return Math.min(1, equip);
     // Kurzhantel-Ständer gehen je Studio in 2er- (12, 14, 16 …) oder 2,5er-Schritten (12,5, 15, 17,5 …) – am aktuellen Gewicht erkennbar
     const on = (step: number) => Math.abs(w / step - Math.round(w / step)) < 1e-6;
     return on(2) && !on(2.5) ? 2 : equip;
   }
-  const cls = loadClass(ex);
-  if (cls === 'lower' && w >= 100) return Math.max(equip, 5);
-  const cap = w * MAX_JUMP[cls];
-  const rel = NICE.find((n) => n <= cap + 1e-9) ?? 0.5;
-  return Math.min(equip, rel);
+  return w >= 100 && loadClass(ex) === 'lower' ? Math.max(equip, 5) : equip;
 }
 
-/**
- * Schrittweite der −/+-Tasten beim Eintragen: die echte Stufe des Geräts (sonst braucht man von 0 auf 40 kg
- * achtzig Tipper). Die relative Begrenzung von loadStep gilt nur für Vorschläge. Kurzhanteln wie bei loadStep.
- */
-export function inputStep(ex: ExLike, w: number, equipStep = 2.5): number {
-  const equip = equipStep > 0 ? equipStep : 2.5;
-  if (isDumbbell(ex)) return loadStep(ex, w, equip);
-  if (loadClass(ex) === 'lower' && w >= 100) return Math.max(equip, 5);
-  return equip;
+/** Stufe eines Geräts aus den dort benutzten Gewichten: Wer 10 und 11 kg eingestellt hat, kann in 1-kg-Schritten steigern. */
+export function usedStep(ex: ExLike, equipStep: number, weights: number[]): number {
+  if (isDumbbell(ex)) return equipStep;
+  const w = [...new Set(weights)].filter((x) => x > 0).sort((a, b) => a - b);
+  const gaps = w.slice(1).map((x, i) => Math.round((x - w[i]) * 100) / 100);
+  return Math.min(equipStep, ...gaps.filter((d) => d >= 0.5));
 }

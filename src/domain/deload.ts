@@ -4,7 +4,7 @@ import { tr } from '../i18n';
  * Deload-Trainings zählen nicht für die Progression – danach geht es mit dem alten Ziel weiter.
  */
 import { addWeeks, weekStart } from './insights';
-import { floorToStep, roundToIncrement, type Target } from './progression';
+import { floorToStep, type Target } from './progression';
 
 export const DELOAD_WEIGHT = 0.9;
 
@@ -36,6 +36,9 @@ export function nextDeloadWeek(every: number | undefined, planStart: number | un
 /** Sets in einer Deload-Woche: ein Drittel weniger */
 export const deloadSets = (n: number) => Math.max(1, Math.round((n * 2) / 3));
 
+/** nächstgelegenes Gewicht zu `to`, von `w` aus in ganzen Stufen – so bleibt es einstellbar */
+const inSteps = (w: number, to: number, step: number) => Math.round((w + Math.round((to - w) / step) * step) * 1000) / 1000;
+
 /** Ziel für eine Deload-Woche: ein Drittel weniger Sätze, ~10 % weniger Gewicht */
 export function applyDeload(target: Target, increment: number | ((w: number) => number), steps?: number[], assisted = false): Target {
   const inc = (w: number) => (typeof increment === 'function' ? increment(w) : increment);
@@ -51,7 +54,7 @@ export function applyDeload(target: Target, increment: number | ((w: number) => 
       weightKg: s.weightKg
         ? steps?.length
           ? floorToStep(s.weightKg * factor, inc(s.weightKg * factor), steps)
-          : roundToIncrement(s.weightKg * factor, inc(s.weightKg * factor))
+          : inSteps(s.weightKg, s.weightKg * factor, inc(s.weightKg * factor))
         : s.weightKg,
     })),
   };

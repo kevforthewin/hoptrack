@@ -36,7 +36,7 @@ describe('Progress geht mit ins andere Gym', () => {
 
   it('zurück in Gym 1: mehr Gewicht mit Grund, aber nicht die Kilo aus Gym 2', async () => {
     const { ex, a } = await twoGyms();
-    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
     expect(t.used?.level).toBe('machine');
     expect(t.target).toMatchObject({ reason: 'carry', message: '+2,5 kg dank Progress in Gym 2' });
     expect(t.target.sets[0]).toEqual({ weightKg: 52.5, reps: 8 });
@@ -45,7 +45,7 @@ describe('Progress geht mit ins andere Gym', () => {
   it('danach zählt wieder, was man in Gym 1 geschafft hat', async () => {
     const { ex, a, train } = await twoGyms();
     await train(a, 30, 52.5, 8);
-    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
     expect(t.target.reason).toBe('repeat');
     expect(t.target.sets[0]).toEqual({ weightKg: 52.5, reps: 9 });
   });
@@ -53,7 +53,7 @@ describe('Progress geht mit ins andere Gym', () => {
   it('gematcht: dieselben Kilo in beiden Gyms', async () => {
     const { ex, a, b } = await twoGyms();
     await linkMachines(a.id, b.id);
-    const t = await targetFor({ exercise: ex, machine: a, prescription });
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
     expect(t.used?.level).toBe('model');
     expect(t.target.sets[0].weightKg).toBe(47.5);
   });
@@ -62,15 +62,15 @@ describe('Progress geht mit ins andere Gym', () => {
     const { ex } = await twoGyms();
     const g3 = await save('gyms', { name: 'Gym 3' });
     const c = await save('gymMachines', { gymId: g3.id, exerciseId: ex.id, label: 'Brustpresse', weightStepKg: 2.5 });
-    const t = await targetFor({ exercise: ex, machine: c, prescription });
+    const t = await targetFor({ exercise: ex, machine: c, prescription, now: 31 * DAY });
     expect(t.used).toBeNull();
     expect(t.target.sets[0]).toEqual({ weightKg: 40, reps: 12 });
     expect(t.test).toBe(true);
     // Gerät noch nicht angelegt (entsteht beim ersten Set): derselbe Vorschlag
-    expect(await targetFor({ exercise: ex, prescription })).toMatchObject({ test: true, target: { sets: t.target.sets } });
-    expect((await targetFor({ exercise: ex, prescription, travel: true })).target.sets[0].weightKg).toBeUndefined();
+    expect(await targetFor({ exercise: ex, prescription, now: 31 * DAY })).toMatchObject({ test: true, target: { sets: t.target.sets } });
+    expect((await targetFor({ exercise: ex, prescription, travel: true, now: 31 * DAY })).target.sets[0].weightKg).toBeUndefined();
     const assisted = { ...ex, name: 'Klimmzüge (unterstützt)' };
-    expect((await targetFor({ exercise: assisted, machine: c, prescription })).target.sets[0].weightKg).toBeUndefined();
+    expect((await targetFor({ exercise: assisted, machine: c, prescription, now: 31 * DAY })).target.sets[0].weightKg).toBeUndefined();
   });
 
   it('Machine Matching: nur Geräte aus anderen Gyms, an denen man trainiert hat', async () => {
@@ -81,5 +81,25 @@ describe('Progress geht mit ins andere Gym', () => {
     expect((await matchOptions(ex.id, a.gymId, a.id)).linked).toBe(b.id);
     await matchInGym(ex.id, a, undefined);
     expect((await matchOptions(ex.id, a.gymId, a.id)).linked).toBeUndefined();
+  });
+
+  it('lange Pause: Test mit weniger Gewicht – aber nicht, wenn man woanders trainiert hat', async () => {
+    const { ex, a, train } = await twoGyms();
+    // Gym 1 zuletzt an Tag 10, Gym 2 an Tag 26
+    expect((await targetFor({ exercise: ex, machine: a, prescription, now: 45 * DAY })).target.reason).toBe('carry');
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 70 * DAY });
+    expect(t).toMatchObject({ test: true, before: { weightKg: 50, reps: 8 }, target: { reason: 'pause', message: '6 Wochen Pause: Wie viele Reps schaffst du?' } });
+    expect(t.target.sets[0].weightKg).toBe(45);
+    await train(a, 68, 45, 10);
+    expect((await targetFor({ exercise: ex, machine: a, prescription, now: 70 * DAY })).target.message).toBe('Zurück zu deinen 50 kg: heute 47,5 kg');
+  });
+
+  it('Gewichtsstufe: einmal 51 kg benutzt → 1-kg-Schritte an diesem Gerät', async () => {
+    const { ex, a, train } = await twoGyms();
+    expect((await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY })).equip).toBe(2.5);
+    await train(a, 30, 51, 12);
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
+    expect(t.equip).toBe(1);
+    expect(t.target.sets[0].weightKg).toBe(54);
   });
 });

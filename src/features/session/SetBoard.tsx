@@ -5,10 +5,10 @@
  *   Gewicht mit −/+ (die Schrittweite steht dran), weil man nicht weiß, um wie viel es sich ändert; Reps als Zahlen zum Antippen.
  * - ein Knopf speichert; das Ziel bzw. das letzte Set ist schon eingestellt
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { tr } from '../../i18n';
-import { inputStep } from '../../domain/loadStep';
+import { loadStep } from '../../domain/loadStep';
 import { isBarbell } from '../../domain/plates';
 import { stepDown, stepUp, type WorkSet } from '../../domain/progression';
 import { fmtNumber, parseNum } from '../../domain/units';
@@ -32,6 +32,7 @@ export interface Saved {
 export function SetBoard({
   exercise,
   machine,
+  equip,
   sets,
   target,
   test,
@@ -47,9 +48,11 @@ export function SetBoard({
 }: {
   exercise: Exercise;
   machine?: GymMachine;
+  /** Gewichtsstufe des Geräts */
+  equip: number;
   sets: SetEntry[];
   target: WorkSet[];
-  /** neues Gerät: erstes Set ist ein Test (so viele Reps wie möglich) … */
+  /** neues Gerät oder lange Pause: erstes Set ist ein Test (so viele Reps wie möglich) … */
   test?: boolean;
   /** … und daraus Gewicht und Reps für das nächste */
   after?: WorkSet;
@@ -60,7 +63,7 @@ export function SetBoard({
   /** Kacheln insgesamt (gespeicherte und offene) */
   rows: number;
   /** was heute anders ist (z. B. „heute +2,5 kg“) – steht unter dem Knopf */
-  hint?: string;
+  hint?: ReactNode;
   saved?: Saved;
   /** direkt nach dem Speichern kurz gesperrt: ein Doppeltipp speichert nicht zwei Sets */
   locked?: boolean;
@@ -122,19 +125,19 @@ export function SetBoard({
                 : s.setType === 'drop'
                   ? tr('Drop-Set')
                   : tr('Bis Versagen')
-              : prev
-                ? (prev.weightKg ?? 0) === (ref ?? 0)
-                  ? tr('zuletzt {0}', [prev.reps ?? '–'])
-                  : shortSet(type, prev)
+              : test && w === 0
+                ? tr('Test')
                 : test
-                  ? w === 0
-                    ? tr('Test')
-                    : after && !s
-                      ? tr('Ziel {0}', [after.reps ?? '–'])
-                      : ''
-                  : goal?.reps
-                    ? tr('Ziel {0}', [goal.reps])
-                    : '';
+                  ? after && !s
+                    ? tr('Ziel {0}', [after.reps ?? '–'])
+                    : ''
+                  : prev
+                    ? (prev.weightKg ?? 0) === (ref ?? 0)
+                      ? tr('zuletzt {0}', [prev.reps ?? '–'])
+                      : shortSet(type, prev)
+                    : goal?.reps
+                      ? tr('Ziel {0}', [goal.reps])
+                      : '';
           return (
             <button
               key={s?.id ?? `o${i}`}
@@ -179,6 +182,7 @@ export function SetBoard({
         key={editing?.id ?? `${work.length}:${next.weightKg ?? ''}:${next.reps ?? ''}`}
         exercise={exercise}
         machine={machine}
+        equip={equip}
         start={editing ?? next}
         name={nameOf(sets.length)}
         hint={hint}
@@ -201,6 +205,7 @@ export function SetBoard({
 function Entry({
   exercise,
   machine,
+  equip,
   start,
   name,
   hint,
@@ -211,10 +216,11 @@ function Entry({
 }: {
   exercise: Exercise;
   machine?: GymMachine;
+  equip: number;
   start: WorkSet;
   /** Name des offenen Sets: „Set 2“ */
   name: string;
-  hint?: string;
+  hint?: ReactNode;
   editing?: { name: string; onOptions: () => void };
   saved?: Saved;
   locked?: boolean;
@@ -227,7 +233,7 @@ function Entry({
   const input = useRef<HTMLInputElement>(null);
   const plates = !!useToggle('plateCalc') && isBarbell(exercise);
   const label = bw ? tr('Zusatzgewicht') : tr('Gewicht');
-  const inc = (w: number) => inputStep(exercise, w, machine?.weightStepKg || 2.5);
+  const inc = (w: number) => loadStep(exercise, w, equip);
   const at = kg ?? 0;
   // Schritt nach unten am Zielgewicht bemessen, damit 7 → 6 und nicht 7 → 6,5 → …
   const down = stepDown(at, inc(Math.max(0, at - inc(at))), machine?.weightSteps);
