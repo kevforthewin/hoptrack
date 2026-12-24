@@ -2,7 +2,7 @@ import { tr } from '../i18n';
 /**
  * Trainingstag × Gym → Geräte und Hinweise für die Vorschau und den Start des Trainings.
  *
- * Im Plan stehen feste Übungen (Ersatz pro Gym schon eingerechnet). Gerät: zuletzt hier benutzt → bekanntes
+ * Im Plan stehen feste Übungen (Auswahl und Ersatz pro Gym schon eingerechnet, siehe gymPlan). Gerät: zuletzt hier benutzt → bekanntes
  * Modell → erstes erfasstes Gerät; Freihantel ohne Gerät.
  * Nur beim Anlegen aus einer Vorlage wird je Bewegungsplatz einmal eine Übung gewählt (pickTemplateDay).
  */
@@ -14,8 +14,6 @@ export interface DayInputItem {
   id: string;
   /** Übung in diesem Gym (Ersatz pro Gym schon eingerechnet) */
   exerciseId: string;
-  /** in diesem Gym ausgeblendet */
-  skipped?: boolean;
 }
 
 export interface DayContext {
@@ -41,7 +39,6 @@ export interface DayItem {
   reason: DayReason;
   /** bei „model-known“: Gym, aus dem du das Modell kennst */
   knownFrom?: string;
-  skipped: boolean;
 }
 
 export function pickMachine(exerciseId: string, ctx: DayContext): { machineId?: string; knownFrom?: string } {
@@ -96,7 +93,7 @@ export function resolveDay(items: DayInputItem[], ctx: DayContext): DayItem[] {
     let reason: DayReason = hasMachine(exerciseId, ctx) ? (ctx.lastHere.has(exerciseId) ? 'last-here' : 'machine') : ctx.freeWeight.has(exerciseId) ? 'free' : 'missing';
     const m = pickMachine(exerciseId, ctx);
     if (reason === 'machine' && m.knownFrom) reason = 'model-known';
-    return { id: it.id, exerciseId, machineId: m.machineId, reason, knownFrom: m.knownFrom, skipped: !!it.skipped };
+    return { id: it.id, exerciseId, machineId: m.machineId, reason, knownFrom: m.knownFrom };
   });
 }
 

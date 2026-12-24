@@ -10,6 +10,7 @@ import { Button, Card, IconButton, Modal } from '../../components/ui';
 import { encodePlan } from '../../domain/planShare';
 import { technikFor } from '../../domain/technik';
 import { all, getMeta, patch, remove, save, setMeta } from '../../local/db';
+import { daysInGym, planGym } from '../../local/gymPlan';
 import { exportPlan, planTitle, setActivePlan, suggestNextDay } from '../../local/plans';
 import { publicAppUrl } from '../../platform';
 import { useRestSec } from '../session/RestTimer';
@@ -24,10 +25,15 @@ const MAX_THUMBS = 6;
 export function PlanOverview({ plan, active }: { plan: Plan; active: boolean }) {
   const nav = useNavigate();
   const data = useLiveQuery(async () => {
-    const [days, pdes, exercises, next, goal] = await Promise.all([all('planDays'), all('planDayExercises'), all('exercises'), suggestNextDay(), getMeta<number>('weeklyGoal')]);
+    const [allDays, gymId, exercises, next, goal] = await Promise.all([all('planDays'), planGym(), all('exercises'), suggestNextDay(), getMeta<number>('weeklyGoal')]);
+    const days = allDays.filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order);
     return {
-      days: days.filter((d) => d.planId === plan.id).sort((a, b) => a.order - b.order),
-      pdes: pdes.sort((a, b) => a.order - b.order),
+      days,
+      gymId,
+      pdes: await daysInGym(
+        days.map((d) => d.id),
+        gymId,
+      ),
       exercises: new Map(exercises.map((e) => [e.id, e])),
       next,
       goal: goal ?? 3,
@@ -37,7 +43,7 @@ export function PlanOverview({ plan, active }: { plan: Plan; active: boolean }) 
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState(false);
   if (!data) return null;
-  const { days, pdes, exercises, next, goal } = data;
+  const { days, gymId, pdes, exercises, next, goal } = data;
   const filled = days.some((d) => pdes.some((p) => p.planDayId === d.id));
 
   return (
@@ -58,7 +64,7 @@ export function PlanOverview({ plan, active }: { plan: Plan; active: boolean }) 
         </div>
         {filled && (
           <div className="mt-3">
-            <PlanMuscles volume={volumeOfPlan(days, pdes, exercises, goal)} days={days} pdes={pdes} exercises={exercises} />
+            <PlanMuscles gymId={gymId} volume={volumeOfPlan(days, pdes, exercises, goal)} days={days} pdes={pdes} exercises={exercises} />
           </div>
         )}
         {active ? (
@@ -118,7 +124,7 @@ export function PlanOverview({ plan, active }: { plan: Plan; active: boolean }) 
       {/* Deload nur noch für alle, die ihn schon eingeschaltet haben (zum Ausschalten) */}
       {!!plan.deloadEvery && <DeloadCard plan={plan} />}
 
-      {menu && <PlanMenu plan={plan} onClose={() => setMenu(false)} />}
+      {menu && <PlanMenu plan={plan} gymId={gymId} onClose={() => setMenu(false)} />}
       {adding && (
         <DayDialog
           index={-1}
@@ -149,12 +155,12 @@ function Thumb({ exercise }: { exercise?: Exercise }) {
 }
 
 /** „…“ am Plan: alles, was den ganzen Plan betrifft */
-function PlanMenu({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+function PlanMenu({ plan, gymId, onClose }: { plan: Plan; gymId: string; onClose: () => void }) {
   const nav = useNavigate();
   const [renaming, setRenaming] = useState(false);
   const [msg, setMsg] = useState('');
   const share = async () => {
-    const url = `${publicAppUrl()}#/plan-import?d=${encodePlan(await exportPlan(plan.id))}`;
+    const url = `${publicAppUrl()}#/plan-import?d=${encodePlan(await exportPlan(plan.id, gymId))}`;
     try {
       if (navigator.share) await navigator.share({ title: tr('Trainingsplan: {0}', [plan.name]), url });
       else {

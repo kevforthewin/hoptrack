@@ -51,6 +51,7 @@ export function runSync(): Promise<void> {
         await repairSidedMerges();
         // Bewegungsplätze von einem Gerät mit älterer App-Version → feste Übungen
         await (await import('../local/plans')).fixSlotEntries();
+        await (await import('../local/gymPlan')).splitCollectedDays();
       }
       set({ state: 'idle', lastSyncAt: Date.now() });
     } catch (e) {

@@ -6,7 +6,7 @@ import { freeLabel } from '../../domain/labels';
  */
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronDown, Repeat2 } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
@@ -27,7 +27,6 @@ export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
   // Links/Rechts derselben Übung als eine Zeile
   const seen = new Set<string>();
   const visible = data.items.filter((i) => {
-    if (i.skipped) return false;
     const ex = data.ex.get(i.exerciseId);
     const { base, side } = splitSide(ex?.name ?? '');
     if (!side) return true;
@@ -55,7 +54,6 @@ export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
         .map((e) => splitName(trName(e!.name)).title),
     ),
   ];
-  const skipped = data.items.length - visible.length;
   if (!data.items.length) return null;
   return (
     <div className="rounded-2xl bg-black/40">
@@ -101,16 +99,6 @@ export function DayPreview({ dayId, gymId }: { dayId: string; gymId: string }) {
               );
             })}
           </ul>
-          {skipped > 0 && (
-            <p className="mt-1 flex items-start gap-1 text-xs text-slate-500">
-              <Repeat2 size={12} className="mt-0.5 shrink-0" />
-              <span>
-                {tr('{0}Übungen tauschst du im Training mit einem Tipp.', [
-                  skipped > 0 && tr(skipped === 1 ? '{0} Übung hier ausgeblendet. ' : '{0} Übungen hier ausgeblendet. ', [skipped]),
-                ])}
-              </span>
-            </p>
-          )}
         </div>
       )}
     </div>

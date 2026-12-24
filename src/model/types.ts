@@ -137,6 +137,8 @@ export interface PlanDayExercise extends Owned {
   insteadIn?: Record<string, string>;
   /** Supersatz: abwechselnd mit der Übung direkt darüber */
   supersetWithPrev?: boolean;
+  /** Gyms, in denen die Übung drankommt; ohne Angabe: in allen (siehe domain/gymPlan) */
+  gyms?: string[];
   /** Gyms, in denen diese Übung nicht angezeigt wird (z. B. weil es dort kein passendes Gerät gibt) */
   skipGyms?: string[];
 }

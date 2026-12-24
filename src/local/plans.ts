@@ -6,6 +6,7 @@ import type { Profile } from '../domain/recommend';
 import { planCatalog } from '../catalog/catalog';
 import { fixSlots } from '../domain/slotMigration';
 import { dayContext } from './dayPlan';
+import { daysInGym } from './gymPlan';
 import { planDuplicates } from '../domain/planDedupe';
 import { dueDay } from '../domain/planRotation';
 import { all, db, getMeta, patch, remove, save, setMeta } from './db';
@@ -116,12 +117,17 @@ export async function setDeloadThisWeek(on: boolean | null, now = Date.now()) {
   else await setMeta('deloadOverride', { week: weekStart(now), on } satisfies DeloadOverride);
 }
 
-/** Plan in das Teilen-Format umwandeln */
-export async function exportPlan(planId: string): Promise<SharedPlan> {
+/** Plan in das Teilen-Format umwandeln, mit den Übungen aus einem Gym */
+export async function exportPlan(planId: string, gymId = ''): Promise<SharedPlan> {
   const [plan, days, pdes, exercises, perWeek] = await Promise.all([
     db.plans.get(planId),
     all('planDays'),
-    all('planDayExercises'),
+    all('planDays').then((ds) =>
+      daysInGym(
+        ds.filter((d) => d.planId === planId).map((d) => d.id),
+        gymId,
+      ),
+    ),
     all('exercises'),
     getMeta<number>('weeklyGoal'),
   ]);
@@ -172,7 +178,7 @@ export async function importSharedPlan(p: SharedPlan) {
 /** Doppelte Übungen pro Trainingstag zusammenführen (z. B. aus einem importierten Plan für mehrere Gyms) */
 export async function dedupePlanEntries() {
   const { remove: rm, update } = planDuplicates(await all('planDayExercises'));
-  for (const u of update) await patch('planDayExercises', u.id, { sets: u.sets, skipGyms: u.skipGyms });
+  for (const u of update) await patch('planDayExercises', u.id, { sets: u.sets, skipGyms: u.skipGyms, ...('gyms' in u ? { gyms: u.gyms } : {}) });
   for (const id of rm) await remove('planDayExercises', id);
   return rm.length;
 }

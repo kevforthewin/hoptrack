@@ -4,14 +4,14 @@ import { plannedMinutes } from '../../domain/planBuilder';
 import { DEFAULT_REST_SEC } from '../session/RestTimer';
 import type { Exercise, PlanDayExercise } from '../../model/types';
 
-export interface PlanRow {
-  p: PlanDayExercise;
+export interface PlanRow<T extends PlanDayExercise = PlanDayExercise> {
+  p: T;
   /** Gegenstück bei Übungen, die links und rechts getrennt erfasst sind */
-  partner?: PlanDayExercise;
+  partner?: T;
 }
 
 /** Links/Rechts derselben Übung als eine Zeile */
-export function pairSides(list: PlanDayExercise[], exercises: Map<string, Exercise>): PlanRow[] {
+export function pairSides<T extends PlanDayExercise>(list: T[], exercises: Map<string, Exercise>): PlanRow<T>[] {
   const used = new Set<string>();
   const side = (p: PlanDayExercise) => splitSide(exercises.get(p.exerciseId)?.name ?? '');
   return list.flatMap((p) => {

@@ -6,6 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Modal } from '../../components/ui';
 import { ExerciseName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
+import { daysInGym, planGym } from '../../local/gymPlan';
 import { activePlan } from '../../local/plans';
 import { canonMuscle } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
@@ -23,7 +24,15 @@ export function MuscleSheet({ muscle, data, onClose, onOpen }: { muscle?: Muscle
   const plan = useLiveQuery(async () => {
     const p = await activePlan();
     const days = (await all('planDays')).filter((d) => d.planId === p?.id).sort((a, b) => a.order - b.order);
-    return { days, pdes: await all('planDayExercises') };
+    const gymId = await planGym();
+    return {
+      days,
+      gymId,
+      pdes: await daysInGym(
+        days.map((d) => d.id),
+        gymId,
+      ),
+    };
   }, []);
   return (
     <Modal open={!!muscle} onClose={onClose} title={m ? trName(m.muscle) : ''}>
@@ -55,7 +64,7 @@ export function MuscleSheet({ muscle, data, onClose, onOpen }: { muscle?: Muscle
               </ul>
             </>
           )}
-          {!!plan?.days.length && <MuscleOptions key={m.muscle} muscle={m.muscle} days={plan.days} pdes={plan.pdes} exercises={data.exercises} />}
+          {!!plan?.days.length && <MuscleOptions key={m.muscle} muscle={m.muscle} gymId={plan.gymId} days={plan.days} pdes={plan.pdes} exercises={data.exercises} />}
         </div>
       )}
     </Modal>

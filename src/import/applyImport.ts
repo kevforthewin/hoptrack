@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { mergeSidedPairs } from '../local/dedupe';
-import { all, currentUserId, db, save } from '../local/db';
+import { splitCollectedDays } from '../local/gymPlan';
+import { all, currentUserId, db, save, setMeta } from '../local/db';
 import { isoOf } from '../domain/dashboard';
 import { newExerciseFrom } from '../domain/newExercise';
 import { cardioKindOf, matchExternal, type ExternalFile, type ExternalSet } from './externalCsv';
@@ -22,6 +23,8 @@ export async function importLegacy(json: unknown) {
   }
   // „X (links)“ / „X (rechts)“ → eine einseitige Übung
   await mergeSidedPairs();
+  await setMeta('gymLists', false);
+  await splitCollectedDays();
   return { ...plan.stats, rows: n, sessions: plan.rows.sessions.length, sets: plan.rows.sets.length };
 }
 
@@ -57,6 +60,9 @@ export async function restoreOwnBackup(json: unknown) {
   // Einstellungen (Wochenziel, aktiver Plan, angeheftete Charts …)
   const meta = json.tables.meta;
   if (Array.isArray(meta)) for (const m of meta) if (typeof m.key === 'string') await db.meta.put(m as never);
+  // Sicherung von vor der Umstellung auf Übungen je Gym
+  if (restored && Array.isArray(meta) && !meta.some((m) => m.key === 'gymLists')) await setMeta('gymLists', false);
+  await splitCollectedDays();
   return { restored, sessions };
 }
 

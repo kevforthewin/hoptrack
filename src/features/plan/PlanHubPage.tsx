@@ -11,6 +11,8 @@ import { Button, Card, PageHeader, SectionHeader } from '../../components/ui';
 import { all, db, getMeta } from '../../local/db';
 import { activePlan, planTitle } from '../../local/plans';
 import { myGyms } from '../../local/queries';
+import { usePlanGym } from '../../local/gymPlan';
+import { PlanGymPicker } from './PlanGymPicker';
 import { NewPlanModal } from './NewPlanModal';
 import { PlanOverview } from './PlanOverview';
 import { AddGymModal } from '../gyms/AddGymModal';
@@ -28,7 +30,8 @@ export function PlanHubPage() {
   }, []);
   const [picker, setPicker] = useState(false);
   const guideSeen = useGuideSeen();
-  if (!data || guideSeen === undefined) return null;
+  const where = usePlanGym();
+  if (!data || !where || guideSeen === undefined) return null;
   const { plans, active } = data;
   const others = plans.filter((p) => p.id !== active?.id);
   // Einladung oben nur für Neue, sonst steht der Guide unten zum Nachlesen
@@ -39,6 +42,7 @@ export function PlanHubPage() {
       <PageHeader title={tr('Plan')} profile />
       <div className="space-y-6">
         {guideFirst && <GuideTile seen={false} />}
+        {plans.length > 0 && where.gyms.length > 1 && <PlanGymPicker {...where} />}
         <section>
           {plans.length > 0 && <SectionHeader title={tr('Aktiver Plan')} action={tr('Neuer Plan')} onAction={() => setPicker(true)} />}
           {active ? (

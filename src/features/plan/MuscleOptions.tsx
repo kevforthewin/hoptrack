@@ -6,12 +6,23 @@ import { MuscleTile } from '../../components/MuscleIcon';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { canonMuscle } from '../../domain/planVolume';
-import { defaultReps } from '../../domain/slots';
-import { save } from '../../local/db';
+import { addToDay } from '../../local/gymPlan';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
 
-/** Übungen mit diesem Hauptmuskel, mit einem Tipp in einen Trainingstag – auch im Fortschritt bei „kommt zu kurz“ */
-export function MuscleOptions({ muscle, days, pdes, exercises }: { muscle: string; days: PlanDay[]; pdes: PlanDayExercise[]; exercises: Map<string, Exercise> }) {
+/** Übungen mit diesem Hauptmuskel (`pdes`: der Plan im Gym `gymId`), mit einem Tipp in einen Trainingstag – auch im Fortschritt bei „kommt zu kurz“ */
+export function MuscleOptions({
+  muscle,
+  gymId,
+  days,
+  pdes,
+  exercises,
+}: {
+  muscle: string;
+  gymId: string;
+  days: PlanDay[];
+  pdes: PlanDayExercise[];
+  exercises: Map<string, Exercise>;
+}) {
   const [pick, setPick] = useState<string>();
   const [added, setAdded] = useState<string[]>([]);
   const dayName = new Map(days.map((d) => [d.id, d.name]));
@@ -34,8 +45,7 @@ export function MuscleOptions({ muscle, days, pdes, exercises }: { muscle: strin
     .slice(0, 10);
 
   const add = async (exerciseId: string, dayId: string) => {
-    const count = pdes.filter((p) => p.planDayId === dayId).length;
-    await save('planDayExercises', { planDayId: dayId, exerciseId, order: count, ...defaultReps(exerciseId) });
+    await addToDay(dayId, gymId, exerciseId);
     setAdded((a) => [...a, exerciseId]);
     setPick(undefined);
   };

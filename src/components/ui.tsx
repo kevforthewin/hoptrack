@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { useAvatar } from '../local/avatar';
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ButtonHTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { velocityTracker } from './motion';
 import { lockScroll } from '../local/viewportFix';
 import { createPortal } from 'react-dom';
@@ -155,7 +155,8 @@ export function Modal({ open, onClose, title, children, tall }: { open: boolean;
   // Escape schließt nur das oberste Fenster (zuletzt geöffnet = oben auf dem Stapel)
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  useEffect(() => {
+  // vor dem ersten Bild anmelden: sonst ginge ein sofortiges Escape verloren
+  useLayoutEffect(() => {
     if (!open) return;
     const token = {};
     modalStack.push(token);

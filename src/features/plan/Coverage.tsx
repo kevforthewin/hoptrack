@@ -53,7 +53,19 @@ export function Coverage({ volume, more }: { volume: MuscleVolume[]; more?: bool
 }
 
 /** Figur antippen: Sets pro Woche je Muskel (wenig zuerst), Muskel antippen: passende Übung in einen Tag übernehmen */
-export function PlanMuscles({ volume, days, pdes, exercises }: { volume: MuscleVolume[]; days: PlanDay[]; pdes: PlanDayExercise[]; exercises: Map<string, Exercise> }) {
+export function PlanMuscles({
+  volume,
+  gymId,
+  days,
+  pdes,
+  exercises,
+}: {
+  volume: MuscleVolume[];
+  gymId: string;
+  days: PlanDay[];
+  pdes: PlanDayExercise[];
+  exercises: Map<string, Exercise>;
+}) {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<string>();
   const supply = volume.map((v) => ({ muscle: v.muscle, sets: Number(v.sets.toFixed(1)), min: v.min, enough: v.sets >= v.min, minor: v.minor, from: [] }));
@@ -69,7 +81,7 @@ export function PlanMuscles({ volume, days, pdes, exercises }: { volume: MuscleV
         {m ? (
           <>
             <SupplyBar m={m} label={tr('Sets pro Woche')} />
-            <MuscleOptions key={m.muscle} muscle={m.muscle} days={days} pdes={pdes} exercises={exercises} />
+            <MuscleOptions key={m.muscle} muscle={m.muscle} gymId={gymId} days={days} pdes={pdes} exercises={exercises} />
             <button type="button" className="mt-3 w-full py-2 text-sm font-semibold text-slate-400" onClick={() => setSel(undefined)}>
               {tr('Alle Muskeln')}
             </button>

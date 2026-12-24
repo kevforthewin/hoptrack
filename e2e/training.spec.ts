@@ -76,16 +76,25 @@ test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtb
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
 
-  // im Plan: „in Iron Gym Test: Hackenschmidt“
+  // im Plan steht der Ersatz an derselben Stelle
   await page.getByRole('button', { name: 'Zurück' }).click();
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('link', { name: /^Full Body A/ }).click();
-  await expect(page.getByText(/in Iron Gym Test: Hackenschmidt/)).toBeVisible();
+  const swapped = page.getByRole('button', { name: /^Hackenschmidt.* bearbeiten$/ });
+  await expect(swapped).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Beinpresse bearbeiten' })).toHaveCount(0);
 
-  // zurücksetzen über das Bearbeiten-Fenster
-  await page.getByRole('button', { name: 'Beinpresse bearbeiten' }).click();
-  await page.getByRole('button', { name: /In Iron Gym Test wieder Beinpresse/ }).click();
-  await expect(page.getByText(/in Iron Gym Test: Hackenschmidt/)).toHaveCount(0);
+  // zurücksetzen wie jeden Tausch
+  await swapped.click();
+  await page.getByRole('button', { name: 'Andere Übung wählen' }).click();
+  await page.getByPlaceholder(/Übung suchen/).fill('Beinpresse');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Beinpresse$/ })
+    .first()
+    .click();
+  await expect(page.getByRole('button', { name: 'Beinpresse bearbeiten' })).toBeVisible();
+  await expect(swapped).toHaveCount(0);
 });
 
 test('Übungsmenü: Andere Übung, Technik, Verlauf, Heute weglassen', async ({ page }) => {

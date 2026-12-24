@@ -23,6 +23,7 @@ import { DayIcon } from '../../components/DayIcon';
 import { dayBackground } from '../../domain/palette';
 import { shortGymName } from '../../domain/gymName';
 import type { Gym } from '../../model/types';
+import { keepGymList } from '../../local/gymPlan';
 import { sessionMappingFor } from '../../local/dayPlan';
 
 export function HomePage() {
@@ -80,6 +81,7 @@ export function HomePage() {
 
   const go = async (dayId: string) => {
     const deload = (await deloadState()).active;
+    if (dayId && !travel) await keepGymList(dayId, validGym);
     // Vorschlag aus der Vorschau übernehmen: Übung je Bewegungsplatz und Gerät je Übung
     // unterwegs: Plan wie im zuletzt besuchten Gym (Übungen und Ersatz), aber ohne dessen Geräte
     const base = travel ? await travelBaseGym() : '';

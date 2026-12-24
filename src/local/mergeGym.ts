@@ -20,7 +20,8 @@ export async function mergeSuggestions(gym: Gym): Promise<Gym[]> {
   return catalog
     .map((g) => {
       const m = norm(g.name);
-      const score = m === n ? 3 : m.includes(n) || n.includes(m) ? 2 : (gym.chain && g.chain === gym.chain) || g.name.toLowerCase().startsWith(gym.name.toLowerCase().split(/\s/)[0]) ? 1 : 0;
+      const score =
+        m === n ? 3 : m.includes(n) || n.includes(m) ? 2 : (gym.chain && g.chain === gym.chain) || g.name.toLowerCase().startsWith(gym.name.toLowerCase().split(/\s/)[0]) ? 1 : 0;
       return { g, score };
     })
     .filter((x) => x.score > 0)
@@ -39,6 +40,14 @@ export async function mergeGymInto(fromId: string, toId: string) {
   for (const m of machines.filter((x) => !x.deletedAt)) await patch('gymMachines', m.id, { gymId: toId });
   for (const s of sessions.filter((x) => !x.deletedAt)) await patch('sessions', s.id, { gymId: toId });
   for (const c of cardio.filter((x) => x.gymId === fromId)) await patch('cardio', c.id, { gymId: toId });
+  // Plan: Auswahl und Ersatz des alten Eintrags gelten jetzt für den neuen
+  const moved = (list?: string[]) => list && [...new Set(list.map((g) => (g === fromId ? toId : g)))];
+  for (const p of await all('planDayExercises')) {
+    if (!p.gyms?.includes(fromId) && !p.skipGyms?.includes(fromId) && !p.insteadIn?.[fromId]) continue;
+    const { [fromId]: swap, ...rest } = p.insteadIn ?? {};
+    const insteadIn = swap ? { [toId]: swap, ...rest } : rest;
+    await patch('planDayExercises', p.id, { gyms: moved(p.gyms), skipGyms: moved(p.skipGyms), insteadIn: Object.keys(insteadIn).length ? insteadIn : undefined });
+  }
   await addMyGym(toId);
   for (const l of links.filter((x) => x.gymId === fromId)) await remove('userGyms', l.id);
   const old = await db.gyms.get(fromId);

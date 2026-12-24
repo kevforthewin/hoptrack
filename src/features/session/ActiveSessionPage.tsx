@@ -24,8 +24,9 @@ import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { lastMachineFor, matchInGym, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
+import { addToDay, dayInGym, removeFromDay } from '../../local/gymPlan';
 import { planDayForGym } from '../../local/dayPlan';
-import { alternativesFor, defaultReps, isCompound } from '../../domain/slots';
+import { alternativesFor, isCompound } from '../../domain/slots';
 import { ReplaceExerciseModal } from './ReplaceExerciseModal';
 import { isCardioExercise, type CardioEntry, type Exercise, type GymMachine, type PlanDayExercise, type SetEntry, type Split } from '../../model/types';
 import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
@@ -81,9 +82,15 @@ export function ActiveSessionPage() {
   const travelSession = isTravel(data?.session.gymId);
   const baseGym = useLiveQuery(async () => (travelSession && data ? travelBaseGym(data.session.startedAt) : ''), [travelSession, data?.session.startedAt]);
   const planGym = travelSession ? baseGym : data?.session.gymId;
+  /** Übungen dieses Tages in diesem Gym: Plan-Eintrag → Übung dort */
+  const dayId = data?.session.planDayId;
+  const here = useLiveQuery(
+    async () => (planGym === undefined ? undefined : new Map((dayId ? await dayInGym(dayId, planGym) : []).map((p) => [p.id, p.exerciseId]))),
+    [dayId, planGym],
+  );
   // erst zeigen, wenn klar ist, welche Übungen weggelassen sind (sonst blitzen kurz alle auf) – danach nie wieder ausblenden
   const planReady = useRef(false);
-  if (planGym !== undefined) planReady.current = true;
+  if (here) planReady.current = true;
   const [picking, setPicking] = useState<Unit | null>(null);
   // „In Gym X weglassen“ ergibt nur Sinn, wenn du in mehr als einem Gym trainierst
   const gymCount = useLiveQuery(async () => (await myGyms()).length, []);
@@ -127,7 +134,12 @@ export function ActiveSessionPage() {
     if (!data) return [];
     const { session, pdes, sets, exercises } = data;
     // Ersatz (im Gym gemerkt oder nur heute) steht in exerciseFor
-    const planUnits = pdes.map((p) => ({ key: p.id, exercise: exercises.get(session.exerciseFor?.[p.id] || p.exerciseId)!, pde: p })).filter((u) => u.exercise);
+    const used = new Set([...Object.keys(session.exerciseFor ?? {}), ...(session.shown ?? []), ...(session.skipped ?? [])]);
+    const done = new Set(sets.map((s) => s.exerciseId));
+    const planUnits = pdes
+      .map((p) => ({ key: p.id, exercise: exercises.get(session.exerciseFor?.[p.id] || here?.get(p.id) || p.exerciseId)!, pde: p }))
+      // Übungen, die nur in anderen Gyms drankommen, gehören nicht zu diesem Training – außer sie wurden hier schon gemacht
+      .filter((u) => u.exercise && (!here || here.has(u.key) || used.has(u.key) || done.has(u.exercise.id)));
     const extraKeys = (session.order ?? []).filter((k) => k.startsWith('ex:'));
     const extras = extraKeys.map((k) => ({ key: k, exercise: exercises.get(exOfKey(k))! })).filter((u) => u.exercise);
     // Sätze ohne passende Einheit (z. B. importiert) als eigene Einheiten zeigen
@@ -145,21 +157,21 @@ export function ActiveSessionPage() {
       .map((u, i) => ({ u, i }))
       .sort((a, b) => rank(a.u.key) - rank(b.u.key) || a.i - b.i)
       .map((x) => x.u);
-  }, [data]);
+  }, [data, here]);
 
   // Ersatz pro Gym übernehmen (falls das Training nicht über die Vorschau gestartet wurde) und Geräte zuordnen
   // (zuletzt in diesem Gym genutztes Gerät der Übung)
   useEffect(() => {
-    if (!data || planGym === undefined) return;
+    if (!data || !here || planGym === undefined) return;
     const ef = data.session.exerciseFor ?? {};
     const mf = data.session.machineFor ?? {};
     const gymId = planGym;
-    const insteadMissing = units.filter((u) => u.pde?.insteadIn?.[gymId] && !(u.key in ef));
+    const insteadMissing = units.filter((u) => u.pde && here.has(u.key) && here.get(u.key) !== u.pde.exerciseId && !(u.key in ef));
     const machineMissing = units.filter((u) => !(u.key in mf) && !insteadMissing.includes(u));
     if (!insteadMissing.length && !machineMissing.length) return;
     (async () => {
       const nextEf = { ...ef };
-      for (const u of insteadMissing) nextEf[u.key] = u.pde!.insteadIn![gymId];
+      for (const u of insteadMissing) nextEf[u.key] = here.get(u.key)!;
       const planned = data.session.planDayId ? await planDayForGym(data.session.planDayId, gymId) : [];
       const nextMf = { ...mf };
       for (const u of machineMissing) {
@@ -171,7 +183,7 @@ export function ActiveSessionPage() {
       const changed = Object.keys(nextEf).length !== Object.keys(ef).length || Object.keys(nextMf).length !== Object.keys(mf).length;
       if (changed) await patch('sessions', data.session.id, { exerciseFor: nextEf, machineFor: nextMf });
     })();
-  }, [data, units, planGym, travelSession]);
+  }, [data, units, here, planGym, travelSession]);
 
   // Supersatz: nach einem Satz direkt zur nächsten Übung des Supersatzes springen (abwechselnd)
   const newest = data?.sets.reduce<SetEntry | undefined>((a, x) => (!a || x.createdAt > a.createdAt ? x : a), undefined);
@@ -334,7 +346,7 @@ export function ActiveSessionPage() {
       hasMachineInGym: machines.some((m) => m.exerciseId === u.exercise.id),
       workSets: setsOf(u).filter((s) => !s.isWarmup).length,
       side: splitSide(u.exercise.name).side,
-      gymExcluded: !!planGym && !!u.pde?.skipGyms?.includes(planGym),
+      gymExcluded: !!u.pde && !!here && !here.has(u.key),
     })),
     session.skipped,
     session.shown,
@@ -355,21 +367,17 @@ export function ActiveSessionPage() {
   // Plan dauerhaft anpassen
   const excludeInGym = async (u: Unit) => {
     if (!u.pde) return;
-    await patch('planDayExercises', u.pde.id, { skipGyms: [...(u.pde.skipGyms ?? []).filter((g) => g !== session.gymId), session.gymId] });
-    await patch('sessions', session.id, { shown: (session.shown ?? []).filter((k) => k !== u.key) });
+    await removeFromDay(u.pde.id, session.gymId);
+    const { [u.key]: _, ...exerciseFor } = session.exerciseFor ?? {};
+    await patch('sessions', session.id, { shown: (session.shown ?? []).filter((k) => k !== u.key), exerciseFor });
   };
   const removeFromPlan = (u: Unit) => u.pde && remove('planDayExercises', u.pde.id);
   const addToPlan = async (u: Unit) => {
     if (!day) return;
-    const row = await save('planDayExercises', {
-      planDayId: day.id,
-      exerciseId: u.exercise.id,
-      order: data.pdes.length,
-      ...defaultReps(u.exercise.id, u.exercise.type),
-    });
-    const nextMf = { ...mf, [row.id]: mf[u.key] ?? '' };
+    const rowId = await addToDay(day.id, planGym ?? session.gymId, u.exercise.id);
+    const nextMf = { ...mf, [rowId]: mf[u.key] ?? '' };
     delete nextMf[u.key];
-    await patch('sessions', session.id, { order: units.map((x) => (x.key === u.key ? row.id : x.key)), machineFor: nextMf });
+    await patch('sessions', session.id, { order: units.map((x) => (x.key === u.key ? rowId : x.key)), machineFor: nextMf });
   };
 
   const work = sets.filter((s) => !s.isWarmup);

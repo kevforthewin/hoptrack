@@ -6,6 +6,7 @@ import { shortGymName } from '../domain/gymName';
  */
 import { preferMachinesFor, resolveDay, type DayContext, type DayItem } from '../domain/dayPlan';
 import { all, db } from './db';
+import { dayInGym } from './gymPlan';
 import { deviceKeys } from './queries';
 
 export interface DayPreviewItem extends DayItem {
@@ -48,10 +49,9 @@ export async function dayContext(gymId: string) {
 
 /** Übungen und Geräte für einen Plantag in einem Gym */
 export async function planDayForGym(dayId: string, gymId: string): Promise<DayPreviewItem[]> {
-  const pdes = (await db.planDayExercises.where('planDayId').equals(dayId).toArray()).filter((p) => !p.deletedAt).sort((a, b) => a.order - b.order);
   const { ctx, sets, sessionById } = await dayContext(gymId);
   const items = resolveDay(
-    pdes.map((p) => ({ id: p.id, exerciseId: p.insteadIn?.[gymId] ?? p.exerciseId, skipped: !!p.skipGyms?.includes(gymId) })),
+    (await dayInGym(dayId, gymId)).map((p) => ({ id: p.id, exerciseId: p.exerciseId })),
     ctx,
   );
   // letzter Arbeitssatz: erst dieses Gerät, sonst die Übung allgemein

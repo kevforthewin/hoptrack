@@ -12,9 +12,10 @@ export interface DedupeRow {
   sets: number;
   slotId?: string;
   skipGyms?: string[];
+  gyms?: string[];
 }
 
-export function planDuplicates<T extends DedupeRow>(rows: T[]): { remove: string[]; update: { id: string; sets: number; skipGyms?: string[] }[] } {
+export function planDuplicates<T extends DedupeRow>(rows: T[]): { remove: string[]; update: { id: string; sets: number; skipGyms?: string[]; gyms?: string[] }[] } {
   const groups = new Map<string, T[]>();
   for (const r of [...rows].sort((a, b) => a.order - b.order)) {
     if (r.slotId) continue; // Vorlagen-Plätze bleiben, wie sie sind
@@ -22,14 +23,17 @@ export function planDuplicates<T extends DedupeRow>(rows: T[]): { remove: string
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
   const remove: string[] = [];
-  const update: { id: string; sets: number; skipGyms?: string[] }[] = [];
+  const update: { id: string; sets: number; skipGyms?: string[]; gyms?: string[] }[] = [];
   for (const g of groups.values()) {
     if (g.length < 2) continue;
     const [keep, ...rest] = g;
     const sets = Math.max(...g.map((r) => r.sets));
     const skip = g.map((r) => new Set(r.skipGyms ?? [])).reduce((a, b) => new Set([...a].filter((x) => b.has(x))));
     const skipGyms = skip.size ? [...skip] : undefined;
-    if (sets !== keep.sets || (keep.skipGyms ?? []).length !== skip.size) update.push({ id: keep.id, sets, skipGyms });
+    // eine der Zeilen gilt überall → überall, sonst in allen genannten Gyms
+    const gyms = g.every((r) => r.gyms) ? [...new Set(g.flatMap((r) => r.gyms!))] : undefined;
+    if (sets !== keep.sets || (keep.skipGyms ?? []).length !== skip.size || keep.gyms?.length !== gyms?.length)
+      update.push({ id: keep.id, sets, skipGyms, ...(keep.gyms || gyms ? { gyms } : {}) });
     remove.push(...rest.map((r) => r.id));
   }
   return { remove, update };

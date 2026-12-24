@@ -1,6 +1,6 @@
 import { tn, tr, trName } from '../../i18n';
 import { gymDisplayName, isTravel, travelName } from '../../domain/travel';
-import { defaultReps } from '../../domain/slots';
+import { addToDay, dayInGym } from '../../local/gymPlan';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, MapPin, Share, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui
 import { alive, all, db, patch, save } from '../../local/db';
 import { activePlan, setActivePlan } from '../../local/plans';
 import { dayFromSession } from '../../domain/sessionToDay';
-import { allHistMachines, counted, exerciseHistSets } from '../../local/queries';
+import { allHistMachines, counted, exerciseHistSets, travelBaseGym } from '../../local/queries';
 import { bestLevel, historyLevels } from '../../domain/history';
 import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
 import { fmtDate, fmtMinutes } from '../../domain/units';
@@ -87,12 +87,11 @@ export function SummaryPage() {
     const cardio = (await db.cardio.toArray()).filter((c) => c.sessionId === id && !c.deletedAt);
     // im Training dazugenommene Übungen, die (noch) nicht im Plan-Tag stehen
     const extras: { exerciseId: string; name: string; sets: number }[] = [];
-    let planCount = 0;
+    const planGymId = isTravel(session.gymId) ? await travelBaseGym(session.startedAt) : session.gymId;
     if (day) {
-      const pdes = (await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive);
-      planCount = pdes.length;
-      // im Plan = feste Übung, jede Alternative eines Bewegungsplatzes und was im Training für einen Platz gewählt/getauscht wurde
-      const inPlan = new Set([...pdes.flatMap((p) => [p.exerciseId, ...Object.values(p.insteadIn ?? {})]), ...Object.values(session.exerciseFor ?? {})]);
+      const pdes = await dayInGym(day.id, planGymId);
+      // im Plan = Übung in diesem Gym, ihre Vorlage und was im Training dafür gewählt/getauscht wurde
+      const inPlan = new Set([...pdes.flatMap((p) => [p.exerciseId, p.rowExerciseId]), ...Object.values(session.exerciseFor ?? {})]);
       const work = sets.filter(counted).filter((x) => !x.isWarmup && !inPlan.has(x.exerciseId));
       for (const exId of new Set(work.map((x) => x.exerciseId))) {
         const ex = await db.exercises.get(exId);
@@ -103,8 +102,8 @@ export function SummaryPage() {
     }
     return {
       extras,
-      planCount,
       planDayId: day?.id,
+      planGymId,
       session,
       gymName: gymDisplayName(session.gymId, gym?.name),
       gymShort: isTravel(session.gymId) ? travelName() : gym ? shortGymName(gym) : '',
@@ -186,7 +185,7 @@ export function SummaryPage() {
         <Group icon={<TrendingDown size={16} className="text-slate-300" />} title={tr('Weniger als letztes Mal')} items={s.down} accent="text-slate-300" />
         <Group icon={<Sparkles size={16} className="text-slate-400" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-slate-500" />
         <Group icon={<MapPin size={16} className="text-slate-400" />} title={tr('Unterwegs an Geräten – ohne Vergleich')} items={s.other} accent="text-slate-500" />
-        {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} dayName={data.dayName} count={data.planCount} extras={data.extras} />}
+        {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} gymId={data.planGymId} dayName={data.dayName} extras={data.extras} />}
         {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
         {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}
         {s.prs.length + s.up.length + s.same.length + s.down.length > 0 && (
@@ -403,13 +402,13 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
 }
 
 /** Im Gym neu entdeckt → einmal fragen, ob die Übung künftig zum Plan-Tag gehört */
-function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; dayName: string; count: number; extras: { exerciseId: string; name: string; sets: number }[] }) {
+function AddToPlan({ planDayId, gymId, dayName, extras }: { planDayId: string; gymId: string; dayName: string; extras: { exerciseId: string; name: string; sets: number }[] }) {
   const [no, setNo] = useState<string[]>([]);
   const open = extras.filter((e) => !no.includes(e.exerciseId));
   if (!open.length) return null;
   return (
     <Card className="space-y-3">
-      {open.map((e, i) => (
+      {open.map((e) => (
         <div key={e.exerciseId}>
           <p className="text-sm">
             <span className="font-semibold">{trName(e.name)}</span> {tr('in den Plan „')}
@@ -417,11 +416,7 @@ function AddToPlan({ planDayId, dayName, count, extras }: { planDayId: string; d
             {tr('“ aufnehmen?')}
           </p>
           <div className="mt-2 flex gap-2">
-            <Button
-              variant="secondary"
-              className="flex-1"
-              onClick={() => save('planDayExercises', { planDayId, exerciseId: e.exerciseId, order: count + i, ...defaultReps(e.exerciseId), sets: e.sets })}
-            >
+            <Button variant="secondary" className="flex-1" onClick={() => addToDay(planDayId, gymId, e.exerciseId, { sets: e.sets })}>
               Ja
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => setNo([...no, e.exerciseId])}>

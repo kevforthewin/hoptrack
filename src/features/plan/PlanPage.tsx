@@ -10,17 +10,18 @@ import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, Link2, MoreHor
 import { TechnikTile } from '../../components/Technik';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { myGyms } from '../../local/queries';
+import { shortGymName } from '../../domain/gymName';
+import { addToDay, dayInGym, daysInGym, orderDay, removeFromDay, swapInDay, usePlanGym, type GymPde } from '../../local/gymPlan';
 import { ExerciseName } from '../../components/ExerciseName';
 import { Button, Card, IconButton, Modal, PageHeader } from '../../components/ui';
 import { activePlan, planTitle } from '../../local/plans';
-import { alive, all, db, patch, remove, save } from '../../local/db';
-import { defaultReps } from '../../domain/slots';
+import { alive, all, db, patch, remove } from '../../local/db';
+import { PlanGymPicker } from './PlanGymPicker';
 import { useRestSec } from '../session/RestTimer';
 import { DayDialog } from './dialogs';
 import { dayFacts, pairSides } from './planRows';
 import { PlanOverview } from './PlanOverview';
-import { isCardioExercise, type Plan, type PlanDay, type PlanDayExercise } from '../../model/types';
+import { isCardioExercise, type Exercise, type Gym, type Plan, type PlanDay, type PlanDayExercise } from '../../model/types';
 
 /**
  * /plan/:id = ein Plan als Ganzes (nicht aktive Pläne; der aktive steht im Plan-Tab).
@@ -51,14 +52,15 @@ export function PlanPage() {
 /** Ein Trainingstag: Übungen ansehen, ändern, ordnen */
 function DayPage({ plan, days, day, back }: { plan: Plan; days: PlanDay[]; day: PlanDay; back: () => void }) {
   // alle Tage auf einmal laden: beim Wechsel des Tabs steht der Inhalt sofort da
-  const pdesAll = useLiveQuery(async () => (await all('planDayExercises')).sort((a, b) => a.order - b.order), []);
+  const where = usePlanGym();
+  const gymId = where?.gymId;
+  const dayIds = days.map((d) => d.id);
+  const pdesAll = useLiveQuery(async () => (gymId === undefined ? undefined : daysInGym(dayIds, gymId)), [dayIds.join(), gymId]);
   const exercises = useLiveQuery(async () => new Map((await all('exercises')).map((e) => [e.id, e])), []);
-  const gyms = useLiveQuery(myGyms, []);
-  const gymName = new Map(gyms?.map((g) => [g.id, g.name]));
   const restSec = useRestSec();
   const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(false);
-  if (!pdesAll || !exercises) return null;
+  if (!pdesAll || !exercises || !where) return null;
   const pdes = pdesAll.filter((p) => p.planDayId === day.id);
   const rows = pairSides(pdes, exercises);
   // neuer Tag: gleich Übungen wählen (?add=1)
@@ -69,7 +71,10 @@ function DayPage({ plan, days, day, back }: { plan: Plan; days: PlanDay[]; day: 
   const sortDay = async () => {
     const ex = (p: PlanDayExercise) => exercises.get(p.exerciseId) ?? { id: p.exerciseId, name: '' };
     const sorted = [...pdes].sort((a, b) => compareExercises(ex(a), ex(b)) || a.order - b.order);
-    for (const [k, p] of sorted.entries()) if (p.order !== k) await patch('planDayExercises', p.id, { order: k });
+    await orderDay(
+      day.id,
+      sorted.map((p) => p.id),
+    );
   };
   const index = days.indexOf(day);
   const moveDay = async (dir: -1 | 1) => {
@@ -79,19 +84,26 @@ function DayPage({ plan, days, day, back }: { plan: Plan; days: PlanDay[]; day: 
     [list[index], list[j]] = [list[j], list[index]];
     for (const [k, x] of list.entries()) if (x.order !== k) await patch('planDays', x.id, { order: k });
   };
-  /** Zeile (mit links/rechts-Partner) um eins verschieben und den Tag neu durchnummerieren */
+  /** Zeile (mit links/rechts-Partner) um eins verschieben  */
   const moveRow = async (r: number, dir: -1 | 1) => {
     const j = r + dir;
     if (j < 0 || j >= rows.length) return;
     const next = [...rows];
     [next[r], next[j]] = [next[j], next[r]];
-    const flat = next.flatMap((x) => (x.partner ? [x.p, x.partner] : [x.p]));
-    for (const [k, p] of flat.entries()) if (p.order !== k) await patch('planDayExercises', p.id, { order: k });
+    await orderDay(
+      day.id,
+      next.flatMap((x) => (x.partner ? [x.p.id, x.partner.id] : [x.p.id])),
+    );
   };
 
   return (
     <>
       <PageHeader title={planTitle(plan.name)} back={back} />
+      {where.gyms.length > 1 && (
+        <div className="mb-3">
+          <PlanGymPicker {...where} />
+        </div>
+      )}
       {days.length > 1 && <DayTabs days={days} value={day.id} onChange={show} />}
       <Card className="mt-4">
         <div className="mb-1 flex items-center justify-between gap-2">
@@ -113,16 +125,14 @@ function DayPage({ plan, days, day, back }: { plan: Plan; days: PlanDay[]; day: 
                 pde={p}
                 partner={partner}
                 name={partner ? `${splitSide(nm).base} (links + rechts)` : exercises.get(p.exerciseId)?.unilateral ? `${nm} (links + rechts)` : nm}
-                instead={Object.entries(p.insteadIn ?? {})
-                  .filter(([g]) => gymName.has(g))
-                  .map(([g, e]) => ({ id: g, gym: gymName.get(g)!, name: trName(exercises.get(e)?.name ?? '?') }))}
+                gymId={where.gymId}
+                gyms={where.gyms}
                 prevName={prev ? (exercises.get(prev.exerciseId)?.name ?? '') : undefined}
                 canUp={r > 0}
                 canDown={r < rows.length - 1}
                 onMove={(dir) => moveRow(r, dir)}
                 inSuperset={!!p.supersetWithPrev || !!rows[r + 1]?.p.supersetWithPrev}
                 muscle={exercises.get(p.exerciseId)?.muscleGroup}
-                skippedIn={(p.skipGyms ?? []).filter((g) => gymName.has(g)).map((g) => ({ id: g, name: gymName.get(g)! }))}
               />
             );
           })}
@@ -153,7 +163,7 @@ function DayPage({ plan, days, day, back }: { plan: Plan; days: PlanDay[]; day: 
           }}
         />
       )}
-      {adding && <AddPdeModal day={day} count={pdes.length} onClose={() => show(day.id)} />}
+      {adding && <AddPdeModal day={day} gymId={where.gymId} exercises={exercises} inDay={pdes} onClose={() => show(day.id)} />}
     </>
   );
 }
@@ -194,21 +204,22 @@ function PdeRow({
   pde,
   partner,
   name,
-  instead,
+  gymId,
+  gyms,
   prevName,
   canUp,
   canDown,
   onMove,
   inSuperset,
   muscle,
-  skippedIn,
 }: {
-  pde: PlanDayExercise;
+  pde: GymPde;
   /** Gegenstück (links/rechts) – Änderungen gelten für beide */
-  partner?: PlanDayExercise;
+  partner?: GymPde;
   name: string;
-  /** Ersatz pro Gym („in Gym B: Bankdrücken“) */
-  instead: { id: string; gym: string; name: string }[];
+  /** Gym, dessen Plan gerade gezeigt wird, und alle eigenen */
+  gymId: string;
+  gyms: Gym[];
   /** Übung darüber (für Supersatz) */
   prevName?: string;
   canUp: boolean;
@@ -217,14 +228,13 @@ function PdeRow({
   /** Teil eines Supersatzes (mit der Übung darüber oder darunter) */
   inSuperset?: boolean;
   muscle?: string;
-  /** Gyms, in denen die Übung nicht gezeigt wird („In X nicht mehr zeigen“ im Training) */
-  skippedIn: { id: string; name: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState(false);
   const both = partner ? [pde, partner] : [pde];
   const set = (v: Partial<PlanDayExercise>) => both.forEach((x) => patch('planDayExercises', x.id, v));
-  const showIn = (gymId: string) => both.forEach((x) => patch('planDayExercises', x.id, { skipGyms: (x.skipGyms ?? []).filter((g) => g !== gymId) }));
+  const others = gyms.filter((g) => g.id !== gymId);
+  const here = gyms.find((g) => g.id === gymId);
   const step = (label: string, value: string, dec: () => void, inc: () => void) => (
     <div className="flex items-center justify-between py-1.5">
       <span className="text-slate-300">{label}</span>
@@ -255,8 +265,6 @@ function PdeRow({
               <span className="tabular-nums text-slate-300">
                 {pde.sets} × {pde.repMin}–{pde.repMax}
               </span>
-              {instead.map((x) => ` · ${tr('in {0}: {1}', [x.gym, x.name])}`).join('')}
-              {skippedIn.length > 0 && ` · ${tr('nicht in')} ${skippedIn.map((g) => g.name).join(', ')}`}
             </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-slate-500" />
@@ -303,36 +311,16 @@ function PdeRow({
                 {pde.supersetWithPrev && <Check size={16} />}
               </button>
             )}
-            {instead.map((x) => (
-              <Button
-                key={x.id}
-                variant="secondary"
-                className="w-full"
-                onClick={() =>
-                  both.forEach((y) => {
-                    const rest = { ...(y.insteadIn ?? {}) };
-                    delete rest[x.id];
-                    patch('planDayExercises', y.id, { insteadIn: Object.keys(rest).length ? rest : undefined });
-                  })
-                }
-              >
-                {tr('In {0} wieder {1}', [x.gym, trName(name)])}
-              </Button>
-            ))}
-            {skippedIn.map((g) => (
-              <Button key={g.id} variant="secondary" className="w-full" onClick={() => showIn(g.id)}>
-                {tr('In {0} wieder zeigen', [g.name])}
-              </Button>
-            ))}
+            {others.length > 0 && <AlsoIn rows={both} gyms={others} />}
             <Button
               variant="ghost"
               className="w-full text-red-400"
-              onClick={() => {
-                both.forEach((x) => remove('planDayExercises', x.id));
+              onClick={async () => {
                 setOpen(false);
+                for (const x of both) await removeFromDay(x.id, gymId);
               }}
             >
-              {tr('Aus dem Tag entfernen')}
+              {others.length > 0 && here ? tr('Im {0} entfernen', [shortGymName(here)]) : tr('Aus dem Tag entfernen')}
             </Button>
           </div>
         </Modal>
@@ -341,6 +329,7 @@ function PdeRow({
         <SwapPdeModal
           pde={pde}
           partner={partner}
+          gymId={gymId}
           name={name}
           onClose={() => {
             setSwapping(false);
@@ -352,20 +341,48 @@ function PdeRow({
   );
 }
 
-/**
- * Übungen zu einem Tag hinzufügen – wie eine Einkaufsliste: antippen hakt ab, unten „N hinzufügen“.
- * Filter nach Muskel, Bilder aus der 3D-Technik, Sätze/Wiederholungen setzt die App passend (Grund- oder Isolationsübung).
- * „Bewegungen“ (passen sich dem Gym an) gibt es weiter, aber eingeklappt für Fortgeschrittene.
- */
+/** Dieselbe Übung in den anderen Gyms an- oder abwählen */
+function AlsoIn({ rows, gyms }: { rows: GymPde[]; gyms: Gym[] }) {
+  const { planDayId } = rows[0];
+  const ids = rows.map((r) => r.exerciseId);
+  const inGyms = useLiveQuery(async () => {
+    const lists = await Promise.all(gyms.map((g) => dayInGym(planDayId, g.id)));
+    return new Map(gyms.map((g, i) => [g.id, lists[i].filter((r) => ids.includes(r.exerciseId))]));
+  }, [planDayId, ids.join(), gyms.map((g) => g.id).join()]);
+  const toggle = async (g: string) => {
+    const there = inGyms?.get(g) ?? [];
+    if (there.length) for (const r of there) await removeFromDay(r.id, g);
+    else for (const r of rows) await addToDay(planDayId, g, r.exerciseId, { sets: r.sets, repMin: r.repMin, repMax: r.repMax });
+  };
+  return (
+    <div className="py-1">
+      <p className="label">{tr('Auch in')}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {gyms.map((g) => {
+          const on = !!inGyms?.get(g.id)?.length;
+          return (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={on}
+              className={`chip px-3 py-1.5 text-sm ${on ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+              onClick={() => toggle(g.id)}
+            >
+              {on && <Check size={14} strokeWidth={3} />} {shortGymName(g)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Übung im Plan gegen eine andere tauschen – Sätze, Wdh. und Platz in der Reihenfolge bleiben */
-function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; partner?: PlanDayExercise; name: string; onClose: () => void }) {
+function SwapPdeModal({ pde, partner, gymId, name, onClose }: { pde: GymPde; partner?: GymPde; gymId: string; name: string; onClose: () => void }) {
   const exercises = useLiveQuery(() => all('exercises'), []);
   const current = exercises?.find((e) => e.id === pde.exerciseId);
   // Übungen, die an diesem Tag schon fest drin sind, nicht nochmal anbieten (sonst steht sie doppelt im Training)
-  const inDay = useLiveQuery(
-    async () => new Set((await db.planDayExercises.where('planDayId').equals(pde.planDayId).toArray()).filter(alive).map((p) => p.exerciseId)),
-    [pde.planDayId],
-  );
+  const inDay = useLiveQuery(async () => new Set((await dayInGym(pde.planDayId, gymId)).map((p) => p.exerciseId)), [pde.planDayId, gymId]);
   return (
     <Modal open onClose={onClose} title={tr('{0} tauschen', [trName(name)])}>
       <ExerciseBrowser
@@ -374,7 +391,7 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
         multi={false}
         isOn={() => false}
         onToggle={async (id) => {
-          await patch('planDayExercises', pde.id, { exerciseId: id });
+          await swapInDay(pde.id, gymId, id);
           if (partner) {
             // links/rechts-Paar: Gegenseite der neuen Übung mitnehmen, sonst wird es eine einzelne Übung
             const chosen = splitSide(exercises?.find((e) => e.id === id)?.name ?? '');
@@ -384,8 +401,8 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
                   return e.id !== id && o.side && o.side !== chosen.side && o.base.toLowerCase() === chosen.base.toLowerCase();
                 })
               : undefined;
-            if (other) await patch('planDayExercises', partner.id, { exerciseId: other.id });
-            else await remove('planDayExercises', partner.id);
+            if (other) await swapInDay(partner.id, gymId, other.id);
+            else await removeFromDay(partner.id, gymId);
           }
           onClose();
         }}
@@ -395,35 +412,49 @@ function SwapPdeModal({ pde, partner, name, onClose }: { pde: PlanDayExercise; p
   );
 }
 
-function AddPdeModal({ day, count, onClose }: { day: PlanDay; count: number; onClose: () => void }) {
+/**
+ * Übungen zu einem Tag hinzufügen – wie eine Einkaufsliste: antippen hakt ab, unten „N hinzufügen“.
+ * Oben, was an diesem Tag schon im Plan steht, aber in diesem Gym noch nicht drankommt.
+ */
+function AddPdeModal({ day, gymId, exercises, inDay, onClose }: { day: PlanDay; gymId: string; exercises: Map<string, Exercise>; inDay: GymPde[]; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
-  const exercises = useLiveQuery(() => all('exercises'), []);
-  const inDay = useLiveQuery(async () => new Set((await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).map((p) => p.exerciseId)), [day.id]);
-  const base = (exercises ?? []).filter((e) => !isCardioExercise(e));
+  const here = new Set(inDay.map((p) => p.exerciseId));
+  const parked = useLiveQuery(async () => (await db.planDayExercises.where('planDayId').equals(day.id).toArray()).filter(alive).sort((a, b) => a.order - b.order), [day.id])
+    ?.map((p) => exercises.get(p.exerciseId))
+    .filter((e): e is Exercise => !!e && !here.has(e.id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const addAll = async () => {
-    for (const [i, id] of picked.entries()) {
-      const e = exercises?.find((x) => x.id === id);
-      const reps = defaultReps(id, e?.type);
-      await save('planDayExercises', {
-        planDayId: day.id,
-        exerciseId: id,
-        order: count + i,
-        ...reps,
-      });
-    }
+    for (const id of picked) await addToDay(day.id, gymId, id);
     onClose();
   };
   return (
     <Modal open onClose={onClose} title={tr('Übungen für {0}', [day.name])}>
       <CleanupHint />
+      {!!parked?.length && (
+        <div className="mb-4" data-testid="parked">
+          <p className="label">{tr('Weitere aus deinem Plan')}</p>
+          <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {parked.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                aria-pressed={picked.includes(e.id)}
+                className={`chip shrink-0 whitespace-nowrap px-3 py-1.5 text-sm ${picked.includes(e.id) ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+                onClick={() => toggle(e.id)}
+              >
+                {trName(e.name)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <ExerciseBrowser
-        exercises={base}
+        exercises={[...exercises.values()].filter((e) => !isCardioExercise(e))}
         prefer={splitOfDayName(day.name)}
         isOn={(id) => picked.includes(id)}
         onToggle={toggle}
-        note={(id) => (inDay?.has(id) ? tr('schon im Tag') : undefined)}
+        note={(id) => (here.has(id) ? tr('schon im Tag') : undefined)}
         create
       />
       <div className="sticky bottom-0 -mx-5 border-t border-slate-800 bg-slate-900 px-5 pb-1 pt-3">

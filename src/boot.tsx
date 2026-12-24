@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { seedCatalog } from './local/db';
 import { dedupePlanEntries, fixSlotEntries, renameFullBody } from './local/plans';
+import { splitCollectedDays } from './local/gymPlan';
 import { repairMultiPec } from './local/repairs';
 import { repairExerciseDuplicates, mergeSidedPairs, repairSidedMerges } from './local/dedupe';
 
@@ -15,6 +16,7 @@ export function boot() {
     .then(() => repairSidedMerges())
     .then(() => fixSlotEntries())
     .then(() => dedupePlanEntries())
+    .then(() => splitCollectedDays())
     .then(() => renameFullBody())
     .catch(() => undefined)
     .finally(() =>

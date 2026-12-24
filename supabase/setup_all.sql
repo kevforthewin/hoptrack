@@ -1323,3 +1323,7 @@ alter table public.sessions add column if not exists ended_early jsonb;
 
 -- Weggewischte geplante Sätze je Übung (nur dieses Training)
 alter table public.sessions add column if not exists dropped_sets jsonb;
+
+-- ===== 0024_plan_gyms.sql =====
+-- Plan je Gym: in welchen Gyms eine Übung drankommt (leer = in allen)
+alter table public.plan_day_exercises add column if not exists gyms jsonb;
