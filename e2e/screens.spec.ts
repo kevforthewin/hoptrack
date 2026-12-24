@@ -28,15 +28,13 @@ test('Profil: Einstellungen, Hilfe, Daten eingeklappt; Feedback im Fenster', asy
   await expect(page.getByRole('dialog').getByRole('textbox')).toBeVisible();
 });
 
-test('Plan: Name ohne Häufigkeit, + Tag am Ende, Teilen oben', async ({ page }) => {
+test('Plan: Name ohne Häufigkeit, + Tag am Ende', async ({ page }) => {
   await setupNewUser(page);
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await expect(page.getByText(/×\/Woche\)/)).toHaveCount(0);
-  await expect(page.getByText(/2 Tage im Wechsel · 3× pro Woche/)).toBeVisible();
-  await page.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+  await expect(page.getByText('2 Tage im Wechsel')).toBeVisible();
   const addDay = page.getByRole('button', { name: '+ Tag' });
-  const lastDay = page.locator('[id^="day-"]').last();
+  const lastDay = page.getByRole('link', { name: /^Full Body B/ });
   expect((await addDay.boundingBox())!.y).toBeGreaterThan((await lastDay.boundingBox())!.y);
 });
 
@@ -195,7 +193,7 @@ test('Einsteiger-Guide: im Plan-Tab erst oben, nach dem ersten Öffnen unten als
   const gyms = await page.getByText('Deine Gyms').boundingBox();
   expect((await seen.boundingBox())!.y).toBeGreaterThan(gyms!.y);
   // im Tab Übungen keine Kachel mehr
-  await page.getByRole('link', { name: 'Übungen' }).click();
+  await page.getByRole('link', { name: 'Übungen', exact: true }).click();
   await expect(page.locator('main a[href*="einstieg"]')).toHaveCount(0);
 });
 

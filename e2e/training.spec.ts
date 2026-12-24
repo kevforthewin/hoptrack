@@ -79,7 +79,7 @@ test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtb
   // im Plan: „in Iron Gym Test: Hackenschmidt“
   await page.getByRole('button', { name: 'Zurück' }).click();
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
+  await page.getByRole('link', { name: /^Full Body A/ }).click();
   await expect(page.getByText(/in Iron Gym Test: Hackenschmidt/)).toBeVisible();
 
   // zurücksetzen über das Bearbeiten-Fenster

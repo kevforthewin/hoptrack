@@ -18,7 +18,7 @@ const LAZY = {
   GymPage: () => import('./features/gyms/GymPage').then((m) => ({ default: m.GymPage })),
   SummaryPage: () => import('./features/session/SummaryPage').then((m) => ({ default: m.SummaryPage })),
   ProfilePage: () => import('./features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
-  PlanPage: () => import('./features/profile/PlanPage').then((m) => ({ default: m.PlanPage })),
+  PlanPage: () => import('./features/plan/PlanPage').then((m) => ({ default: m.PlanPage })),
   PlanImportPage: () => import('./features/profile/PlanImportPage').then((m) => ({ default: m.PlanImportPage })),
   PlanHubPage: () => import('./features/plan/PlanHubPage').then((m) => ({ default: m.PlanHubPage })),
   TechnikPage: () => import('./features/technik/TechnikPage').then((m) => ({ default: m.TechnikPage })),

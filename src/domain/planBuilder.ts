@@ -6,7 +6,7 @@
 import { pickTemplateDay, type DayContext } from './dayPlan';
 import { planVolume, shortMuscles, type MuscleVolume } from './planVolume';
 import { rankTemplates, repStyleFor, type Profile } from './recommend';
-import { repsFor, slotById, TEMPLATES, type GearKind, type GearStyle } from './slots';
+import { repsFor, isCompound, slotById, TEMPLATES, type GearKind, type GearStyle } from './slots';
 
 /** Angaben aus dem Katalog (als Parameter, damit die Regeln ohne Katalog auskommen) */
 export interface PlanCatalog {
@@ -56,6 +56,10 @@ export const planRest = (p: Profile) => (p.minutes <= 45 ? (heavy(p) ? 90 : 70) 
 const isCompoundSlot = (it: Pick<PlanItem, 'slotId'>) => !!slotById(it.slotId)?.compound;
 export const dayMinutes = (items: Pick<PlanItem, 'slotId' | 'sets'>[], restSec: number) =>
   WARMUP_MIN + items.reduce((a, it) => a + CHANGE_MIN + (it.sets * (SET_SEC + restSec + (isCompoundSlot(it) ? COMPOUND_EXTRA_SEC : 0))) / 60, 0);
+
+/** Dauer eines gespeicherten Tages; Übungen links/rechts brauchen pro Set die doppelte Zeit */
+export const plannedMinutes = (items: { exerciseId: string; sets: number; sides?: number }[], restSec: number) =>
+  WARMUP_MIN + items.reduce((a, it) => a + CHANGE_MIN + (it.sets * (SET_SEC * (it.sides ?? 1) + restSec + (isCompound(it.exerciseId) ? COMPOUND_EXTRA_SEC : 0))) / 60, 0);
 
 export function buildPlan(templateId: string, p: Profile, catalog: PlanCatalog, opts: { gear?: GearStyle; ctx?: DayContext } = {}): BuiltPlan {
   const t = TEMPLATES.find((x) => x.id === templateId);

@@ -10,8 +10,8 @@ import { activePlan } from '../../local/plans';
 import { canonMuscle } from '../../domain/planVolume';
 import { fmtNumber } from '../../domain/units';
 import type { MuscleSupply } from '../../domain/weeks';
-import { MuscleOptions } from '../profile/PlanVolumeCard';
-import { SupplyBar } from './OverviewTab';
+import { MuscleOptions } from '../plan/MuscleOptions';
+import { SupplyBar } from '../../components/SupplyBar';
 import type { ProgressData } from './progressData';
 
 export function MuscleSheet({ muscle, data, onClose, onOpen }: { muscle?: MuscleSupply; data: ProgressData; onClose: () => void; onOpen: (exerciseId: string) => void }) {

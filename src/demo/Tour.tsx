@@ -226,10 +226,11 @@ export function Tour({ onDone }: { onDone: () => void }) {
   const last = i === SLIDES.length - 1;
   const go = (n: number) => setI(Math.max(0, Math.min(SLIDES.length - 1, n)));
   const finish = async (demo: boolean) => {
+    // erst die Daten, dann merken: sonst verpasst die Startseite manchmal, dass es Beispieldaten sind
+    if (demo) await loadDemo();
     await setMeta('tourSeen', true);
     // Gesundheitshinweis steht auf der letzten Folie – wer sie gesehen hat, bekommt ihn nicht noch einmal auf der Startseite
     if (last) await setMeta('healthAck', true);
-    if (demo) await loadDemo();
     onDone();
     // ohne Beispieldaten: direkt in die Einrichtung (Gym, Häufigkeit, Ziel → fertiger Plan)
     nav(demo ? '/' : (await all('plans')).length ? '/' : '/setup');

@@ -14,13 +14,12 @@ import { AuthForm } from '../profile/AuthForm';
 import { slotOfExercise, TEMPLATES, type GearStyle } from '../../domain/slots';
 import { reasonsFor, type Experience, type Goal, type Profile } from '../../domain/recommend';
 import { templatesFor, type BuiltDay, type BuiltPlan } from '../../domain/planBuilder';
-import { shortMuscles, type MuscleVolume } from '../../domain/planVolume';
 import { planCatalog } from '../../catalog/catalog';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Check, ChevronDown, MapPin, Pencil, Plus, Repeat, Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
-import { MuscleMap } from '../../components/MuscleMap';
+import { Coverage } from '../plan/Coverage';
 import { TechnikTile } from '../../components/Technik';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { all, getMeta, save, setMeta } from '../../local/db';
@@ -304,7 +303,9 @@ export function SetupPage() {
                   .join(' · ')}
               </p>
               <div className="mt-4 flex-1 space-y-3">
-                <Coverage volume={built.volume} />
+                <section className="rounded-2xl bg-slate-900 p-3">
+                  <Coverage volume={built.volume} />
+                </section>
                 {/* erster Tag aufgeklappt, die übrigen als eine Zeile – antippen klappt auf */}
                 {built.days.map((d, i) => (
                   <DayCard key={d.name} day={d} first={i === 0} exercises={exercises} />
@@ -511,24 +512,6 @@ function DayCard({ day, first, exercises }: { day: BuiltDay; first: boolean; exe
           ))}
         </ul>
       )}
-    </section>
-  );
-}
-
-/** Welche Muskeln der Plan pro Woche genug trainiert – gleiche Farben wie im Fortschritt */
-function Coverage({ volume }: { volume: MuscleVolume[] }) {
-  const low = shortMuscles(volume);
-  return (
-    <section className="flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
-      <div className="w-[34%] shrink-0 rounded-xl bg-black p-1">
-        <MuscleMap roles={{ primary: volume.filter((v) => v.sets >= v.min).map((v) => v.muscle), secondary: [], low }} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-bold leading-snug">{low.length ? tr('Fast alle großen Muskeln dabei') : tr('Alle großen Muskeln dabei')}</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          {low.length ? tr('Etwas wenig Sets: {0}', [low.map((m) => trName(m)).join(', ')]) : tr('Jeder bekommt pro Woche genug Sets für Progress.')}
-        </p>
-      </div>
     </section>
   );
 }

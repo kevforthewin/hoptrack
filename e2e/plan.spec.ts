@@ -4,8 +4,8 @@ import { setupNewUser } from './helpers';
 test('Plan bearbeiten: Übung antippen, Sets ändern, verschieben, tauschen ohne Doppel', async ({ page }) => {
   await setupNewUser(page);
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
-  const dayA = page.locator('[id^="day-"]').first();
+  await page.getByRole('link', { name: /^Full Body A/ }).click();
+  const dayA = page.getByRole('main');
   // keine Bewegungsplätze mehr
   await expect(page.getByText(/je nach Gym/)).toHaveCount(0);
 
@@ -32,7 +32,6 @@ test('Plan bearbeiten: Übung antippen, Sets ändern, verschieben, tauschen ohne
 test('Neuer Plan: Vorschlag mit gemerkten Antworten, jede Angabe einzeln änderbar, alter Plan bleibt', async ({ page }) => {
   await setupNewUser(page);
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
   await page.getByRole('button', { name: 'Vorschlag für mich' }).click();
   // direkt beim Vorschlag, Antworten aus der Einrichtung stehen oben
@@ -54,7 +53,7 @@ test('Neuer Plan: Vorschlag mit gemerkten Antworten, jede Angabe einzeln änderb
   await page.getByRole('button', { name: 'Diesen Plan nutzen' }).click();
   await expect(page.getByRole('heading', { name: 'Push / Pull / Legs' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Weitere Pläne' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Aktivieren' })).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Full Body 2 Tage' })).toBeVisible();
   // Startseite schlägt den ersten Tag des neuen Plans vor
   await page.getByRole('link', { name: 'Training', exact: true }).click();
   await expect(page.getByLabel('Einheit wählen').locator('option:checked')).toHaveText('Push – nächstes Training');
@@ -73,5 +72,93 @@ test('Neuer Plan: eigener Plan bleibt ein Tipp', async ({ page }) => {
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eigenen Plan erstellen' }).click();
+  await expect(page.getByRole('heading', { name: 'Mein Plan' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Diesen Plan nutzen' })).toBeVisible();
+});
+
+test('Plan-Tab: Übersicht mit Figur, Dauer und Bildern; Tag öffnet nur diesen Tag, Tabs wechseln direkt', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Full Body', exact: true })).toBeVisible();
+  // genau ein Weg zu den Übungen: der Tag selbst
+  await expect(main.getByRole('link', { name: 'Bearbeiten' })).toHaveCount(0);
+  const a = main.getByRole('link', { name: /^Full Body A Nächstes Training 7 Übungen · ca\. 60 min/ });
+  await expect(a.getByRole('img').first()).toBeVisible();
+  // sieben Übungen: fünf Bilder und „+2“
+  await expect(a.getByText('+2')).toBeVisible();
+
+  await a.click();
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  await expect(tab('Full Body A')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByText('Beinpresse')).toBeVisible();
+  await expect(main.getByText('Hip Thrust')).toHaveCount(0);
+  await tab('Full Body B').click();
+  await expect(tab('Full Body B')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByText('Hip Thrust')).toBeVisible();
+  await expect(main.getByText('Beinpresse')).toHaveCount(0);
+  // Tag nach vorn holen: Reihenfolge der Tabs ändert sich
+  await page.getByRole('button', { name: 'Tag Full Body B bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Nach vorn' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tab')).toHaveText(['Full Body B', 'Full Body A']);
+  // Zurück führt immer zur Übersicht, nicht durch die Tabs
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(main.getByRole('heading', { name: 'Plan', level: 1 })).toBeVisible();
+});
+
+test('Plan-Tab: Figur antippen zeigt Sets je Muskel und nimmt eine Übung in den Plan auf', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: /Alle großen Muskeln dabei/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: 'Muskeln in deinem Plan' })).toBeVisible();
+  await sheet.getByRole('button', { name: /^Unterer Rücken 0$/ }).click();
+  await expect(sheet.getByRole('heading', { name: 'Unterer Rücken', exact: true })).toBeVisible();
+  await sheet
+    .getByRole('button', { name: /zum Plan hinzufügen$/ })
+    .first()
+    .click();
+  await sheet.getByRole('button', { name: 'Full Body B', exact: true }).click();
+  await expect(sheet.getByLabel('Hinzugefügt')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Alle Muskeln' }).click();
+  await expect(sheet.getByRole('button', { name: /^Unterer Rücken 0$/ })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page.getByRole('link', { name: /^Full Body B 7 Übungen/ })).toBeVisible();
+});
+
+test('Plan-Tab: neuer Tag, Plan umbenennen und löschen, anderen Plan nutzen', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  const main = page.getByRole('main');
+  // neuer Tag führt direkt zur Übungsauswahl
+  await page.getByRole('button', { name: '+ Tag' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Push', exact: true }).click();
+  await page.getByRole('button', { name: 'Anlegen und Übungen wählen' }).click();
+  await expect(page.getByRole('heading', { name: 'Übungen für Push' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tab', { name: 'Push' })).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByText('Noch keine Übungen')).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(main.getByText('3 Tage im Wechsel')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Plan bearbeiten' }).click();
   await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Name ändern' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Winterplan');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(main.getByRole('heading', { name: 'Winterplan' })).toBeVisible();
+
+  // zweiter Plan: erst ansehen, dann nutzen
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eigenen Plan erstellen' }).click();
+  await page.getByRole('button', { name: 'Diesen Plan nutzen' }).click();
+  await expect(main.getByRole('heading', { name: 'Mein Plan' })).toBeVisible();
+  await expect(main.getByRole('link', { name: /^Winterplan/ })).toBeVisible();
+  // aktiven Plan löschen: der andere bleibt
+  await page.getByRole('button', { name: 'Plan bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Plan löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(main.getByRole('heading', { name: 'Winterplan' })).toBeVisible();
+  await expect(main.getByText('Mein Plan')).toHaveCount(0);
 });

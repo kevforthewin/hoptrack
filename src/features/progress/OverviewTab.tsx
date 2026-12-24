@@ -17,6 +17,7 @@ import { BodyRows } from './BodyRows';
 import { LiftsInfo, MusclesInfo, WeeksInfo } from './infoTexts';
 import { LiftResult, NameLines } from './liftParts';
 import { MuscleSheet } from './MuscleSheet';
+import { SupplyBar } from '../../components/SupplyBar';
 import { ALL_GYMS, type ProgressData } from './progressData';
 
 const SHOW = 3;
@@ -313,21 +314,5 @@ function MusclesCard({ data, supply, onOpen }: { data: ProgressData; supply: { m
         }}
       />
     </Card>
-  );
-}
-
-export function SupplyBar({ m, label }: { m: MuscleSupply; label: string }) {
-  return (
-    <>
-      <span className="flex items-baseline justify-between gap-2 text-[14px]">
-        <span className="truncate font-semibold">{label}</span>
-        <span className="shrink-0 tabular-nums text-slate-400">
-          <b className="text-white">{m.sets}</b> / {m.min}
-        </span>
-      </span>
-      <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-slate-800">
-        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, (m.sets / m.min) * 100)}%`, background: m.enough ? BRAND : LOW }} />
-      </span>
-    </>
   );
 }
