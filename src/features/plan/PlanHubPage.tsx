@@ -102,7 +102,7 @@ export function PlanHubPage() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold">
                           {day.name}
-                          {day.id === next && <span className="chip bg-goal/15 px-2 py-0.5 text-xs text-goal-light">{tr('heute dran')}</span>}
+                          {day.id === next && <span className="chip bg-goal/15 px-2 py-0.5 text-xs text-goal-light">{tr('Nächstes Training')}</span>}
                         </span>
                         <span className="block truncate text-xs text-slate-500">{count ? names.join(', ') : tr('Noch keine Übungen')}</span>
                       </span>

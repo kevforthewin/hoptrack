@@ -437,7 +437,7 @@ function DayCard({ name, first, dayId, exercises }: { name: string; first: boole
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 font-bold">
             {name}
-            {first && <span className="rounded-full bg-goal/15 px-2 py-0.5 text-xs font-semibold text-goal-light">{tr('heute dran')}</span>}
+            {first && <span className="rounded-full bg-goal/15 px-2 py-0.5 text-xs font-semibold text-goal-light">{tr('Nächstes Training')}</span>}
           </span>
           {!open && <span className="block truncate text-xs text-slate-500">{list.map(({ e }) => splitName(trName(e.name)).title).join(', ')}</span>}
         </span>

@@ -67,7 +67,7 @@ export function HomePage() {
 
   // Auswahl der Einheit: alle Tage, bei mehreren Plänen nach Plan gruppiert
   const plans = [...new Map((days ?? []).map((d) => [d.planId, d.planName])).entries()];
-  // „heute dran“: nächster Tag des aktiven Plans
+  // „Nächstes Training“: nächster Tag des aktiven Plans
   const dueId = nextDayId;
   const dayName = (id: string) => days?.find((d) => d.id === id)?.name ?? '';
 
@@ -163,7 +163,7 @@ export function HomePage() {
                 <GymPicker gyms={gyms} lastVisit={new Map([...(sessions ?? [])].reverse().map((x) => [x.gymId, x.startedAt]))} value={validGym} onChange={setGymId} />
               </div>
             )}
-            {/* Einheit: gleicher Kasten wie das Gym – „heute dran“ markiert, antippen öffnet die Auswahl */}
+            {/* Einheit: gleicher Kasten wie das Gym – „Nächstes Training“ markiert, antippen öffnet die Auswahl */}
             {!!days?.length && (
               <div>
                 <span className="label">{tr('Was trainierst du heute?')}</span>
@@ -171,7 +171,7 @@ export function HomePage() {
                   heading
                   icon={<DayIcon name={dayId ? dayName(dayId) : undefined} size={18} />}
                   value={dayId ? dayName(dayId) || tr('Freies Training') : tr('Freies Training')}
-                  badge={dayId && dayId === dueId ? <span className="chip shrink-0 bg-goal/15 text-goal-light">{tr('heute dran')}</span> : undefined}
+                  badge={dayId && dayId === dueId ? <span className="chip shrink-0 bg-goal/15 text-goal-light max-[374px]:hidden">{tr('Nächstes Training')}</span> : undefined}
                   label={tr('Einheit wählen')}
                   selected={dayId}
                   onChange={setDayId}
@@ -181,7 +181,7 @@ export function HomePage() {
                       .filter((d) => d.planId === pid)
                       .map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.id === dueId ? tr('{0} – heute dran', [d.name]) : d.name}
+                          {d.id === dueId ? tr('{0} – nächstes Training', [d.name]) : d.name}
                         </option>
                       ));
                     return plans.length > 1 ? (

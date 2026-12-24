@@ -74,7 +74,7 @@ test('Neuer Plan: HopTrack-Empfehlung je Zeit (45 → 5, 60 → 7 Übungen), eig
   await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
   // Startseite schlägt den ersten Tag des neu aktivierten Plans vor
   await page.getByRole('link', { name: 'Training', exact: true }).click();
-  await expect(page.getByLabel('Einheit wählen').locator('option:checked')).toHaveText('Push – heute dran');
+  await expect(page.getByLabel('Einheit wählen').locator('option:checked')).toHaveText('Push – nächstes Training');
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   // eigener Plan: ohne Kennzeichnung
   await page.getByRole('button', { name: 'Neuer Plan' }).click();

@@ -120,7 +120,7 @@ function FlexVisual() {
       </div>
       <div className="flex items-center justify-between rounded-xl bg-slate-800 px-3 py-2">
         <span className="text-sm font-semibold">{tr('Pull')}</span>
-        <span className="chip bg-goal/15 text-goal-light">{tr('heute dran')}</span>
+        <span className="chip bg-goal/15 text-goal-light">{tr('Nächstes Training')}</span>
       </div>
     </div>
   );
@@ -142,7 +142,7 @@ function PlanVisual() {
           <div key={d.name} className={`rounded-xl px-3 py-2 ${d.next ? 'bg-slate-800' : 'opacity-60'}`}>
             <span className="flex items-center justify-between text-sm font-semibold">
               {d.name}
-              {d.next && <span className="chip bg-goal/15 text-goal-light">{tr('heute dran')}</span>}
+              {d.next && <span className="chip bg-goal/15 text-goal-light">{tr('Nächstes Training')}</span>}
             </span>
             <span className="block truncate text-xs text-slate-400">{d.ex}</span>
           </div>
