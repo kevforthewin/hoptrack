@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, Card, Modal, PageHeader } from '../../components/ui';
 import { ChevronDown } from 'lucide-react';
 import { db, getMeta, setMeta } from '../../local/db';
-import { REST_OPTIONS, restLabel, useRestSec } from '../session/RestTimer';
+import { restOptions, restLabel, useRestSec } from '../session/RestTimer';
 import { importBackupFile } from '../../import/applyImport';
 import { cloudEnabled } from '../../sync/supabase';
 import { deleteAccount, runSync, signOut, useSyncStore } from '../../sync/useSync';
@@ -310,7 +310,7 @@ function TrainingSettings() {
           <span className="block text-xs text-slate-500">{tr('Bei Compound-Übungen 1 Minute länger.')}</span>
         </span>
         <select className="input max-w-32" value={restSec} onChange={(e) => setMeta('restSec', Number(e.target.value))}>
-          {[...REST_OPTIONS, 0].map((o) => (
+          {[...restOptions(restSec), 0].map((o) => (
             <option key={o} value={o}>
               {restLabel(o)}
             </option>

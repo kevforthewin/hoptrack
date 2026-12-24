@@ -1,26 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
-import { alternativesFor, defaultReps, repsFor, slotById, SLOTS, slotsForTime, TEMPLATES } from './slots';
+import { alternativesFor, defaultReps, repsFor, slotById, SLOTS, TEMPLATES } from './slots';
 
 describe('Bewegungsplätze und Vorlagen', () => {
   it('alle Alternativen und Plätze existieren', () => {
     const ex = new Set(CATALOG_EXERCISES.map((e) => e.id));
     for (const s of SLOTS) for (const a of s.alternatives) expect(ex.has(a), `${s.id}: ${a}`).toBe(true);
-    for (const t of TEMPLATES) for (const d of t.days) for (const s of d.slots) expect(slotById(s), `${t.id}/${d.name}: ${s}`).toBeDefined();
+    for (const t of TEMPLATES) for (const d of t.days) for (const [s] of d.plan) expect(slotById(s), `${t.id}/${d.name}: ${s}`).toBeDefined();
   });
 
-  it('Empfehlungen: 45 min = 5 Übungen, 60 min = 7, mehr = 8 – Grundübungen zuerst, nichts doppelt', () => {
+  it('Vorlagen: mehr Zeit = nie weniger Sets, nichts doppelt', () => {
     for (const t of TEMPLATES)
       for (const d of t.days) {
-        const at = (m: number) => slotsForTime(d, m);
-        expect(at(45), `${t.id}/${d.name}`).toHaveLength(5);
-        expect(at(60), `${t.id}/${d.name}`).toHaveLength(7);
-        expect(at(75), `${t.id}/${d.name}`).toHaveLength(8);
-        expect(new Set(at(75)).size, `${t.id}/${d.name} doppelt`).toBe(8);
-        // im 45-Minuten-Training mindestens zwei Grundübungen, und sie stehen vorn
-        const c = at(45).map((id) => slotById(id)!.compound);
-        if (t.id !== 'bro-split') expect(c.filter(Boolean).length, `${t.id}/${d.name}`).toBeGreaterThanOrEqual(2);
-        expect(c.indexOf(true) === -1 || c.indexOf(true) <= c.indexOf(false) || c.indexOf(false) === -1, `${t.id}/${d.name} Grundübung zuerst`).toBe(true);
+        expect(new Set(d.plan.map(([s]) => s)).size, `${t.id}/${d.name} doppelt`).toBe(d.plan.length);
+        for (const [s, a, b, c] of d.plan) expect(a <= b && b <= c && c >= 2, `${t.id}/${d.name}: ${s}`).toBe(true);
       }
   });
 

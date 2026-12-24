@@ -11,7 +11,9 @@ import { beep, unlockAudio } from '../../local/sound';
 import { cancelRestEnd, scheduleRestEnd } from '../../local/restNotify';
 
 export const DEFAULT_REST_SEC = 90;
-export const REST_OPTIONS = [60, 90, 120, 180];
+const REST_OPTIONS = [60, 90, 120, 180];
+/** Auswahl der Pause; eine krumme Zeit aus dem Plan (z. B. 1:10) steht mit dabei, solange sie gilt */
+export const restOptions = (current: number) => [...new Set([...REST_OPTIONS, ...(current ? [current] : [])])].sort((a, b) => a - b);
 /** eingestellte Pause in Sekunden (0 = aus) */
 export const useRestSec = () => useLiveQuery(async () => (await getMeta<number>('restSec')) ?? DEFAULT_REST_SEC, []);
 /** Grundübungen: so viel länger als die eingestellte Pause (Empfehlung 2–3 min statt 1–2 min) */
@@ -123,7 +125,7 @@ export function RestTimer({ lastSetAt, enabled, compound }: { lastSetAt?: number
         <p className="mb-2 mt-6 text-sm text-slate-400">{compound ? tr('Pause bei Compound-Übungen') : tr('Pause nach jedem Set')}</p>
         <div className="flex gap-1.5">
           {/* Zeiten für diese Übung; gespeichert wird die Grundeinstellung (bei Compound eine Minute weniger) */}
-          {[...REST_OPTIONS.map((o) => o + bonus), 0].map((o) => (
+          {[...restOptions(restSec && restSec - bonus).map((o) => o + bonus), 0].map((o) => (
             <button
               key={o}
               type="button"

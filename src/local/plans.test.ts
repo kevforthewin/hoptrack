@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { all, db, getMeta, patch, resetDb, save, setMeta } from './db';
 import { targetFor } from './queries';
-import { createPlanFromTemplate, deloadState, fixSlotEntries, setDeloadThisWeek, suggestNextDay } from './plans';
+import { createPlanFromTemplate, deloadState, fixSlotEntries, setActivePlan, setDeloadThisWeek, suggestNextDay } from './plans';
 import { toRemote } from '../sync/mapping';
 
 describe('Pläne aus Vorlagen', () => {
@@ -19,7 +19,7 @@ describe('Pläne aus Vorlagen', () => {
     expect([bench.sets, bench.repMin, bench.repMax]).toEqual([3, 6, 10]);
     expect(toRemote(bench as unknown as Record<string, unknown>).exercise_id).toBe('chest-press');
     expect(await getMeta('weeklyGoal')).toBe(4);
-    const ppl = await createPlanFromTemplate('ppl', 6);
+    const ppl = await createPlanFromTemplate('ppl', { days: 6 });
     // Häufigkeit steht im Wochenziel, nicht im Namen
     expect(ppl.name).toBe('Push / Pull / Legs');
     expect(await getMeta('weeklyGoal')).toBe(6);
@@ -29,10 +29,22 @@ describe('Pläne aus Vorlagen', () => {
     const gymA = await save('gyms', { name: 'A' });
     await save('gymMachines', { gymId: gymA.id, exerciseId: 'cable-fly', label: 'Kabel', weightStepKg: 2.5 });
     for (let i = 0; i < 12; i++) await save('gymMachines', { gymId: gymA.id, exerciseId: `x${i}`, label: 'x', weightStepKg: 2.5 });
-    await createPlanFromTemplate('upper-lower', 4, false, gymA.id);
+    await createPlanFromTemplate('upper-lower', {}, { gymId: gymA.id });
     const pdes = await all('planDayExercises');
     expect(pdes.some((p) => p.exerciseId === 'cable-fly')).toBe(true);
     expect(pdes.some((p) => p.exerciseId === 'butterfly')).toBe(false);
+  });
+
+  it('Pause folgt dem aktiven Plan, eine selbst gewählte bleibt', async () => {
+    const short = await createPlanFromTemplate('full-body', { minutes: 45 });
+    const strong = await createPlanFromTemplate('upper-lower', { goal: 'strength' });
+    await setActivePlan(short.id);
+    expect(await getMeta('restSec')).toBe(70);
+    await setActivePlan(strong.id);
+    expect(await getMeta('restSec')).toBe(120);
+    await setMeta('restSec', 180);
+    await setActivePlan(short.id);
+    expect(await getMeta('restSec')).toBe(180);
   });
 
   it('alte Bewegungsplätze werden zu festen Übungen, mit Ersatz pro Gym; Doppel am Tag verschwindet', async () => {

@@ -6,9 +6,8 @@ import { db, getMeta, setMeta } from '../local/db';
 import type { CardioEntry, Gym, GymMachine, Plan, PlanDay, PlanDayExercise, Session, SetEntry, UserGym } from '../model/types';
 import { isoOf } from '../domain/dashboard';
 import { tr, trName } from '../i18n';
-import { repsFor, slotById, slotsForTime, TEMPLATES } from '../domain/slots';
-import { pickTemplateDay } from '../domain/dayPlan';
-import { CATALOG_EXERCISES, gearKindOf } from '../catalog/catalog';
+import { buildPlan } from '../domain/planBuilder';
+import { CATALOG_EXERCISES, planCatalog } from '../catalog/catalog';
 
 const DEMO_USER = 'demo';
 const KEY = 'demoIds';
@@ -34,11 +33,8 @@ export async function loadDemo(now = Date.now()) {
     createdBy: DEMO_USER,
   });
   // Beispielplan = HopTrack-Empfehlung Push / Pull / Legs (60 min, Maschinen) – bleibt so automatisch aktuell
-  const ppl = TEMPLATES.find((x) => x.id === 'ppl')!;
-  const dayEx: { d: number; ex: string; slot: string }[] = ppl.days.flatMap((day, d) => {
-    const slots = slotsForTime(day, 60);
-    return pickTemplateDay(slots, undefined, { style: 'machines', kind: gearKindOf }).map((ex, k) => ({ d, ex, slot: slots[k] }));
-  });
+  const ppl = buildPlan('ppl', { experience: 'some', goal: 'build', days: 3, minutes: 60 }, planCatalog, { gear: 'machines' });
+  const dayEx = ppl.days.flatMap((day, d) => day.items.map(({ exerciseId: ex, sets, repMin, repMax }) => ({ d, ex, sets, repMin, repMax })));
   const nameOf = (ex: string) => CATALOG_EXERCISES.find((e) => e.id === ex)?.name ?? ex;
   const STEP: Record<string, number> = { 'leg-press': 5, 'hip-thrust': 5, 'calf-raise': 5 };
   // bekannte Modelle: dieselbe Brustpresse, derselbe Latzug, dieselbe Beinpresse in beiden Gyms
@@ -56,12 +52,14 @@ export async function loadDemo(now = Date.now()) {
   const userGyms: UserGym[] = gyms.map((g) => ({ id: `demo-ug-${g.id}`, gymId: g.id, userId: DEMO_USER, updatedAt: t }));
   const plan: Plan = { id: 'demo-plan', name: tr('Beispiel: Push / Pull / Legs'), order: 99, userId: DEMO_USER, updatedAt: t };
   const days: PlanDay[] = ppl.days.map((day, i) => ({ id: `demo-day-${i}`, planId: plan.id, name: day.name, order: i, userId: DEMO_USER, updatedAt: t }));
-  const pdes: PlanDayExercise[] = dayEx.map(({ d, ex, slot }, i) => ({
+  const pdes: PlanDayExercise[] = dayEx.map(({ d, ex, sets: n, repMin, repMax }, i) => ({
     id: `demo-pde-${i}`,
     planDayId: `demo-day-${d}`,
     exerciseId: ex,
     order: i,
-    ...repsFor(slotById(slot)!),
+    sets: n,
+    repMin,
+    repMax,
     userId: DEMO_USER,
     updatedAt: t,
   }));
@@ -86,6 +84,8 @@ export async function loadDemo(now = Date.now()) {
     'hip-thrust': 60,
     'leg-extension': 40,
     'leg-curl-seated': 35,
+    'leg-curl-lying': 30,
+    abductor: 40,
     'calf-raise': 50,
     adductor: 40,
     'ab-crunch': 30,
@@ -101,7 +101,7 @@ export async function loadDemo(now = Date.now()) {
       const sid = `demo-s-${w}-${k}`;
       sessions.push({ id: sid, gymId, planDayId: `demo-day-${dayIdx}`, startedAt, finishedAt: startedAt + 3300000, userId: DEMO_USER, updatedAt: t });
       let n = 0;
-      for (const { d, ex, slot } of dayEx) {
+      for (const { d, ex, sets: count, repMin } of dayEx) {
         if (d !== dayIdx) continue;
         const machine = machines.find((x) => x.gymId === gymId && x.exerciseId === ex)!;
         // realistisch: Schulterdrücken hängt ab Woche 3 fest, High Row wird in den letzten zwei Wochen schwächer
@@ -109,8 +109,7 @@ export async function loadDemo(now = Date.now()) {
         const dip = ex === 'high-row' && w >= 6 ? machine.weightStepKg! : 0;
         const weight = (base[ex] ?? 20) + Math.floor(wk / 2) * machine.weightStepKg! - dip;
         // im Wdh.-Bereich der Übung: jede zweite Woche zwei mehr, dann steigt das Gewicht
-        const { repMin } = repsFor(slotById(slot)!);
-        const reps = [repMin + 1 + (wk % 2) * 2, repMin + 1 + (wk % 2) * 2, repMin + (wk % 2) * 2];
+        const reps = [repMin + 1 + (wk % 2) * 2, repMin + 1 + (wk % 2) * 2, repMin + (wk % 2) * 2].slice(-count);
         reps.forEach((r, i) =>
           sets.push({
             id: `${sid}-${ex}-${i}`,

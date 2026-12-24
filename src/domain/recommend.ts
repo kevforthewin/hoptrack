@@ -16,14 +16,6 @@ export interface Profile {
   /** Minuten pro Training: 45, 60 oder 75 (= mehr als 60) */
   minutes: number;
 }
-export interface Recommendation {
-  templateId: string;
-  /** Wochenziel */
-  freq: number;
-  /** zwei, drei kurze Gründe, auf dich bezogen */
-  reasons: string[];
-}
-
 /** Wiederholungsbereich aus Erfahrung und Ziel */
 export const repStyleFor = (p: Pick<Profile, 'experience' | 'goal'>): RepStyle =>
   p.experience === 'new' || p.goal === 'fit' || p.goal === 'lose' ? 'easy' : p.goal === 'strength' ? 'strength' : 'normal';
@@ -60,9 +52,4 @@ export function reasonsFor(templateId: string, p: Profile): string[] {
   }
   if (p.goal === 'lose' && templateId === rankTemplates(p)[0]) r.push(tr('Krafttraining erhält deine Muskeln, während du abnimmst'));
   return r.slice(0, 3);
-}
-
-export function recommend(p: Profile): Recommendation[] {
-  const freq = Math.max(2, Math.min(6, p.days));
-  return rankTemplates(p).map((templateId) => ({ templateId, freq, reasons: reasonsFor(templateId, p) }));
 }

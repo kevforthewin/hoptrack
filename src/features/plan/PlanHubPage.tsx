@@ -13,7 +13,7 @@ import { activePlan, planTitle, setActivePlan, suggestNextDay } from '../../loca
 import { splitName } from '../../components/ExerciseName';
 import { myGyms } from '../../local/queries';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { TemplatePicker } from '../profile/TemplatePicker';
+import { NewPlanModal } from './NewPlanModal';
 import { AddGymModal } from '../gyms/AddGymModal';
 import { GuideTile, useGuideSeen } from '../technik/GuidePage';
 
@@ -168,7 +168,7 @@ export function PlanHubPage() {
         <GymsSection />
         {guideSeen && <GuideTile seen />}
       </div>
-      <TemplatePicker open={picker} onClose={() => setPicker(false)} />
+      <NewPlanModal open={picker} onClose={() => setPicker(false)} />
     </>
   );
 }

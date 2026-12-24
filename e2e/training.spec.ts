@@ -4,22 +4,22 @@ import { saveSet, setupNewUser, startTraining } from './helpers';
 test('neuer Nutzer: einrichten, ersten Set eintragen, Training beenden', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
-  // 7 Übungen × 3 Sets (1 h) – keine Übung doppelt
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  // 7 Übungen (1 h): große Muskeln 3 Sets, kleine 2 – keine Übung doppelt
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
 
   // Gewicht mit + hochtippen: Gerätestufe (2,5 kg), nicht in Mini-Schritten
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('10');
   await saveSet(page);
-  await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 18 Sets')).toBeVisible();
 
   // nächstes Set übernimmt Gewicht und Reps
   await saveSet(page);
-  await expect(page.getByLabel('2 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('2 von 18 Sets')).toBeVisible();
 
   // „Training beenden“ führt ohne Rückfrage zur Zusammenfassung; offene Sets: „Weiter trainieren“ als Rückweg
   await page.getByRole('button', { name: 'Training beenden' }).click();
-  await expect(page.getByTestId('open-sets')).toContainText('Noch 19 Sets offen');
+  await expect(page.getByTestId('open-sets')).toContainText('Noch 16 Sets offen');
   await page.getByRole('button', { name: 'Weiter trainieren' }).click();
   await expect(page.getByTestId('reps')).toBeVisible();
   await page.getByRole('button', { name: 'Training beenden' }).click();
@@ -69,7 +69,7 @@ test('Übung gibt es im Gym nicht: ersetzen, für das Gym merken, im Plan sichtb
     .getByRole('button', { name: /Hackenschmidt/ })
     .click();
   await expect(first.getByText('Hackenschmidt')).toBeVisible();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   // auch über die Geräteauswahl erreichbar
   await first.getByRole('button', { name: /Gerät wählen/ }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: /Gibt’s hier nicht – andere Übung/ })).toBeVisible();
@@ -116,10 +116,10 @@ test('Training beenden mit offenen Sets: ohne Rückfrage zur Zusammenfassung, �
   await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Training beenden' }).click();
-  await expect(page.getByTestId('open-sets')).toContainText('Noch 20 Sets offen.');
+  await expect(page.getByTestId('open-sets')).toContainText('Noch 17 Sets offen.');
   await expect(page.getByRole('heading', { name: 'Zusammenfassung' })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter trainieren' }).click();
-  await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 18 Sets')).toBeVisible();
   // läuft wieder: Rest Timer/Fertig wie vorher, Löschen steht immer unter der Liste
   await page.getByRole('button', { name: 'Training löschen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
@@ -185,7 +185,7 @@ test('nach dem letzten Set ist die nächste Übung dran; „Alle Übungen“ fü
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).click();
   for (let i = 1; i <= 3; i++) {
     await saveSet(page);
-    await expect(page.getByLabel(`${i} von 21 Sets`)).toBeVisible();
+    await expect(page.getByLabel(`${i} von 18 Sets`)).toBeVisible();
   }
   const title = page.locator('main section h3');
   await expect(title).toHaveText(['Brustpresse']);
@@ -202,7 +202,7 @@ test('nach dem letzten Set ist die nächste Übung dran; „Alle Übungen“ fü
   await page.getByRole('button', { name: '11 Reps', exact: true }).click();
   await page.getByRole('button', { name: 'Änderung speichern' }).click();
   await expect(title).toHaveText(['Brustpresse']);
-  await expect(page.getByLabel('3 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('3 von 18 Sets')).toBeVisible();
   await page.getByRole('button', { name: 'Alle Übungen' }).click();
   await expect(sheet.getByRole('button', { name: /Beinpresse.*10 kg × 11/ })).toBeVisible();
 });
@@ -216,20 +216,20 @@ test('Set speichern: Doppeltipp speichert nur eins, Rückgängig nimmt es zurüc
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toBeFocused();
   await page.keyboard.type('42,5');
   await card.getByRole('button', { name: '9 Reps', exact: true }).click();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   await card.getByTestId('save-set').dblclick();
-  await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 18 Sets')).toBeVisible();
   await page.waitForTimeout(800);
-  await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 18 Sets')).toBeVisible();
   await expect(card.getByRole('button', { name: /^Set 1: 42,5\s×\s9/ })).toBeVisible();
   // nächstes Set übernimmt Gewicht und Reps
   await expect(card.getByRole('textbox', { name: 'Gewicht' })).toHaveValue('42,5');
   await expect(card.getByTestId('reps')).toHaveAttribute('data-value', '9');
   await expect(card.getByRole('button', { name: 'Set 2 speichern' })).toBeVisible();
   await card.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   await card.getByRole('button', { name: 'Set hinzufügen' }).click();
-  await expect(page.getByLabel('0 von 22 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 19 Sets')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Set 4', exact: true })).toBeVisible();
 });
 
@@ -263,7 +263,7 @@ test('Gewicht und Reps einstellen: Schrittweite an −/+, Reps wischen oder eint
   await page.keyboard.press('Enter');
   await expect(dial).toHaveAttribute('data-value', '60');
   await expect.poll(() => offCenter(60)).toBeLessThan(2);
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   await card.getByRole('button', { name: 'Set 1 speichern' }).click();
   await expect(card.getByRole('button', { name: /^Set 1: 2,5\s×\s60/ })).toHaveText(/2,5\s×\s60/);
 });
@@ -273,14 +273,14 @@ test('Set-Optionen: Warm-up zählt nicht mit, Löschen entfernt es', async ({ pa
   await startTraining(page);
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).click();
   await saveSet(page);
-  await expect(page.getByLabel('1 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 18 Sets')).toBeVisible();
   await page.getByRole('button', { name: /^Set 1:/ }).click();
   await page.getByRole('button', { name: 'Set 1 Optionen' }).click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /Aufwärmen/ })
     .click();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   await page.getByRole('button', { name: /^Warm-up:/ }).click();
   await page.getByRole('button', { name: 'Warm-up Optionen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Set löschen' }).click();
@@ -303,7 +303,7 @@ test('einseitige Übung: Links und Rechts wechseln sich ab', async ({ page }) =>
   });
   await page.reload();
   await startTraining(page);
-  await expect(page.getByLabel('0 von 24 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
   const tab = (n: string) => page.getByRole('tab', { name: new RegExp(n) });
   await expect(tab('Links')).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).click();
@@ -359,28 +359,28 @@ test('Gewicht und Reps liegen bei jeder Übung auf derselben Höhe', async ({ pa
 test('alles geschafft: „Training beenden“ wird zur Hauptaktion, fertige Übungen bleiben änderbar', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
-  // bis auf die letzte Übung (Bauchmaschine) alles weglassen
-  for (let n = 18; n > 0; n -= 3) {
+  // bis auf die letzte Übung (Trizepsdrücken, 2 Sets) alles weglassen
+  for (const n of [15, 12, 9, 6, 4, 2]) {
     await option(page, 'Heute weglassen');
     await expect(page.getByLabel(`0 von ${n} Sets`)).toBeVisible();
   }
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).click();
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 2; i++) {
     await saveSet(page);
-    await expect(page.getByLabel(`${i} von 3 Sets`)).toBeVisible();
+    await expect(page.getByLabel(`${i} von 2 Sets`)).toBeVisible();
   }
   await expect(page.getByTestId('all-done')).toContainText('Alle Sets geschafft');
   // Rückgängig auch nach dem allerletzten Set
   await page.getByTestId('all-done').getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByLabel('2 von 3 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 2 Sets')).toBeVisible();
   await saveSet(page);
-  await page.getByRole('button', { name: /Bauchmaschine.*3\/3 Sets/ }).click();
+  await page.getByRole('button', { name: /Trizepsdrücken.*2\/2 Sets/ }).click();
   await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.getByTestId('all-done')).toBeVisible();
   // weggelassene Übung über die Liste zurückholen
   await page.getByRole('button', { name: 'Alle Übungen' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Zurückholen' }).first().click();
-  await expect(page.getByLabel('3 von 6 Sets')).toBeVisible();
+  await expect(page.getByLabel('2 von 5 Sets')).toBeVisible();
 });
 
 test('Pause: klein im Kopf, auch nach Scrollen; antippen zum Verlängern, Überspringen, Ausschalten', async ({ page }) => {
@@ -430,9 +430,9 @@ test('Übung nach 2 Sets beenden: offene Sets entfallen, nächste Übung ist dra
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await saveSet(page);
   await saveSet(page);
-  await expect(page.getByLabel('2 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('2 von 18 Sets')).toBeVisible();
   await option(page, 'Übung beenden');
-  await expect(page.getByLabel('2 von 20 Sets')).toBeVisible();
+  await expect(page.getByLabel('2 von 17 Sets')).toBeVisible();
   await expect(page.locator('main section h3')).toHaveText(['Brustpresse']);
 });
 
@@ -461,10 +461,10 @@ test('Übung ohne Set: heute weglassen, Rückgängig holt sie zurück', async ({
   await setupNewUser(page);
   await startTraining(page);
   await option(page, 'Heute weglassen');
-  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 15 Sets')).toBeVisible();
   await expect(page.getByText('Beinpresse heute weggelassen')).toBeVisible();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
 });
 
 test('aktuelle Übung lässt sich nicht versehentlich wegwischen – nur die Zeilen darunter', async ({ page }) => {
@@ -476,20 +476,20 @@ test('aktuelle Übung lässt sich nicht versehentlich wegwischen – nur die Zei
 test('Übung unter „Danach“ wegwischen: ohne Set heute weglassen, Rückgängig holt sie zurück', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   const card = page.getByRole('button', { name: /Brustpresse/ }).first();
   await swipeLeft(page, card);
-  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 15 Sets')).toBeVisible();
   await expect(page.getByText('Brustpresse heute weggelassen')).toBeVisible();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
 
   // angefangene Übung wischen → beendet
   await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
   await saveSet(page);
   await page.getByRole('button', { name: /Brustpresse.*3 ×/ }).click();
   await swipeLeft(page, page.getByRole('button', { name: /Beinpresse.*1\/3/ }));
-  await expect(page.getByLabel('1 von 19 Sets')).toBeVisible();
+  await expect(page.getByLabel('1 von 16 Sets')).toBeVisible();
 });
 
 test('Wisch-Hinweis: Antippen mittendrin lässt die Zeile nicht schief stehen', async ({ page }) => {
@@ -518,7 +518,7 @@ test('Wisch-Hinweis: erste Zeile unter „Danach“ wischt einmal kurz an, danac
 test('alte weggewischte Sets (Altbestand) zählen wieder voll, Zeile lässt sich wegwischen', async ({ page }) => {
   await setupNewUser(page);
   await startTraining(page);
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   // Altbestand: alle 3 Sets der Beinpresse waren weggewischt
   await page.evaluate(async () => {
     const db: IDBDatabase = await new Promise((r) => {
@@ -540,7 +540,7 @@ test('alte weggewischte Sets (Altbestand) zählen wieder voll, Zeile lässt sich
   });
   await page.reload();
   // Altbestand wird ignoriert: wieder alle 18 Sets
-  await expect(page.getByLabel('0 von 21 Sets')).toBeVisible();
+  await expect(page.getByLabel('0 von 18 Sets')).toBeVisible();
   await swipeLeft(page, page.getByRole('button', { name: /Brustpresse/ }).first());
   await expect(page.getByText('Brustpresse heute weggelassen')).toBeVisible();
 });

@@ -73,3 +73,6 @@ export function planVolume({ days, perWeek }: VolumeInput): MuscleVolume[] {
     return { muscle, sets, min, max, minor: MINOR.has(muscle), status: sets < min ? 'low' : sets > max ? 'high' : 'ok' } as MuscleVolume;
   });
 }
+
+/** Große Muskeln, die der Plan zu selten trainiert (unter VOLUME_RANGE.min Sets pro Woche) */
+export const shortMuscles = (volume: MuscleVolume[]) => volume.filter((v) => !v.minor && v.sets < v.min).map((v) => v.muscle);

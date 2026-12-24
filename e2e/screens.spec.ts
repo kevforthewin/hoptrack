@@ -83,8 +83,10 @@ test('Einrichtung: Vorschlag mit Alternativen, flexibel, PPL wählbar, Vorschau 
   await expect(page.getByText('Passt gut, wenn du zusätzlich Cardio oder anderen Sport machst')).toBeVisible();
   await page.getByRole('button', { name: 'Plan ansehen' }).click();
   await expect(page.getByText(/Push \/ Pull \/ Legs · 3 Tage im Wechsel · Ziel 4× pro Woche/)).toBeVisible();
-  // 45 Minuten → höchstens 5 Übungen; jede mit Sets × Reps und warum
-  const push = page.locator('section').first();
+  // Muskelabdeckung und Dauer auf einen Blick; jede Übung mit Sets × Reps und warum
+  await expect(page.getByRole('heading', { name: 'Alle großen Muskeln dabei' })).toBeVisible();
+  await expect(page.getByText('ca. 45 min').first()).toBeVisible();
+  const push = page.locator('section').nth(1);
   await expect(push.locator('li')).toHaveCount(5);
   await expect(push.getByText(/3 × 6–10 · Hauptübung für Brust, Schulter und Trizeps/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'So startest du' })).toBeVisible();
@@ -256,6 +258,22 @@ test('Fortschritt: gezählte Antworten, echte Sets statt Prozente, Progress und 
 
 test('Fortschritt: Muskel antippen zeigt, woher die Sets kommen, und nimmt eine Übung in den Plan auf', async ({ page }) => {
   await openDemoProgress(page);
+  // die Pläne von HopTrack haben keine Lücke – hier fehlt „Beinbeuger liegend“ in Plan und Trainings
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => {
+      const q = indexedDB.open('gym-tracker-pro');
+      q.onsuccess = () => r(q.result);
+    });
+    const tx = db.transaction(['sets', 'planDayExercises'], 'readwrite');
+    for (const name of ['sets', 'planDayExercises']) {
+      const store = tx.objectStore(name);
+      const q = store.getAll();
+      q.onsuccess = () => q.result.filter((x) => x.exerciseId === 'leg-curl-lying').forEach((x) => store.delete(x.id));
+    }
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  await page.reload();
   const muscles = page.locator('#muscles-card');
   await expect(muscles.getByRole('img', { name: /Genug Sets: .*Brust.*Zu wenig Sets: .*Beinbeuger/ }).first()).toBeVisible();
   await expect(muscles.getByText('zu wenig', { exact: true })).toBeVisible();

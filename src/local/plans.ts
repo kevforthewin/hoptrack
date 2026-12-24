@@ -1,8 +1,9 @@
 import { tr } from '../i18n';
 /** Pläne aus Vorlagen anlegen und Plätze im Gym auflösen. */
-import { repsFor, slotById, slotsForTime, TEMPLATES, type GearStyle, type RepStyle } from '../domain/slots';
-import { gearKindOf } from '../catalog/catalog';
-import { pickTemplateDay } from '../domain/dayPlan';
+import { slotById, TEMPLATES, type GearStyle } from '../domain/slots';
+import { buildPlan, type BuiltPlan } from '../domain/planBuilder';
+import type { Profile } from '../domain/recommend';
+import { planCatalog } from '../catalog/catalog';
 import { fixSlots } from '../domain/slotMigration';
 import { dayContext } from './dayPlan';
 import { planDuplicates } from '../domain/planDedupe';
@@ -12,33 +13,31 @@ import { isDeloadWeek, nextDeloadWeek, type DeloadOverride } from '../domain/del
 import { weekStart } from '../domain/insights';
 import type { SharedPlan } from '../domain/planShare';
 
-/**
- * Plan aus einer Vorlage: je Platz wird einmal die passende Übung fürs Gym gewählt und fest gespeichert.
- * @param style Wdh.-Bereich (true = easy: Einsteiger/„fit bleiben“, Grundübungen mit 8–12 Wdh.)
- * @param minutes Zeit pro Training: ca. 45 → höchstens 5 Übungen, über 60 → eine Übung mehr
- * @param gear Vorliebe Maschinen / gemischt / Freihantel (ohne: Standard-Reihenfolge der Plätze)
- */
-export async function createPlanFromTemplate(templateId: string, frequency?: number, style: RepStyle | boolean = false, gymId?: string, minutes?: number, gear?: GearStyle) {
-  const t = TEMPLATES.find((x) => x.id === templateId);
-  if (!t) throw new Error(tr('Vorlage nicht gefunden'));
-  const freq = frequency ?? t.frequencies[0];
-  const plans = await all('plans');
+/** Empfohlenen Plan berechnen, passend zu den Geräten im Gym – gespeichert wird erst mit `savePlan` */
+export async function planFor(templateId: string, profile: Profile, opts: { gear?: GearStyle; gymId?: string } = {}): Promise<BuiltPlan> {
+  const ctx = opts.gymId ? (await dayContext(opts.gymId)).ctx : undefined;
+  return buildPlan(templateId, profile, planCatalog, { gear: opts.gear, ctx });
+}
+
+/** Berechneten Plan mit festen Übungen speichern, Wochenziel setzen */
+export async function savePlan(built: BuiltPlan) {
   // Häufigkeit steht beim Wochenziel, nicht im Namen
-  const name = t.name;
-  const plan = await save('plans', { name, order: plans.length });
-  const ctx = gymId ? (await dayContext(gymId)).ctx : undefined;
-  for (const [i, d] of t.days.entries()) {
+  const plan = await save('plans', { name: built.name, order: (await all('plans')).length });
+  for (const [i, d] of built.days.entries()) {
     const day = await save('planDays', { planId: plan.id, name: d.name, order: i });
-    const slots = slotsForTime(d, minutes);
-    const picked = pickTemplateDay(slots, ctx, gear && { style: gear, kind: gearKindOf });
-    for (const [k, slotId] of slots.entries()) {
-      await save('planDayExercises', { planDayId: day.id, exerciseId: picked[k], order: k, ...repsFor(slotById(slotId)!, style) });
-    }
+    for (const [k, { exerciseId, sets, repMin, repMax }] of d.items.entries()) await save('planDayExercises', { planDayId: day.id, exerciseId, order: k, sets, repMin, repMax });
   }
-  await setMeta('weeklyGoal', freq);
-  // als HopTrack-Empfehlung kennzeichnen (Plan-Übersicht)
-  await setMeta('recommendedPlans', { ...((await getMeta<Record<string, string>>('recommendedPlans')) ?? {}), [plan.id]: templateId });
+  await setMeta('weeklyGoal', built.freq);
+  // als HopTrack-Empfehlung kennzeichnen (Plan-Übersicht), Pause des Plans merken
+  await setMeta('recommendedPlans', { ...((await getMeta<Record<string, string>>('recommendedPlans')) ?? {}), [plan.id]: built.templateId });
+  await setMeta('planRest', { ...((await getMeta<Record<string, number>>('planRest')) ?? {}), [plan.id]: built.restSec });
   return plan;
+}
+
+/** Vorlage direkt als Plan anlegen (ohne Angaben: Standard-Häufigkeit, 60 Minuten) */
+export async function createPlanFromTemplate(templateId: string, profile: Partial<Profile> = {}, opts: { gear?: GearStyle; gymId?: string } = {}) {
+  const days = TEMPLATES.find((t) => t.id === templateId)?.frequencies[0] ?? 3;
+  return savePlan(await planFor(templateId, { experience: 'some', goal: 'build', days, minutes: 60, ...profile }, opts));
 }
 
 /** Alte Bewegungsplätze einmalig in feste Übungen umwandeln (mit Ersatz pro Gym aus deinen Trainings) */
@@ -178,7 +177,16 @@ export async function dedupePlanEntries() {
   return rm.length;
 }
 
-export const setActivePlan = (planId: string) => setMeta('activePlanId', planId);
+/** Plan aktivieren; die Pause im Rest Timer folgt dem Plan, solange du sie nicht selbst geändert hast */
+export async function setActivePlan(planId: string) {
+  await setMeta('activePlanId', planId);
+  const rest = (await getMeta<Record<string, number>>('planRest'))?.[planId];
+  if (!rest) return;
+  const [current, fromPlan] = await Promise.all([getMeta<number>('restSec'), getMeta<number>('restFromPlan')]);
+  if (current !== undefined && current !== fromPlan) return;
+  await setMeta('restSec', rest);
+  await setMeta('restFromPlan', rest);
+}
 
 /** Planname ohne alte Häufigkeitsangabe („Ganzkörper (3×/Woche)“ → „Ganzkörper“) */
 export const planTitle = (name: string) => name.replace(/\s*\(\d+×\/(Woche|week)\)\s*$/i, '') || name;

@@ -13,6 +13,7 @@ describe('Pläne teilen', () => {
     const day = (await all('planDays')).find((d) => d.name === 'Upper A')!;
     const custom = await save('exercises', { name: 'Kabel-Außenrotation', type: 'weight_reps', muscleGroup: 'Hintere Schulter', split: 'pull' });
     await save('planDayExercises', { planDayId: day.id, exerciseId: custom.id, order: 99, sets: 2, repMin: 12, repMax: 15 });
+    const before = (await all('planDayExercises')).length;
     const link = encodePlan(await exportPlan(plan.id));
     expect(link).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(link.length).toBeLessThan(3000);
@@ -23,7 +24,7 @@ describe('Pläne teilen', () => {
     expect(p.days.map((d) => d.n)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
     await importSharedPlan(p);
     const pdes = await all('planDayExercises');
-    expect(pdes.length).toBe(29); // 4 Tage × 7 Übungen + eigene
+    expect(pdes.length).toBe(before);
     expect(pdes.some((x) => x.slotId)).toBe(false);
     expect((await all('exercises')).some((e) => e.name === 'Kabel-Außenrotation')).toBe(true);
   });

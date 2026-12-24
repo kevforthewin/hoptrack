@@ -104,9 +104,18 @@ export const SLOTS: Slot[] = [
   },
   { id: 'leg-extension', why: tr('Vorderer Oberschenkel gezielt'), label: tr('Beinstrecker'), compound: false, alternatives: ['leg-extension'] },
   { id: 'leg-curl', why: tr('Beinrückseite gezielt'), label: tr('Beinbeuger'), compound: false, alternatives: ['leg-curl-seated', 'leg-curl-lying'] },
+  // Pläne nur mit Maschinen: Die Hüftstreckung an der Maschine trainiert vor allem das Gesäß – dann kommt hier ein zweiter Beinbeuger
+  {
+    id: 'leg-curl-2',
+    why: tr('Beinrückseite gezielt'),
+    label: tr('Beinbeuger (Variante)'),
+    compound: false,
+    alternatives: ['leg-curl-lying', 'leg-curl-seated', 'romanian-deadlift'],
+  },
   { id: 'calves', why: tr('Waden'), label: tr('Waden'), compound: false, alternatives: ['calf-raise', 'seated-calf-raise'] },
   { id: 'glutes', why: tr('Gesäß gezielt'), label: tr('Gesäß'), compound: false, alternatives: ['hip-thrust', 'glute-machine', 'cable-kickback', 'glute-bridge'] },
   { id: 'adductors', why: tr('Innenseite der Oberschenkel'), label: tr('Adduktoren'), compound: false, alternatives: ['adductor'] },
+  { id: 'abductors', why: tr('Seitliches Gesäß'), label: tr('Abduktoren'), compound: false, alternatives: ['abductor', 'cable-abduction'] },
   { id: 'abs', why: tr('Bauch und Rumpfstabilität'), label: tr('Bauch'), compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise'] },
   { id: 'shrug', why: tr('Oberer Rücken und Nacken'), label: tr('Nacken'), compound: false, alternatives: ['shrug-machine', 'shrug'] },
 ];
@@ -131,14 +140,6 @@ export const preferredAlternatives = (slot: Slot, style: GearStyle | undefined, 
   return [...slot.alternatives].sort((a, b) => r[kind(a)] - r[kind(b)]);
 };
 
-/**
- * Übungen eines Vorlagen-Tags je nach Zeit (immer 3 Sätze pro Übung):
- * ca. 45 min → 5 Übungen, ca. 60 min → 7, mehr als 60 min → 8 (plus Extra-Übung).
- * Faustregel: ein Satz mit Pause (Grundübung 2–3 min, Isolation 1–2 min) dauert rund 2½ Minuten,
- * dazu ca. 5 Minuten Aufwärmen – 45 min ≈ 15 Sätze, 60 min ≈ 21, 75 min ≈ 24.
- */
-export const slotsForTime = (day: { slots: string[]; extra?: string }, minutes?: number) =>
-  minutes && minutes <= 45 ? day.slots.slice(0, 5) : minutes && minutes > 60 && day.extra && !day.slots.includes(day.extra) ? [...day.slots, day.extra] : day.slots;
 /**
  * Wdh.-Bereiche: normal Grundübungen 6–10, Isolation 10–15.
  * easy (Einsteiger, fit bleiben, abnehmen): Grundübungen 8–12 – etwas leichter, gut für die Technik.
@@ -211,89 +212,218 @@ export const defaultReps = (exerciseId: string, type?: string) => {
   return slot ? repsFor(slot, 'normal') : { sets: 3, repMin: 8, repMax: 12 };
 };
 
+/** Übung eines Vorlagen-Tags mit Sets bei ca. 45, 60 und mehr als 60 Minuten (0 = nicht dabei) */
+export type TemplateEntry = [slot: string, at45: number, at60: number, at75: number];
 export interface Template {
   id: string;
   name: string;
-  description: string;
   /** mögliche Trainings pro Woche (erste = Standard) */
   frequencies: number[];
-  /** extra: eine Übung mehr, wenn du länger trainierst (über 60 Minuten) */
-  days: { name: string; slots: string[]; extra?: string }[];
-  /** Erklärkarte: für wen, was daran gut ist, was man wissen sollte – bewusst neutral formuliert */
-  guide: { fits: string; pro: string; note: string; beginner?: boolean };
+  days: { name: string; plan: TemplateEntry[] }[];
 }
 
 /**
- * HopTrack-Empfehlungen. Jeder Tag hat 7 Übungen (≈ 60 min): die ersten 5 sind die 45-Minuten-Version
- * (Grundübungen zuerst), `extra` kommt bei mehr als 60 min dazu. Grundlage (Stand der Trainingswissenschaft):
- * etwa 10–20 harte Sätze pro Muskel und Woche, jeder Muskel möglichst zweimal pro Woche, Grundübungen vor Isolation.
+ * HopTrack-Empfehlungen. Reihenfolge = Wichtigkeit: Grundübungen zuerst, von hinten wird gekürzt (domain/planBuilder.ts).
+ * Bei wenig Zeit fällt kein großer Muskel weg – kleine Übungen bekommen weniger Sets oder entfallen.
+ * `planBuilder.test.ts` prüft für alle Antworten der Einrichtung: jeder große Muskel mindestens 6 Sets pro Woche, Zeit passt.
  */
 export const TEMPLATES: Template[] = [
   {
     id: 'upper-lower',
     name: tr('Upper / Lower'),
-    description: tr('Upper/Lower im Wechsel, je zwei Varianten.'),
     frequencies: [4, 3, 5],
-    guide: {
-      fits: tr('du vier Tage pro Woche einplanen kannst.'),
-      pro: tr('Mehr Übungen pro Muskel – und trotzdem kommt jeder Muskel zweimal pro Woche dran.'),
-      note: tr('Läuft am besten mit festen Tagen, z. B. Mo, Di, Do, Fr.'),
-    },
     days: [
-      { name: tr('Upper A'), slots: ['horizontal-push', 'vertical-pull', 'vertical-push', 'horizontal-pull', 'lateral-raise', 'triceps', 'biceps'], extra: 'rear-delt' },
-      { name: tr('Lower A'), slots: ['squat', 'hinge', 'leg-curl', 'leg-extension', 'calves', 'adductors', 'abs'], extra: 'glutes' },
-      { name: tr('Upper B'), slots: ['incline-push', 'horizontal-pull', 'vertical-pull', 'chest-iso', 'rear-delt', 'triceps-2', 'biceps-2'], extra: 'lateral-raise' },
-      { name: tr('Lower B'), slots: ['hinge', 'single-leg', 'leg-extension', 'leg-curl', 'glutes', 'calves', 'abs'], extra: 'adductors' },
+      {
+        name: tr('Upper A'),
+        plan: [
+          ['horizontal-push', 3, 3, 3],
+          ['vertical-pull', 3, 3, 3],
+          ['vertical-push', 3, 3, 3],
+          ['horizontal-pull', 3, 3, 3],
+          ['lateral-raise', 0, 2, 3],
+          ['triceps', 2, 2, 3],
+          ['biceps', 0, 2, 3],
+        ],
+      },
+      {
+        name: tr('Lower A'),
+        plan: [
+          ['squat', 3, 3, 3],
+          ['hinge', 0, 3, 3],
+          ['leg-extension', 3, 3, 3],
+          ['leg-curl', 3, 3, 3],
+          ['calves', 3, 3, 3],
+          ['abs', 3, 3, 3],
+          ['abductors', 0, 0, 3],
+        ],
+      },
+      {
+        name: tr('Upper B'),
+        plan: [
+          ['incline-push', 3, 3, 3],
+          ['horizontal-pull', 3, 3, 3],
+          ['vertical-pull', 3, 3, 3],
+          ['chest-iso', 3, 3, 3],
+          ['rear-delt', 0, 2, 3],
+          ['triceps-2', 2, 3, 3],
+          ['biceps-2', 3, 3, 3],
+        ],
+      },
+      {
+        name: tr('Lower B'),
+        plan: [
+          ['hinge', 3, 3, 3],
+          ['single-leg', 3, 3, 3],
+          ['leg-extension', 0, 2, 3],
+          ['leg-curl', 3, 3, 3],
+          ['calves', 2, 3, 3],
+          ['abs', 2, 2, 3],
+          ['adductors', 0, 0, 3],
+        ],
+      },
     ],
   },
   {
     id: 'ppl',
     name: tr('Push / Pull / Legs'),
-    description: tr('Push (Brust, Schultern, Trizeps), Pull (Rücken, Bizeps), Legs (Beine).'),
     frequencies: [3, 4, 5, 6],
-    guide: {
-      fits: tr('du drei oder sechs Tage pro Woche trainieren willst.'),
-      pro: tr('Klare Tage: Brust und Schultern, Rücken und Bizeps, Beine.'),
-      note: tr('Mit drei Tagen kommt jeder Muskel einmal pro Woche dran, mit sechs Tagen zweimal.'),
-    },
     days: [
-      { name: 'Push', slots: ['horizontal-push', 'incline-push', 'vertical-push', 'lateral-raise', 'triceps', 'chest-iso', 'triceps-2'], extra: 'abs' },
-      { name: 'Pull', slots: ['vertical-pull', 'horizontal-pull', 'pull-2', 'rear-delt', 'biceps', 'biceps-2', 'shrug'], extra: 'abs' },
-      { name: 'Legs', slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'adductors', 'abs'], extra: 'glutes' },
+      {
+        name: 'Push',
+        plan: [
+          ['horizontal-push', 3, 3, 3],
+          ['incline-push', 3, 3, 3],
+          ['vertical-push', 3, 3, 3],
+          ['lateral-raise', 2, 3, 3],
+          ['chest-iso', 0, 2, 3],
+          ['triceps', 3, 3, 3],
+          ['triceps-2', 0, 0, 3],
+        ],
+      },
+      {
+        name: 'Pull',
+        plan: [
+          ['vertical-pull', 3, 3, 3],
+          ['horizontal-pull', 3, 3, 3],
+          ['pull-2', 3, 3, 3],
+          ['rear-delt', 2, 3, 3],
+          ['biceps', 3, 3, 3],
+          ['biceps-2', 0, 2, 3],
+          ['abs', 0, 0, 3],
+        ],
+      },
+      {
+        name: 'Legs',
+        plan: [
+          ['squat', 3, 3, 3],
+          ['hinge', 3, 3, 3],
+          ['leg-extension', 3, 3, 3],
+          ['leg-curl', 3, 3, 3],
+          ['calves', 2, 3, 3],
+          ['abs', 2, 3, 3],
+          ['abductors', 0, 0, 3],
+        ],
+      },
     ],
   },
   {
     id: 'full-body',
     name: tr('Full Body'),
-    description: tr('Zwei Full-Body-Einheiten im Wechsel – ideal bei wenig Zeit.'),
     frequencies: [3, 2, 4],
-    guide: {
-      fits: tr('du neu dabei bist oder zwei bis drei Tage pro Woche hast.'),
-      pro: tr('Jeder Muskel kommt in jedem Training dran – fällt mal ein Tag aus, ist trotzdem alles trainiert.'),
-      note: tr('Pro Muskel ein, zwei Übungen je Training – dafür öfter in der Woche.'),
-      beginner: true,
-    },
     days: [
-      { name: tr('Full Body A'), slots: ['squat', 'horizontal-push', 'vertical-pull', 'leg-curl', 'lateral-raise', 'triceps', 'abs'], extra: 'calves' },
-      { name: tr('Full Body B'), slots: ['hinge', 'incline-push', 'horizontal-pull', 'vertical-push', 'leg-extension', 'biceps', 'calves'], extra: 'abs' },
+      {
+        name: tr('Full Body A'),
+        plan: [
+          ['squat', 3, 3, 3],
+          ['horizontal-push', 3, 3, 3],
+          ['vertical-pull', 3, 3, 3],
+          ['leg-curl', 3, 3, 3],
+          ['lateral-raise', 0, 0, 3],
+          ['biceps', 3, 3, 3],
+          ['abs', 2, 2, 2],
+          ['triceps', 2, 2, 3],
+        ],
+      },
+      {
+        name: tr('Full Body B'),
+        plan: [
+          ['hinge', 3, 3, 3],
+          ['incline-push', 3, 3, 3],
+          ['horizontal-pull', 3, 3, 3],
+          ['vertical-push', 3, 3, 3],
+          ['leg-extension', 3, 3, 3],
+          ['calves', 0, 3, 3],
+          ['rear-delt', 0, 0, 2],
+          ['abductors', 0, 0, 2],
+        ],
+      },
     ],
   },
   {
     id: 'bro-split',
     name: 'Bro-Split',
-    description: tr('Jeder Muskelbereich hat seinen eigenen Tag.'),
     frequencies: [5],
-    guide: {
-      fits: tr('du fünf Tage pro Woche trainierst und viele Übungen pro Muskel magst.'),
-      pro: tr('Viel Abwechslung – jeder Muskelbereich bekommt seinen eigenen Tag.'),
-      note: tr('Jeder Muskel kommt einmal pro Woche dran, dafür mit mehreren Übungen.'),
-    },
     days: [
-      { name: tr('Brust'), slots: ['horizontal-push', 'incline-push', 'chest-2', 'chest-iso', 'triceps', 'triceps-2', 'abs'], extra: 'lateral-raise' },
-      { name: tr('Rücken'), slots: ['vertical-pull', 'horizontal-pull', 'pull-2', 'hinge', 'rear-delt', 'shrug', 'biceps'], extra: 'abs' },
-      { name: tr('Schultern'), slots: ['vertical-push', 'lateral-raise', 'rear-delt', 'incline-push', 'shrug', 'triceps', 'abs'], extra: 'biceps' },
-      { name: tr('Beine'), slots: ['squat', 'hinge', 'leg-extension', 'leg-curl', 'calves', 'single-leg', 'adductors'], extra: 'abs' },
-      { name: tr('Arme'), slots: ['biceps', 'triceps', 'biceps-2', 'triceps-2', 'abs', 'lateral-raise', 'rear-delt'], extra: 'shrug' },
+      {
+        name: tr('Brust'),
+        plan: [
+          ['horizontal-push', 3, 3, 3],
+          ['incline-push', 3, 3, 3],
+          ['chest-2', 3, 3, 3],
+          ['chest-iso', 3, 3, 3],
+          ['triceps', 3, 3, 3],
+          ['triceps-2', 0, 2, 3],
+          ['abs', 0, 2, 3],
+        ],
+      },
+      {
+        name: tr('Rücken'),
+        plan: [
+          ['vertical-pull', 3, 3, 3],
+          ['horizontal-pull', 3, 3, 3],
+          ['pull-2', 3, 3, 3],
+          ['hinge', 0, 2, 3],
+          ['rear-delt', 2, 3, 3],
+          ['biceps', 3, 3, 3],
+          ['abs', 0, 0, 3],
+        ],
+      },
+      {
+        name: tr('Schultern'),
+        plan: [
+          ['vertical-push', 3, 3, 3],
+          ['incline-push', 0, 2, 3],
+          ['lateral-raise', 3, 3, 3],
+          ['rear-delt', 3, 3, 3],
+          ['shrug', 2, 3, 3],
+          ['triceps', 2, 2, 3],
+          ['abs', 2, 2, 3],
+        ],
+      },
+      {
+        name: tr('Beine'),
+        plan: [
+          ['squat', 3, 3, 3],
+          ['hinge', 3, 3, 3],
+          ['single-leg', 0, 0, 3],
+          ['leg-extension', 3, 3, 3],
+          ['leg-curl', 3, 3, 3],
+          ['calves', 3, 3, 3],
+          ['abductors', 0, 2, 3],
+        ],
+      },
+      {
+        name: tr('Arme'),
+        plan: [
+          ['biceps', 3, 3, 3],
+          ['triceps', 3, 3, 3],
+          ['biceps-2', 3, 3, 3],
+          ['triceps-2', 3, 3, 3],
+          ['lateral-raise', 2, 3, 3],
+          ['abs', 2, 3, 3],
+          ['rear-delt', 0, 0, 3],
+        ],
+      },
     ],
   },
 ];

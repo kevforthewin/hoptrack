@@ -114,7 +114,11 @@ describe('Vorliebe Maschinen / gemischt / Freihantel', () => {
       for (const d of t.days)
         for (const c of [undefined, gym])
           for (const p of [undefined, pref('machines'), pref('free'), pref('mixed')]) {
-            const moves = pickTemplateDay([...d.slots, ...(d.extra ? [d.extra] : [])], c, p)
+            const moves = pickTemplateDay(
+              d.plan.map(([s]) => s),
+              c,
+              p,
+            )
               .map(movementOf)
               .filter((m) => m >= 0);
             expect(new Set(moves).size, `${t.id} ${d.name}`).toBe(moves.length);

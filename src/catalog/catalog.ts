@@ -181,6 +181,9 @@ export const gearKindOf = (id: string): 'free' | 'body' | 'machine' => {
   return e?.type === 'bodyweight' ? 'body' : e?.freeWeight ? 'free' : 'machine';
 };
 
+/** Angaben für den Plan-Baukasten (domain/planBuilder.ts) */
+export const planCatalog = { kind: gearKindOf, muscle: (id: string) => CATALOG_EXERCISES.find((e) => e.id === id)?.muscleGroup };
+
 type Mf = [id: string, name: string];
 const MANUFACTURERS: Mf[] = [
   ['technogym', 'Technogym'],

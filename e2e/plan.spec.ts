@@ -29,54 +29,48 @@ test('Plan bearbeiten: Übung antippen, Sets ändern, verschieben, tauschen ohne
   await expect(page.getByRole('dialog').getByText('Latzug', { exact: true })).toHaveCount(0);
 });
 
-test('Neuer Plan: Vorliebe Maschinen / Free Weights ändert die empfohlenen Übungen und bleibt gespeichert', async ({ page }) => {
+test('Neuer Plan: Vorschlag mit gemerkten Antworten, jede Angabe einzeln änderbar, alter Plan bleibt', async ({ page }) => {
   await setupNewUser(page);
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
-  const dialog = page.getByRole('dialog');
-  // Vorliebe aus der Einrichtung (Maschinen) ist vorgewählt
-  await expect(dialog.getByRole('radio', { name: 'Maschinen' })).toHaveAttribute('aria-checked', 'true');
-  await expect(dialog.getByText(/später tauschen/)).toBeVisible();
-  await dialog.getByRole('button', { name: /Push \/ Pull \/ Legs/ }).click();
-  await dialog.getByRole('radio', { name: 'Maschinen' }).click();
-  await expect(dialog.getByText(/^Brustpresse · /)).toBeVisible();
-  await dialog.getByRole('radio', { name: 'Free Weights' }).click();
-  await expect(dialog.getByText(/^Bankdrücken · /)).toBeVisible();
-  await expect(dialog.getByText(/^Klimmzüge · /)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
-  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Vorschlag für mich' }).click();
+  // direkt beim Vorschlag, Antworten aus der Einrichtung stehen oben
+  const answers = page.getByTestId('answers');
+  for (const a of ['Ich bin neu', 'Muskeln aufbauen', '3× pro Woche', 'Etwa eine Stunde', 'Maschinen', 'Iron Gym Test'])
+    await expect(answers.getByRole('button', { name: a })).toBeVisible();
+  // eine Angabe ändern → zurück zum Vorschlag
+  await answers.getByRole('button', { name: 'Maschinen' }).click();
+  await page.getByRole('button', { name: /^Free Weights/ }).click();
+  await answers.getByRole('button', { name: 'Etwa eine Stunde' }).click();
+  await page.getByRole('button', { name: /Etwa 45/ }).click();
+  await page.getByRole('radio', { name: /Push \/ Pull \/ Legs/ }).click();
+  await page.getByRole('button', { name: 'Plan ansehen' }).click();
+  await expect(page.getByText('Alle großen Muskeln dabei')).toBeVisible();
   await expect(page.getByText('Bankdrücken', { exact: false }).first()).toBeVisible();
-  // beim nächsten Plan ist die Vorliebe vorgewählt
-  await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'Neuer Plan' }).click();
-  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Free Weights' })).toHaveAttribute('aria-checked', 'true');
-});
-
-test('Neuer Plan: HopTrack-Empfehlung je Zeit (45 → 5, 60 → 7 Übungen), eigener Plan bleibt ein Tipp', async ({ page }) => {
-  await setupNewUser(page);
-  await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
-  await page.getByRole('button', { name: 'Neuer Plan' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('button', { name: 'Eigenen Plan erstellen' })).toBeVisible();
-  await expect(dialog.getByRole('heading', { name: 'Empfehlungen von HopTrack' })).toBeVisible();
-  // Zeit aus der Einrichtung (1 h) ist vorgewählt
-  await expect(dialog.getByRole('radio', { name: '60 min' })).toHaveAttribute('aria-checked', 'true');
-  await dialog.getByRole('button', { name: /Push \/ Pull \/ Legs/ }).click();
-  await expect(dialog.getByText('· 7 Übungen à 3 Sets')).toHaveCount(3);
-  await dialog.getByRole('radio', { name: '45 min' }).click();
-  await expect(dialog.getByText('· 5 Übungen à 3 Sets')).toHaveCount(3);
-  await dialog.getByRole('button', { name: 'Übernehmen' }).click();
-  // Plan mit 5 Übungen pro Tag angelegt
-  await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
-  await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'Aktivieren' }).first().click();
-  await expect(page.getByText('Empfehlung von HopTrack')).toBeVisible();
-  // Startseite schlägt den ersten Tag des neu aktivierten Plans vor
+  // Zurück speichert nichts, erst „Diesen Plan nutzen“ legt ihn an und aktiviert ihn
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Plan ansehen' }).click();
+  await page.getByRole('button', { name: 'Diesen Plan nutzen' }).click();
+  await expect(page.getByRole('heading', { name: 'Push / Pull / Legs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Weitere Pläne' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aktivieren' })).toHaveCount(1);
+  // Startseite schlägt den ersten Tag des neuen Plans vor
   await page.getByRole('link', { name: 'Training', exact: true }).click();
   await expect(page.getByLabel('Einheit wählen').locator('option:checked')).toHaveText('Push – nächstes Training');
+  // beim nächsten Mal sind die neuen Antworten gemerkt
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  // eigener Plan: ohne Kennzeichnung
+  await page.getByRole('button', { name: 'Neuer Plan' }).click();
+  await page.getByRole('button', { name: 'Vorschlag für mich' }).click();
+  await expect(answers.getByRole('button', { name: 'Free Weights' })).toBeVisible();
+  await expect(answers.getByRole('button', { name: 'Etwa 45 Minuten' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('heading', { name: 'Push / Pull / Legs' })).toBeVisible();
+});
+
+test('Neuer Plan: eigener Plan bleibt ein Tipp', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eigenen Plan erstellen' }).click();
   await expect(page.getByRole('button', { name: 'Plan teilen' })).toBeVisible();
