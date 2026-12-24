@@ -43,3 +43,28 @@ export function dayFromSession(sets: SetEntry[], exercises: Map<string, Exercise
   }
   return { name, items };
 }
+
+const profile = (ids: string[], exercises: Map<string, Exercise>) => {
+  const m = new Map<string, number>();
+  for (const id of ids) {
+    const g = exercises.get(id)?.muscleGroup;
+    if (g) m.set(g, (m.get(g) ?? 0) + 1);
+  }
+  return m;
+};
+const similar = (a: Map<string, number>, b: Map<string, number>) => {
+  const len = (m: Map<string, number>) => Math.sqrt([...m.values()].reduce((s, n) => s + n * n, 0));
+  const dot = [...a].reduce((s, [k, n]) => s + n * (b.get(k) ?? 0), 0);
+  return dot / (len(a) * len(b) || 1);
+};
+
+/** Welcher Plantag war das freie Training? Gleiche Muskeln, bei Gleichstand der nächste fällige Tag. Nichts Passendes → undefined */
+export function matchDay(done: string[], days: { id: string; exerciseIds: string[] }[], exercises: Map<string, Exercise>, next?: string): string | undefined {
+  const mine = profile(done, exercises);
+  const scored = days.map((d) => {
+    const fit = similar(mine, profile(d.exerciseIds, exercises));
+    const same = done.filter((id) => d.exerciseIds.includes(id)).length / Math.max(1, done.length);
+    return { id: d.id, fit, score: fit + same * 0.1 + (d.id === next ? 0.05 : 0) };
+  });
+  return scored.filter((d) => d.fit >= 0.5).sort((a, b) => b.score - a.score)[0]?.id;
+}

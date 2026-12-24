@@ -21,7 +21,7 @@ export type InGym<T extends GymRow> = T & { rowExerciseId: string };
 
 export const effectiveIn = (r: GymRow, gymId: string) => r.insteadIn?.[gymId] ?? r.exerciseId;
 const showsIn = (r: GymRow, gymId: string) => !r.skipGyms?.includes(gymId) && (!r.gyms || r.gyms.includes(gymId));
-const knows = (r: GymRow, gymId: string) => !!r.gyms?.includes(gymId) || !!r.skipGyms?.includes(gymId);
+export const knows = (r: GymRow, gymId: string) => !!r.gyms?.includes(gymId) || !!r.skipGyms?.includes(gymId);
 
 /** Tag, dessen Übungen schon auf Gyms verteilt sind (keine Übung gilt für alle) */
 export const isSplit = (rows: GymRow[]) => rows.length > 0 && rows.every((r) => r.gyms);
@@ -97,10 +97,23 @@ export function reorder(rows: GymRow[], visible: string[]): { id: string; order:
   return next.map((id, order) => ({ id, order })).filter((x) => before.get(x.id) !== x.order);
 }
 
+/** Neue Übungen dort einsortieren, wo sie gemacht wurden; was schon im Tag steht, behält seine Reihenfolge */
+export function insertDone(existing: string[], done: string[]): string[] {
+  const out = [...existing];
+  let at = -1;
+  for (const id of done) {
+    const i = out.indexOf(id);
+    if (i >= 0) at = Math.max(at, i);
+    else out.splice(++at, 0, id);
+  }
+  return out;
+}
+
 /** So viele Übungen macht niemand an einem Tag: hier haben sich die Übungen mehrerer Gyms gesammelt */
 export const COLLECTED_DAY = 8;
 const RECENT = 3;
-const MIN_LIST = 3;
+/** weniger Übungen sind noch keine Liste fürs Gym */
+export const MIN_LIST = 3;
 
 /**
  * Gesammelten Tag auf die Gyms verteilen: je Gym, was du dort bei den letzten Malen gemacht hast.

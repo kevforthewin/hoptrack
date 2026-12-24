@@ -116,7 +116,15 @@ export const SLOTS: Slot[] = [
   { id: 'glutes', why: tr('Gesäß gezielt'), label: tr('Gesäß'), compound: false, alternatives: ['hip-thrust', 'glute-machine', 'cable-kickback', 'glute-bridge'] },
   { id: 'adductors', why: tr('Innenseite der Oberschenkel'), label: tr('Adduktoren'), compound: false, alternatives: ['adductor'] },
   { id: 'abductors', why: tr('Seitliches Gesäß'), label: tr('Abduktoren'), compound: false, alternatives: ['abductor', 'cable-abduction'] },
-  { id: 'abs', why: tr('Bauch und Rumpfstabilität'), label: tr('Bauch'), compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise'] },
+  { id: 'abs', why: tr('Bauch und Rumpfstabilität'), label: tr('Bauch'), compound: false, alternatives: ['ab-crunch', 'hanging-leg-raise', 'cable-crunch'] },
+  {
+    id: 'lat-iso',
+    why: tr('Breiter Rücken gezielt – ohne dass der Bizeps mithilft'),
+    label: tr('Latissimus gezielt'),
+    compound: false,
+    alternatives: ['straight-arm-pulldown', 'pullover'],
+  },
+  { id: 'lower-back', why: tr('Unterer Rücken gezielt'), label: tr('Unterer Rücken'), compound: false, alternatives: ['back-extension'] },
   { id: 'shrug', why: tr('Oberer Rücken und Nacken'), label: tr('Nacken'), compound: false, alternatives: ['shrug-machine', 'shrug'] },
 ];
 
@@ -219,6 +227,8 @@ export interface Template {
   name: string;
   /** mögliche Trainings pro Woche (erste = Standard) */
   frequencies: number[];
+  /** jeder Muskel hat genau einen Tag: keine Übung an zwei Tagen (sonst ist Wiederholen gewollt – öfter üben, schneller steigern) */
+  noRepeat?: boolean;
   days: { name: string; plan: TemplateEntry[] }[];
 }
 
@@ -363,41 +373,35 @@ export const TEMPLATES: Template[] = [
     id: 'bro-split',
     name: 'Bro-Split',
     frequencies: [5],
+    noRepeat: true,
     days: [
       {
         name: tr('Brust'),
         plan: [
-          ['horizontal-push', 3, 3, 3],
-          ['incline-push', 3, 3, 3],
-          ['chest-2', 3, 3, 3],
-          ['chest-iso', 3, 3, 3],
-          ['triceps', 3, 3, 3],
-          ['triceps-2', 0, 2, 3],
-          ['abs', 0, 2, 3],
+          ['horizontal-push', 3, 4, 4],
+          ['incline-push', 3, 4, 4],
+          ['chest-2', 3, 3, 4],
+          ['chest-iso', 3, 3, 4],
         ],
       },
       {
         name: tr('Rücken'),
         plan: [
-          ['vertical-pull', 3, 3, 3],
-          ['horizontal-pull', 3, 3, 3],
-          ['pull-2', 3, 3, 3],
-          ['hinge', 0, 2, 3],
-          ['rear-delt', 2, 3, 3],
-          ['biceps', 3, 3, 3],
-          ['abs', 0, 0, 3],
+          ['vertical-pull', 3, 4, 4],
+          ['horizontal-pull', 3, 3, 4],
+          ['pull-2', 3, 3, 4],
+          ['lat-iso', 3, 3, 3],
+          ['lower-back', 0, 2, 3],
         ],
       },
       {
         name: tr('Schultern'),
         plan: [
-          ['vertical-push', 3, 3, 3],
-          ['incline-push', 0, 2, 3],
-          ['lateral-raise', 3, 3, 3],
-          ['rear-delt', 3, 3, 3],
-          ['shrug', 2, 3, 3],
-          ['triceps', 2, 2, 3],
-          ['abs', 2, 2, 3],
+          ['vertical-push', 3, 4, 4],
+          ['lateral-raise', 3, 4, 4],
+          ['rear-delt', 3, 3, 4],
+          ['shrug', 2, 3, 4],
+          ['abs', 2, 3, 3],
         ],
       },
       {
@@ -415,13 +419,11 @@ export const TEMPLATES: Template[] = [
       {
         name: tr('Arme'),
         plan: [
-          ['biceps', 3, 3, 3],
-          ['triceps', 3, 3, 3],
-          ['biceps-2', 3, 3, 3],
-          ['triceps-2', 3, 3, 3],
-          ['lateral-raise', 2, 3, 3],
+          ['biceps', 3, 4, 4],
+          ['triceps', 3, 4, 4],
+          ['biceps-2', 3, 3, 4],
+          ['triceps-2', 3, 3, 4],
           ['abs', 2, 3, 3],
-          ['rear-delt', 0, 0, 3],
         ],
       },
     ],

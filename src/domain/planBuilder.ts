@@ -70,8 +70,9 @@ export function buildPlan(templateId: string, p: Profile, catalog: PlanCatalog, 
   const style = repStyleFor(p);
   const pref = opts.gear && { style: opts.gear, kind: catalog.kind };
 
-  const pick = (hinge: string) =>
-    t.days.map((d) => {
+  const pick = (hinge: string) => {
+    const before = new Set<string>();
+    return t.days.map((d) => {
       const entries = d.plan.filter((e) => e[tier] > 0).map(([slot, ...sets]) => ({ slotId: slot === 'hinge' ? hinge : slot, sets: sets[tier - 1] }));
       // Compound zuerst, sonst Reihenfolge der Vorlage
       entries.sort((a, b) => Number(isCompoundSlot(b)) - Number(isCompoundSlot(a)));
@@ -79,9 +80,12 @@ export function buildPlan(templateId: string, p: Profile, catalog: PlanCatalog, 
         entries.map((e) => e.slotId),
         opts.ctx,
         pref,
+        t.noRepeat ? before : undefined,
       );
+      for (const id of ex) before.add(id);
       return entries.map(({ slotId, sets }, i): PlanItem => ({ ...repsFor(slotById(slotId)!, style), slotId, exerciseId: ex[i], sets }));
     });
+  };
   const volume = (days: PlanItem[][]) =>
     planVolume({ perWeek: freq, days: days.map((items) => ({ items: items.map((it) => ({ exerciseId: it.exerciseId, muscle: catalog.muscle(it.exerciseId), sets: it.sets })) })) });
 

@@ -212,7 +212,7 @@ export function HomePage() {
               <div data-testid="free-start" className="-mt-1 rounded-2xl bg-slate-800/60 p-3">
                 <p className="text-sm text-slate-400">
                   <span className="font-semibold text-white">{tr('Neu im {0}?', [gymObj ? shortGymName(gymObj) : ''])}</span>{' '}
-                  {tr('Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach speicherst du alles als Trainingstag.')}
+                  {tr('Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach wird daraus dein Plan für dieses Gym.')}
                 </p>
                 <Button variant="secondary" className="mt-2 w-full" onClick={() => go('')}>
                   {tr('Frei starten')}

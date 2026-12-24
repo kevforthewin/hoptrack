@@ -1,6 +1,6 @@
 /** Plan je Gym (Daten aus der lokalen DB, Logik in domain/gymPlan) */
 import { useLiveQuery } from 'dexie-react-hooks';
-import { hideIn, isSplit, reorder, rowsInGym, showIn, sourceGym, splitDay, type InGym } from '../domain/gymPlan';
+import { hideIn, insertDone, isSplit, knows, MIN_LIST, reorder, rowsInGym, showIn, sourceGym, splitDay, type InGym } from '../domain/gymPlan';
 import { defaultReps } from '../domain/slots';
 import { isTravel } from '../domain/travel';
 import type { PlanDayExercise } from '../model/types';
@@ -90,6 +90,46 @@ export async function swapInDay(id: string, gymId: string, exerciseId: string) {
   const elsewhere = r.gyms ? r.gyms.some((g) => g !== gymId) : (await myGyms()).some((g) => g.id !== gymId && !r.skipGyms?.includes(g.id));
   if (elsewhere) return patch('planDayExercises', id, { insteadIn: showIn(r, gymId, exerciseId).insteadIn });
   await patch('planDayExercises', id, { exerciseId, insteadIn: undefined });
+}
+
+/** Bekommt das Gym mit diesem Training seine erste eigene Liste für den Tag? Nur, wenn du den Tag dort noch nie trainiert hast */
+export async function startsGymList(dayId: string, gymId: string, exercises: number): Promise<boolean> {
+  if (!gymId || isTravel(gymId) || exercises < MIN_LIST) return false;
+  const [rows, gyms, sessions] = await Promise.all([dayRows(dayId), myGyms(), all('sessions')]);
+  return (gyms.length > 1 || isSplit(rows)) && !rows.some((r) => knows(r, gymId)) && !sessions.some((s) => s.gymId === gymId && s.planDayId === dayId);
+}
+
+/**
+ * Freies Training einem Plantag zuordnen: es zählt als dieser Tag. War es das erste Mal in diesem Gym,
+ * wird das Gemachte zur Liste dort – andere Gyms bleiben, wie sie sind.
+ */
+export async function assignSession(sessionId: string, dayId: string, items: Pick<PlanDayExercise, 'exerciseId' | 'sets' | 'repMin' | 'repMax'>[]) {
+  const session = await db.sessions.get(sessionId);
+  if (!alive(session)) return;
+  const { gymId } = session;
+  if (await startsGymList(dayId, gymId, items.length)) {
+    const rows = await dayRows(dayId);
+    const ids: string[] = [];
+    for (const it of items) {
+      const known = rows.find((r) => r.exerciseId === it.exerciseId);
+      if (known) await patch('planDayExercises', known.id, showIn(known, gymId));
+      ids.push(known?.id ?? (await save('planDayExercises', { ...it, planDayId: dayId, order: rows.length, gyms: [gymId] })).id);
+    }
+    for (const r of rows) if (!ids.includes(r.id)) await patch('planDayExercises', r.id, hideIn(r, gymId));
+    const order = insertDone(
+      rows.map((r) => r.id),
+      ids,
+    );
+    for (const [i, id] of order.entries()) await patch('planDayExercises', id, { order: i });
+  }
+  // frei hinzugefügte Übungen mit ihrem Platz im Plan verbinden (sonst stünden sie beim Bearbeiten doppelt da)
+  const row = new Map((await dayInGym(dayId, gymId)).map((r) => [r.exerciseId, r.id]));
+  const key = (k: string) => (k.startsWith('ex:') && row.get(k.split(':')[1])) || k;
+  await patch('sessions', sessionId, {
+    planDayId: dayId,
+    order: session.order?.map(key),
+    machineFor: session.machineFor && Object.fromEntries(Object.entries(session.machineFor).map(([k, v]) => [key(k), v])),
+  });
 }
 
 /** Reihenfolge der in diesem Gym sichtbaren Übungen setzen */

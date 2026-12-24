@@ -72,6 +72,7 @@ export const en: Record<string, string> = {
   'Als Deload': 'As deload',
   'Als Trainingstag speichern?': 'Save as training day?',
   'Als eigene Übung angelegt: {0}.': 'Created as custom exercises: {0}.',
+  'Als {0} gespeichert': 'Saved as {0}',
   'Alternativ per E-Mail an': 'Alternatively by email to',
   'Am Ende die Arme nicht ganz durchstrecken – so bleibt die Spannung in der Brust.': "Don't fully lock out your arms at the end – that keeps the tension in your chest.",
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
@@ -221,6 +222,7 @@ export const en: Record<string, string> = {
     "For one-sided exercises you'll see a comparison if one side was clearly weaker over several workouts.",
   'Bei „Ja“ gelten deine Gewichte von dort auch hier.': 'If “Yes”, your weights from there apply here too.',
   'Beide Seiten gleich oft trainieren.': 'Train both sides equally.',
+  'Beim nächsten Mal hier stehen diese Übungen bereit.': "Next time you're here, these exercises will be ready.",
   'Beim nächsten Training hier steht der Ersatz direkt da.': 'Next time here, the replacement is already set.',
   'Beim nächsten Training ist sie wieder da.': 'It’s back next time.',
   'Bein nach hinten führen, ohne ins Hohlkreuz zu gehen.': 'Move your leg back without arching your lower back.',
@@ -292,6 +294,7 @@ export const en: Record<string, string> = {
   'Bleibt im Plan für deine anderen Gyms.': 'Stays in the plan for your other gyms.',
   'Bleibt nur auf diesem Gerät.': 'Stays on this device only.',
   'Blick nach vorne, Oberkörper aufrecht': 'Look ahead, upper body upright',
+  'Breiter Rücken gezielt – ohne dass der Bizeps mithilft': 'Targets the lats – without help from the biceps',
   'Brich eine Übung ab, wenn Schmerzen, Schwindel oder ein ungutes Gefühl auftreten.': 'Stop an exercise if you feel pain, dizziness or anything feels wrong.',
   Brust: 'Chest',
   'Brust (Variante)': 'Chest (variation)',
@@ -337,6 +340,7 @@ export const en: Record<string, string> = {
   'Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.':
     'You’ll see gyms and machines others have already added – and your workouts are backed up.',
   Danach: 'Up next',
+  'Danach geht es mit dem nächsten Tag weiter.': 'The next day in your plan comes up next.',
   'Danke! Dein Feedback ist angekommen.': 'Thanks! Your feedback has arrived.',
   'Danke! Dein Feedback ist unterwegs.': 'Thanks! Your feedback is on its way.',
   'Danke! Dein Feedback ist {0}.': 'Thanks! Your feedback {0}.',
@@ -352,6 +356,7 @@ export const en: Record<string, string> = {
   'Das Training und alle Sets werden gelöscht.': 'This workout and all its sets will be deleted.',
   'Das ist kein Plan-Link.': 'That’s not a plan link.',
   'Das neue Passwort muss sich vom alten unterscheiden.': 'The new password must be different from the old one.',
+  'Das wird dein {0} im {1}: {2}. Deine anderen Gyms bleiben, wie sie sind.': 'This becomes your {0} at {1}: {2}. Your other gyms stay as they are.',
   'Dasselbe Ziel, das im Training auf der Übungskarte steht. Es richtet sich nach deinem letzten Training und der Rep-Range in deinem Plan. Manchmal ist es bewusst leichter, damit du danach neu aufbauen kannst.':
     'The same target as on the exercise card during your workout. It’s based on your last workout and the rep range in your plan. Sometimes it’s lighter on purpose so you can build back up.',
   'Datei sichern': 'Save file',
@@ -373,6 +378,7 @@ export const en: Record<string, string> = {
   'Dein bestes Set je Training. Mehr Gewicht und mehr Reps lassen die Kurve beide steigen, verglichen mit der Epley-Formel: Gewicht × (1 + Reps ÷ 30). Ein gelber Punkt ist ein PR, also besser als alles davor an diesem Gerät.':
     'Your best set per workout. More weight and more reps both make the curve rise, compared using the Epley formula: weight × (1 + reps ÷ 30). A yellow dot is a PR, meaning better than anything before on this machine.',
   'Dein bisheriger Plan bleibt gespeichert.': 'Your current plan stays saved.',
+  'Dein {0} im {1} steht': 'Your {0} at {1} is set',
   'Deine Cardio-Minuten pro Woche. Lila ist die aktuelle Woche, daneben steht der Schnitt der vier Wochen davor. Cardio zählt nicht zu deinem Wochenziel fürs Krafttraining.':
     "Your cardio minutes per week. Purple is the current week, next to it the average of the four weeks before. Cardio doesn't count towards your strength weekly goal.",
   'Deine E-Mail wird mitgeschickt, damit wir antworten können. ': 'Your email is included so we can reply. ',
@@ -473,8 +479,8 @@ export const en: Record<string, string> = {
     'You have the right of access, rectification, erasure, restriction of processing, data portability (Profile → “Export all data”), objection to processing based on legitimate interests and withdrawal of consent. You can also lodge a complaint with a data protection supervisory authority.',
   'Du hast im gewählten Zeitraum mehr geschafft als am Anfang: mehr Gewicht oder mehr Reps.': 'You did more than at the start of the selected period: more weight or more reps.',
   'Du kannst alles jederzeit exportieren und dein Konto in der App löschen.': 'You can export everything at any time and delete your account in the app.',
-  'Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach speicherst du alles als Trainingstag.':
-    "Don't know the machines yet? Start free and add exercises as you find them – afterwards, save it all as a training day.",
+  'Du kennst die Geräte noch nicht? Starte frei und füge Übungen hinzu, wenn du sie siehst – danach wird daraus dein Plan für dieses Gym.':
+    "Don't know the equipment yet? Start freely and add exercises as you find them – afterwards they become your plan for this gym.",
   'Du kennst die wichtigsten Geräte': 'You know the main machines',
   'Du machst immer den nächsten Tag. Kommst du mal 2× statt 3×, geht es einfach dort weiter.':
     'You always do the next day. If you only make it 2× instead of 3×, you simply pick up where you left off.',
@@ -1068,6 +1074,7 @@ export const en: Record<string, string> = {
   'Langsam zurück, nicht zuschlagen lassen': 'Return slowly, don’t let the weights slam',
   'Langsam öffnen bis zur Dehnung': 'Open slowly until you feel the stretch',
   'Langsam öffnen, Spannung halten': 'Open slowly, keep the tension',
+  'Latissimus gezielt': 'Lat isolation',
   Latzug: 'Lat pulldown',
   'Latzug eng': 'Close-Grip Lat Pulldown',
   'Latzug eng (Untergriff)': 'Close-Grip Lat Pulldown (Underhand)',
@@ -1230,6 +1237,7 @@ export const en: Record<string, string> = {
   'Neuer Code ist unterwegs': 'New code is on its way',
   'Neuer PR': 'New personal best',
   'Neuer Plan': 'New plan',
+  'Neuer Tag': 'New day',
   'Neuer Trainingstag': 'New training day',
   'Neues Gerät': 'New machine',
   'Neues Gerät · Orientierung {0}': 'New machine · guide {0}',
@@ -1807,6 +1815,7 @@ export const en: Record<string, string> = {
   Unterarmstütz: 'Plank',
   'Unterer Rücken': 'Lower back',
   'Unterer Rücken bleibt am Boden': 'Lower back stays on the floor',
+  'Unterer Rücken gezielt': 'Targets the lower back',
   Untergriff: 'Underhand',
   'Untergriff nimmt den Bizeps stärker mit.': 'An underhand grip involves the biceps more.',
   'Unterschenkel nach unten-hinten ziehen': 'Pull your lower legs down and back',
@@ -1895,6 +1904,7 @@ export const en: Record<string, string> = {
   'Welche Wochen zählen?': 'Which weeks count?',
   'Welchem Gym sollen die Trainings zugeordnet werden?': 'Which gym should the workouts be assigned to?',
   'Welches Gerät?': 'Which machine?',
+  'Welches Training war das?': 'Which workout was that?',
   'Wenig Zeit – trotzdem alles dabei': 'Little time – still covers everything',
   Weniger: 'Less',
   'Weniger als ein Jahr': 'Less than a year',
@@ -1992,6 +2002,7 @@ export const en: Record<string, string> = {
   'Zweite Rückenübung – für einen dichten Rücken': 'Second back exercise – for a thick back',
   'Zwischen den Kabelzügen, ein Schritt nach vorne, Ellenbogen leicht gebeugt.': 'Between the cable towers, one step forward, elbows slightly bent.',
   'Zwischen die Griffe stellen, aufrecht, Arme lang.': 'Stand between the handles, upright, arms extended.',
+  'Zählt als dein {0}. Dein Plan bleibt, wie er ist.': 'Counts as your {0}. Your plan stays as it is.',
   'alle Gyms': 'all gyms',
   'als Nächstes laut Plan': 'up next in your plan',
   'an einem anderen Gerät': 'on another machine',

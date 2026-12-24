@@ -68,7 +68,7 @@ test('Neues Gym: erstes Set als Test, danach passt das Gewicht; Machine Matching
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/nach-test.png` });
 });
 
-test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, danach als Trainingstag speichern', async ({ page }) => {
+test('Neues Gym: „Frei starten“ – das Training wird zu einem Plantag, das neue Gym bekommt seine Liste', async ({ page }) => {
   await secondGym(page, false);
   // erstes Gym zeigt den Hinweis nicht, das neue schon
   const free = page.getByTestId('free-start');
@@ -89,10 +89,12 @@ test('Neues Gym: „Frei starten“ – Übungen beim Trainieren hinzufügen, da
   await saveSet(page);
   await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
   await page.getByRole('button', { name: 'Training beenden' }).click();
-  // Zusammenfassung: als Trainingstag speichern
-  await expect(page.getByRole('heading', { name: 'Als Trainingstag speichern?' })).toBeVisible();
+  // Zusammenfassung: Welcher Plantag war das? Kein vierter Tag, nur eine eigene Liste fürs neue Gym
+  await expect(page.getByRole('heading', { name: 'Welches Training war das?' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Full Body A' }).click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/frei-frage.png`, fullPage: true });
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-  await expect(page.getByText(/gespeichert/).first()).toBeVisible();
+  await expect(page.getByText(/^(Dein Full Body A im McFit Test steht|Als Full Body A gespeichert)$/)).toBeVisible();
 
   // Fortschritt nach Gym filtern: McFit zeigt nur Hammercurl, Iron Gym nur die Beinpresse
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
@@ -140,4 +142,46 @@ test('Unterwegs: Plan wie im zuletzt besuchten Gym – dort weggelassene Übunge
   expect(await exerciseNames(page)).toEqual(mcfit);
   // Orientierung aus dem Gym im Hinweis (kein doppeltes Abzeichen)
   await expect(page.locator('section').first()).toContainText('zuhause zuletzt 10 kg');
+});
+
+test('Freies Training im neuen Gym wird zu dessen Liste – kein vierter Plantag, das alte Gym bleibt gleich', async ({ page }) => {
+  await secondGym(page, false);
+  await page.getByTestId('free-start').getByRole('button', { name: 'Frei starten' }).click();
+  await expect(page.getByTestId('free-empty')).toBeVisible();
+  const done = [
+    ['Bizeps', 'Hammercurl'],
+    ['Brust', 'Liegestütze'],
+    ['Bauch', 'Crunches'],
+  ];
+  for (const [i, [muscle, name]] of done.entries()) {
+    await page.getByRole('button', { name: '+ Übung' }).click();
+    await page.getByRole('dialog').getByRole('tab', { name: muscle, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await expect(page.getByRole('heading', { name, level: 3 })).toBeVisible();
+    if (i === 0) for (let k = 0; k < 4; k++) await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+    await saveSet(page);
+    await expect(page.getByRole('button', { name: /^Set 1: .*ändern$/ })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Training beenden' }).click();
+  await expect(page.getByRole('heading', { name: 'Welches Training war das?' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Full Body A' }).click();
+  await expect(page.getByText(/Das wird dein Full Body A im McFit Test: 3 Übungen/)).toBeVisible();
+  if (process.env.SHOTS) await page.getByRole('radiogroup').scrollIntoViewIfNeeded();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/frei-frage.png` });
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.getByText('Dein Full Body A im McFit Test steht')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/frei-fertig.png` });
+  await page.getByRole('link', { name: 'Ansehen' }).click();
+  // neues Gym: genau das Gemachte; Plan bleibt bei seinen Tagen
+  const main = page.getByRole('main');
+  await expect(page.getByRole('tab', { name: 'Full Body A' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(main.getByText(/^3 Übungen/)).toBeVisible();
+  for (const [, name] of done) await expect(main.getByText(name, { exact: true })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/frei-tag.png` });
+  // altes Gym: unverändert
+  await page.getByLabel('Plan für Gym').selectOption({ label: 'Iron Gym Test' });
+  await expect(main.getByText('Beinpresse', { exact: true })).toBeVisible();
+  await expect(main.getByText('Liegestütze', { exact: true })).toHaveCount(0);
 });

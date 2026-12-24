@@ -52,6 +52,27 @@ describe('Plan aus der Einrichtung', () => {
           }
   });
 
+  it('Bro-Split: jede Übung nur an einem Tag, Arme und hintere Schulter nur an ihrem', () => {
+    // auch in einem Gym, in dem es am Bauch nur ein Gerät gibt und die Rückenstrecker-Bank das einzige Gerät für die Hüfte ist
+    const ctx = {
+      machines: ['ab-crunch', 'back-extension', 'leg-press'].map((exerciseId) => ({ id: exerciseId, exerciseId })),
+      freeWeight: new Set(CATALOG_EXERCISES.map((e) => e.id).filter((id) => planCatalog.kind(id) !== 'machine')),
+      lastHere: new Map(),
+      lastMachineHere: new Map(),
+      knownModels: new Map(),
+      preferMachines: true,
+    };
+    for (const x of profiles)
+      for (const gear of GEAR)
+        for (const c of [undefined, ctx]) {
+          const b = buildPlan('bro-split', x, planCatalog, { gear, ctx: c });
+          const all = b.days.flatMap((d) => d.items.map((i) => i.exerciseId));
+          expect(all.length - new Set(all).size, `${label('bro', x, gear)} ${!!c} ${all}`).toBe(0);
+          const on = (slot: string) => b.days.filter((d) => d.items.some((i) => i.slotId === slot)).length;
+          for (const s of ['biceps', 'triceps', 'rear-delt', 'lateral-raise', 'hinge']) expect(on(s), s).toBeLessThanOrEqual(1);
+        }
+  });
+
   it('das Ziel verändert den Plan', () => {
     const [grow, strong, lose] = (['build', 'strength', 'lose'] as const).map((goal) => build('upper-lower', { goal }));
     expect(strong.days[0].items[0]).toMatchObject({ exerciseId: 'bench-press', sets: 4, repMin: 5, repMax: 8 });

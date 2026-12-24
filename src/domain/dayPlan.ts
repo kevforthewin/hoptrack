@@ -97,8 +97,8 @@ export function resolveDay(items: DayInputItem[], ctx: DayContext): DayItem[] {
   });
 }
 
-/** Vorlage → feste Übungen: je Platz einmal die passende Alternative fürs Gym wählen, ohne Doppelungen am Tag */
-export function pickTemplateDay(slotIds: string[], ctx?: DayContext, pref?: { style: GearStyle; kind: (id: string) => GearKind }): string[] {
+/** Vorlage → feste Übungen: je Platz einmal die passende Alternative fürs Gym wählen, ohne Doppelungen am Tag; otherDays: Übungen anderer Tage möglichst nicht wiederholen */
+export function pickTemplateDay(slotIds: string[], ctx?: DayContext, pref?: { style: GearStyle; kind: (id: string) => GearKind }, otherDays?: Set<string>): string[] {
   const used = new Set<string>();
   // pro Tag jedes Bewegungsmuster nur einmal (nicht Maschinen-Curl und Kabel-Curl)
   const usedMoves = new Set<number>();
@@ -106,7 +106,9 @@ export function pickTemplateDay(slotIds: string[], ctx?: DayContext, pref?: { st
   return slotIds.map((id) => {
     const slot = slotById(id);
     const all = slot ? (pref ? preferredAlternatives(slot, pref.style, pref.kind) : slot.alternatives) : [];
-    const alts = all.some(newMove) ? all.filter(newMove) : all;
+    const moves = all.some(newMove) ? all.filter(newMove) : all;
+    const fresh = moves.filter((a) => !otherDays?.has(a));
+    const alts = fresh.length ? fresh : moves;
     const first = alts.find((a) => !used.has(a)) ?? alts[0];
     // Freihantel/Körpergewicht geht in jedem Gym – gewünschte Vorliebe vor den erfassten Geräten
     const ex = ctx && !(pref && pref.kind(first) !== 'machine') ? pickForSlot(alts, ctx, used).exerciseId : first;

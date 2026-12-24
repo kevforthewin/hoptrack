@@ -1,14 +1,14 @@
 import { tn, tr, trName } from '../../i18n';
 import { gymDisplayName, isTravel, travelName } from '../../domain/travel';
-import { addToDay, dayInGym } from '../../local/gymPlan';
-import { useEffect, useState } from 'react';
+import { addToDay, assignSession, dayInGym, startsGymList } from '../../local/gymPlan';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Check, Equal, MapPin, Share, Sparkles, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui';
 import { alive, all, db, patch, save } from '../../local/db';
-import { activePlan, setActivePlan } from '../../local/plans';
-import { dayFromSession } from '../../domain/sessionToDay';
+import { activePlan, setActivePlan, suggestNextDay } from '../../local/plans';
+import { dayFromSession, matchDay } from '../../domain/sessionToDay';
 import { allHistMachines, counted, exerciseHistSets, travelBaseGym } from '../../local/queries';
 import { bestLevel, historyLevels } from '../../domain/history';
 import { summarizeSession, type ExerciseSummary } from '../../domain/summary';
@@ -114,6 +114,9 @@ export function SummaryPage() {
     };
   }, [id]);
 
+  // frei trainiert: die Karte bleibt nach dem Speichern als Bestätigung stehen
+  const free = useRef<boolean | undefined>(undefined);
+  if (data && free.current === undefined) free.current = !data.session.planDayId;
   if (data === undefined) return null;
   if (data === null)
     return (
@@ -186,7 +189,7 @@ export function SummaryPage() {
         <Group icon={<Sparkles size={16} className="text-slate-400" />} title={tr('Zum ersten Mal')} items={s.first} accent="text-slate-500" />
         <Group icon={<MapPin size={16} className="text-slate-400" />} title={tr('Unterwegs an Geräten – ohne Vergleich')} items={s.other} accent="text-slate-500" />
         {data.planDayId && data.extras.length > 0 && <AddToPlan planDayId={data.planDayId} gymId={data.planGymId} dayName={data.dayName} extras={data.extras} />}
-        {!data.session.planDayId && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} />}
+        {free.current && s.exercises > 0 && <SaveAsDay sessionId={data.session.id} gymId={data.session.gymId} gymName={data.gymShort} />}
         {/* nur wenn es etwas zu vergleichen gab – nach dem allerersten Training ist alles „Zum ersten Mal“ */}
         {s.prs.length + s.up.length + s.same.length + s.down.length > 0 && (
           <p className="text-xs text-slate-500">{tr('Verglichen mit deinem letzten Training an diesem Gerät.')}</p>
@@ -313,41 +316,69 @@ function Group({ icon, title, items, accent }: { icon: React.ReactNode; title: s
  * Freies Training als Trainingstag speichern: Übungen, Reihenfolge, Sätze und Wiederholungen werden übernommen.
  * Ziel: aktiver Plan, ein anderer Plan oder ein neuer Plan.
  */
-function SaveAsDay({ sessionId }: { sessionId: string }) {
+function SaveAsDay({ sessionId, gymId, gymName }: { sessionId: string; gymId: string; gymName: string }) {
   const data = useLiveQuery(async () => {
-    const [sets, exercises, plans, days, active] = await Promise.all([
+    const [sets, exercises, plans, days, pdes, active, next] = await Promise.all([
       db.sets.where('sessionId').equals(sessionId).toArray(),
       all('exercises'),
       all('plans'),
       all('planDays'),
+      all('planDayExercises'),
       activePlan(),
+      suggestNextDay(),
     ]);
-    return { sets, exercises: new Map(exercises.map((e) => [e.id, e])), plans: [...plans].sort((a, b) => a.order - b.order), days, active };
-  }, [sessionId]);
+    const ex = new Map(exercises.map((e) => [e.id, e]));
+    const items = dayFromSession(sets, ex).items;
+    const mine = days.filter((d) => d.planId === active?.id).sort((a, b) => a.order - b.order);
+    const match = matchDay(
+      items.map((x) => x.exerciseId),
+      mine.map((d) => ({ id: d.id, exerciseIds: pdes.filter((p) => p.planDayId === d.id).map((p) => p.exerciseId) })),
+      ex,
+      next,
+    );
+    const starts = new Set<string>();
+    for (const d of mine) if (await startsGymList(d.id, gymId, items.length)) starts.add(d.id);
+    return { sets, exercises: ex, plans: [...plans].sort((a, b) => a.order - b.order), days, active, mine, match, starts };
+  }, [sessionId, gymId]);
+  const [dayPick, setDayPick] = useState<string | null>(null);
   const [planId, setPlanId] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
-  const [saved, setSaved] = useState<{ planId: string; plan: string; day: string } | null>(null);
-  if (!data) return null;
-  const target = planId ?? data.active?.id ?? '';
-  const taken = data.days.filter((d) => d.planId === target).map((d) => d.name);
-  const draft = dayFromSession(data.sets, data.exercises, taken);
-  const dayName = name ?? draft.name;
-
+  const [saved, setSaved] = useState<{ to: string; title: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   if (saved)
     return (
       <Card className="flex items-center gap-3 bg-goal/10">
         <Check size={20} className="shrink-0 text-goal" />
         <span className="min-w-0 flex-1 text-sm">
-          <span className="block font-semibold">{tr('„{0}“ gespeichert', [saved.day])}</span>
-          <span className="text-slate-400">{tr('im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.', [saved.plan])}</span>
+          <span className="block font-semibold">{saved.title}</span>
+          <span className="text-slate-400">{saved.text}</span>
         </span>
-        <Link to={`/plan/${saved.planId}`} className="shrink-0 text-sm font-semibold text-white underline underline-offset-2">
+        <Link to={saved.to} className="shrink-0 text-sm font-semibold text-white underline underline-offset-2">
           {tr('Ansehen')}
         </Link>
       </Card>
     );
+  if (!data) return null;
+  const { mine } = data;
+  const target = planId ?? data.active?.id ?? '';
+  const taken = data.days.filter((d) => d.planId === target).map((d) => d.name);
+  const draft = dayFromSession(data.sets, data.exercises, taken);
+  const dayName = name ?? draft.name;
+  /** gewählter Plantag; '' = neuer Tag */
+  const picked = dayPick ?? data.match ?? '';
+  const day = mine.find((d) => d.id === picked);
+  const newList = !!day && data.starts.has(day.id);
 
   const store = async () => {
+    setBusy(true);
+    if (day) {
+      await assignSession(sessionId, day.id, draft.items);
+      return setSaved({
+        to: `/plan/${day.planId}?day=${day.id}`,
+        title: newList ? tr('Dein {0} im {1} steht', [day.name, gymName]) : tr('Als {0} gespeichert', [day.name]),
+        text: newList ? tr('Beim nächsten Mal hier stehen diese Übungen bereit.') : tr('Danach geht es mit dem nächsten Tag weiter.'),
+      });
+    }
     let pid = target;
     let pname = data.plans.find((p) => p.id === pid)?.name;
     if (!pid) {
@@ -357,44 +388,72 @@ function SaveAsDay({ sessionId }: { sessionId: string }) {
       await setActivePlan(plan.id);
     }
     const order = data.days.filter((d) => d.planId === pid).length;
-    const day = await save('planDays', { planId: pid, name: dayName.trim() || draft.name, order });
+    const created = await save('planDays', { planId: pid, name: dayName.trim() || draft.name, order });
     for (const [k, it] of draft.items.entries())
-      await save('planDayExercises', { planDayId: day.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
-    setSaved({ planId: pid, plan: pname ?? tr('Mein Plan'), day: day.name });
+      await save('planDayExercises', { planDayId: created.id, exerciseId: it.exerciseId, order: k, sets: it.sets, repMin: it.repMin, repMax: it.repMax });
+    await assignSession(sessionId, created.id, draft.items);
+    setSaved({
+      to: `/plan/${pid}`,
+      title: tr('„{0}“ gespeichert', [created.name]),
+      text: tr('im Plan „{0}“ – nächstes Mal schlagen wir dir die Gewichte vor.', [pname ?? tr('Mein Plan')]),
+    });
   };
+  const count = tn(draft.items.length, '{0} Übung', '{0} Übungen');
 
   return (
     <Card className="space-y-3">
       <div className="flex items-start gap-3">
         <BookmarkPlus size={20} className="mt-0.5 shrink-0 text-goal" />
         <div>
-          <h2 className="text-lg font-bold">{tr('Als Trainingstag speichern?')}</h2>
+          <h2 className="text-lg font-bold">{mine.length ? tr('Welches Training war das?') : tr('Als Trainingstag speichern?')}</h2>
           <p className="text-sm text-slate-400">
-            {tr('{0} {1} in dieser Reihenfolge, mit deinen Sets und Reps – nächstes Mal schlagen wir dir die Gewichte vor.', [
-              draft.items.length,
-              draft.items.length === 1 ? tr('Übung') : tr('Übungen'),
-            ])}
+            {newList
+              ? tr('Das wird dein {0} im {1}: {2}. Deine anderen Gyms bleiben, wie sie sind.', [day!.name, gymName, count])
+              : day
+                ? tr('Zählt als dein {0}. Dein Plan bleibt, wie er ist.', [day.name])
+                : tr('{0} {1} in dieser Reihenfolge, mit deinen Sets und Reps – nächstes Mal schlagen wir dir die Gewichte vor.', [
+                    draft.items.length,
+                    draft.items.length === 1 ? tr('Übung') : tr('Übungen'),
+                  ])}
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block">
-          <span className="label">{tr('Name')}</span>
-          <input className="input" value={dayName} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="label">{tr('Plan')}</span>
-          <select className="input" value={target} onChange={(e) => setPlanId(e.target.value)}>
-            {data.plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            <option value="">{tr('Neuer Plan')}</option>
-          </select>
-        </label>
-      </div>
-      <Button variant="secondary" className="w-full" onClick={store}>
+      {mine.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr('Welches Training war das?')}>
+          {[...mine, { id: '', name: tr('Neuer Tag') }].map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              role="radio"
+              aria-checked={picked === d.id}
+              className={`chip px-3.5 py-2 text-sm ${picked === d.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+              onClick={() => setDayPick(d.id)}
+            >
+              {d.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {!day && (
+        <div className="grid grid-cols-2 gap-2">
+          <label className="block">
+            <span className="label">{tr('Name')}</span>
+            <input className="input" value={dayName} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="label">{tr('Plan')}</span>
+            <select className="input" value={target} onChange={(e) => setPlanId(e.target.value)}>
+              {data.plans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="">{tr('Neuer Plan')}</option>
+            </select>
+          </label>
+        </div>
+      )}
+      <Button variant="secondary" className="w-full" disabled={busy} onClick={store}>
         {tr('Speichern')}
       </Button>
     </Card>

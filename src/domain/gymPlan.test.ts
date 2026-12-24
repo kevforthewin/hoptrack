@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hideIn, reorder, rowsInGym, showIn, splitDay, type GymRow } from './gymPlan';
+import { hideIn, insertDone, reorder, rowsInGym, showIn, splitDay, type GymRow } from './gymPlan';
 import type { DayContext } from './dayPlan';
 
 const r = (id: string, exerciseId: string, order: number, x: Partial<GymRow> = {}): GymRow => ({ id, exerciseId, order, ...x });
@@ -59,6 +59,11 @@ describe('Plan je Gym', () => {
     expect(ids(rowsInGym(after, 'iron'))).toEqual(['cable-fly', 'bench-press']);
     expect(after.find((x) => x.id === 'b')!.order).toBe(1);
   });
+});
+
+it('neue Übungen kommen dorthin, wo sie gemacht wurden; Vorhandenes behält seine Reihenfolge', () => {
+  expect(insertDone(['a', 'b', 'c'], ['x', 'b', 'y', 'a', 'z'])).toEqual(['x', 'a', 'b', 'y', 'z', 'c']);
+  expect(insertDone([], ['x', 'y'])).toEqual(['x', 'y']);
 });
 
 describe('gesammelten Tag auf Gyms verteilen', () => {
