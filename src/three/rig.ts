@@ -6,7 +6,7 @@
  * Bone-Weltrotation = gerader Rahmen · rest(Segment) (rest = A-Pose → hängend, siehe human3d.ts).
  */
 import * as THREE from 'three';
-import type { Body3D, JointName, Side } from './human3d';
+import { ARM_ROLL, type Body3D, type JointName, type Side } from './human3d';
 
 export type V3 = [number, number, number];
 
@@ -519,22 +519,29 @@ const THUMB_T = 0.3;
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 
+/** so weit ist die Hand der Figur in Ruhe eingedreht (Grad), siehe ARM_ROLL */
+const SUPINE = ARM_ROLL;
 /** Unterarm so um die eigene Achse drehen, dass die Knöchelachse möglichst `grip` folgt (verteilt Ellenbogen/Handgelenk) */
-function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3) {
+function twistForGrip(b: Body3D, side: Side, grip: THREE.Vector3 | null) {
   const elbow = b.joints[`elbow${side}`];
   const wrist = b.joints[`wrist${side}`];
   const a = wrist.getWorldPosition(tmp).sub(elbow.getWorldPosition(tmp2)).normalize();
-  wrist.getWorldQuaternion(qA);
-  const k = b.knuckleAxis[side].clone().applyQuaternion(qA);
-  const kp = k.sub(a.clone().multiplyScalar(k.dot(a)));
-  const gp = grip.clone().sub(a.clone().multiplyScalar(grip.dot(a)));
-  if (kp.lengthSq() < 1e-6 || gp.lengthSq() < 1e-6) return;
-  // Griffachse fast parallel zum Unterarm: Drehung ist dann unbestimmt und sprang zwischen ±180° – weich ausblenden
-  const clear = THREE.MathUtils.smoothstep(Math.sqrt(gp.lengthSq() / Math.max(grip.lengthSq(), 1e-9)), 0.2, 0.45);
-  if (clear <= 0) return;
-  kp.normalize();
-  gp.normalize();
-  const ang = Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp)) * clear;
+  // Ruhelage ist die leicht eingedrehte Hand; von dort dreht der Unterarm weit nach außen (Handfläche oben), kaum weiter nach innen
+  const out = R(side === 'L' ? -SUPINE : SUPINE);
+  let ang = out;
+  if (grip) {
+    wrist.getWorldQuaternion(qA);
+    const k = b.knuckleAxis[side].clone().applyQuaternion(qA).applyAxisAngle(a, out);
+    const kp = k.sub(a.clone().multiplyScalar(k.dot(a)));
+    const gp = grip.clone().sub(a.clone().multiplyScalar(grip.dot(a)));
+    if (kp.lengthSq() > 1e-6 && gp.lengthSq() > 1e-6) {
+      // Griffachse fast parallel zum Unterarm: Drehung ist dann unbestimmt und sprang zwischen ±180° – weich ausblenden
+      const clear = THREE.MathUtils.smoothstep(Math.sqrt(gp.lengthSq() / Math.max(grip.lengthSq(), 1e-9)), 0.2, 0.45);
+      kp.normalize();
+      gp.normalize();
+      ang += Math.atan2(a.dot(new THREE.Vector3().crossVectors(kp, gp)), kp.dot(gp)) * clear;
+    }
+  }
   for (const [bone, share] of [
     [elbow, 0.65],
     [wrist, 0.35],
@@ -569,14 +576,14 @@ function deviateWrist(b: Body3D, side: Side, grip: THREE.Vector3) {
 
 /**
  * Halbe Drehung des Oberarms. Über Kopf ist der Arm insgesamt um mehr als 180° gedreht; der kürzere Weg läge dann auf der
- * anderen Seite und die Schulter klappte schlagartig um. Der Arm dreht aus der Ruhelage weit nach außen, kaum nach innen:
- * was wie mehr als 135° Innendrehung aussieht, ist die Fortsetzung der Außendrehung.
+ * anderen Seite und die Schulter klappte schlagartig um. ROLL_MAX: ab dieser Drehung ist es die Fortsetzung der Gegenrichtung.
  */
+const ROLL_MAX = R(168);
 function halfTurn(q: THREE.Quaternion, armDir: THREE.Vector3, side: Side, out: THREE.Quaternion) {
   const s = q.w < 0 ? -1 : 1;
   const along = (s * (q.x * armDir.x + q.y * armDir.y + q.z * armDir.z)) / armDir.length();
-  const inward = 2 * Math.atan2(along, s * q.w) * (side === 'R' ? 1 : -1) < -Math.PI * 0.75;
-  const f = inward ? -s : s;
+  const roll = 2 * Math.atan2(along, s * q.w) * (side === 'R' ? 1 : -1);
+  const f = roll > ROLL_MAX ? -s : s;
   // halber Winkel = Mittel aus Ruhelage und Drehung; bei fast 360° kämen beide zur Deckung, so weit dreht kein Arm
   return out.set(q.x * f, q.y * f, q.z * f, q.w * f + 1).normalize();
 }
@@ -604,10 +611,8 @@ function solveArms(b: Body3D, p: P3) {
       J[`wrist${side}`].quaternion.identity();
       if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole, p.calmArm);
       else solveChain(b, chain, wristTarget, pole);
-      if (arm.grip) {
-        twistForGrip(b, side, v(arm.grip));
-        if (p.wristDev) deviateWrist(b, side, v(arm.grip));
-      }
+      twistForGrip(b, side, arm.grip ? v(arm.grip) : null);
+      if (arm.grip && p.wristDev) deviateWrist(b, side, v(arm.grip));
       if (arm.wristExt) {
         J[`wrist${side}`].quaternion.multiply(qB.setFromAxisAngle(b.knuckleAxis[side], R(-arm.wristExt) * (side === 'R' ? 1 : -1)));
         J[`wrist${side}`].updateMatrixWorld(true);

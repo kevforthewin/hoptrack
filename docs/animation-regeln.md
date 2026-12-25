@@ -45,6 +45,7 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
 
 ## Arme und Hände (geprüft durch `src/three/arme.test.ts`)
 
+- **Nulllage der Arme** (`ARM_ROLL` in `human3d.ts`): Die Muskelfigur hängt um 57° gedreht am Skelett. Der Ausgleich sorgt dafür, dass Bizeps vorn und Ellenbogen hinten liegen wie in der Originalhaltung. Nicht pro Übung nachbessern.
 - **Griffrichtung = Richtung des Daumens.** Handflächen zueinander heißt bei hängenden oder nach vorne gestreckten Armen „Daumen nach vorne/oben“ (`neutral`),
   im Liegen oder über Kopf „Daumen zum Kopf bzw. Gesicht“ (`THUMB_BACK`). Mit `neutral` schauen die Handflächen dort nach außen (Fehler bei den Fliegenden).
 - **Hängender Arm: Ellenbogen zeigt nach hinten**, nicht zur Seite. Sonst verdreht sich der Oberarm um 90°, der Trizeps wirft Falten.

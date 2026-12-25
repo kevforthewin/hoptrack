@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ALL_MOVEMENTS } from '../domain/exerciseLibrary';
 import { TECHNIK_KEYS } from '../domain/technik';
-import { loadHuman, type Body3D } from './human3d';
+import { ARM_ROLL, loadHuman, type Body3D } from './human3d';
 import { spec3D } from './library3d';
 import { applyP3, sampleP3 } from './rig';
 
@@ -117,10 +117,12 @@ it('hängende Arme sind nicht in sich verdreht', () => {
         const a = el.position.clone().normalize();
         const r = sh.quaternion;
         let t = THREE.MathUtils.radToDeg(2 * Math.atan2(r.x * a.x + r.y * a.y + r.z * a.z, r.w));
+        // 0 = Arm wie in der Originalhaltung der Muskelfigur, plus = nach innen gedreht
+        t = t * (s === 'R' ? -1 : 1) - ARM_ROLL;
         if (t > 180) t -= 360;
         if (t < -180) t += 360;
-        // nach innen dreht ein hängender Arm höchstens ~80° (nach außen mehr: Stange im Nacken)
-        if (t * (s === 'R' ? -1 : 1) > 80) bad.push(`${id} ${s} k=${k}: ${t.toFixed(0)}°`);
+        // nach innen dreht ein hängender Arm höchstens ~80°, nach außen mehr (Stange im Nacken)
+        if (t > 80 || t < -135) bad.push(`${id} ${s} k=${k}: ${t.toFixed(0)}°`);
       }
     }
   }

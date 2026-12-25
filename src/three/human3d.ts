@@ -244,6 +244,8 @@ totalEmissiveRadiance += diffuseColor.rgb * ${f(look.glow)} * smoothstep(0.8, 1.
 
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const DOWN = new THREE.Vector3(0, -1, 0);
+/** Drehung der Arme zwischen Skelett und Muskelfigur (Grad), gemessen an der Originalhaltung der Figur */
+export const ARM_ROLL = 57;
 
 interface MuscleMeta {
   vertices: number;
@@ -699,6 +701,9 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
       root.add(b);
     }
     if (j.end) rest[j.name] = new THREE.Quaternion().setFromUnitVectors(v3(j.end).sub(pos).normalize(), DOWN);
+    // Die Muskelfigur hängt mit gedrehten Armen am Skelett: ohne Ausgleich lägen Bizeps und Ellenbogen seitlich statt vorn und hinten
+    if (/^(shoulder|elbow)[RL]$/.test(j.name))
+      rest[j.name]!.premultiply(new THREE.Quaternion().setFromAxisAngle(DOWN, THREE.MathUtils.degToRad(j.name.endsWith('L') ? ARM_ROLL : -ARM_ROLL)));
     joints[j.name] = b;
     bones.push(b);
   }
