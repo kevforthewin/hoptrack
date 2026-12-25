@@ -3,7 +3,6 @@ import { freeLabel } from '../../domain/labels';
 import { shortGymName } from '../../domain/gymName';
 import { askConfirm } from '../../components/confirm';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
 import { ArrowLeftRight, Check, ChevronDown, ChevronRight, EyeOff, LineChart, Link2, MoreHorizontal, Rotate3d } from 'lucide-react';
@@ -12,8 +11,8 @@ import { MuscleShot } from '../../components/MuscleShot';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
-import { db, patch } from '../../local/db';
-import { exerciseNoteId } from '../../local/notes';
+import { db } from '../../local/db';
+import { exerciseNoteId, saveStep } from '../../local/notes';
 import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { nextAfterTest, type Prescription } from '../../domain/progression';
@@ -24,6 +23,7 @@ import { fmtSet } from './format';
 import { SetBoard, type Saved } from './SetBoard';
 import { SetTable } from './SetTable';
 import { NoteRow } from './NoteRow';
+import { StepField } from './StepField';
 import { MatchField } from '../gyms/MatchField';
 import { scoreOf } from './setFormat';
 
@@ -114,25 +114,33 @@ export function ExerciseCard({
     setRemoving(false);
   };
 
-  const equip = info?.equip ?? 2.5;
-  const step = (w: number) => loadStep(exercise, w, equip);
-  const target = info && (deload ? applyDeload(info.target, step, machine?.weightSteps, isAssisted(exercise)) : info.target);
+  const step = info?.step ?? (() => 2.5);
+  const target = info && (deload ? applyDeload(info.target, step, info.steps, isAssisted(exercise)) : info.target);
   const used = info?.used;
   // neues Gerät oder lange Pause: Das erste Set ist ein Test, danach richtet sich das Gewicht nach dem, was gerade ging
   const testing = !!info?.test && !deload;
   const tested = testing ? sets.filter((s) => !s.isWarmup && s.setType !== 'drop' && !s.excluded).at(-1) : undefined;
-  const after = tested && nextAfterTest(tested, prescription, step, machine?.weightSteps, info?.before);
+  const after = tested && nextAfterTest(tested, prescription, step, info?.steps, info?.before);
   // Vorschlag 52,5 kg, gemacht 50 oder 55: Hat das Gerät nur 5-kg-Stufen? Ein Tipp, und ab dann passen Vorschläge und −/+
   const top = target?.sets[0]?.weightKg ?? 0;
   const done = sets.filter((s) => !s.isWarmup && s.weightKg).map((s) => s.weightKg!);
   const onlyFives =
     !!machine &&
+    !info?.fixedStep &&
     !machine.weightSteps?.length &&
-    equip === 2.5 &&
+    step(top) === 2.5 &&
     top % 5 !== 0 &&
     done.length > 0 &&
     [...done, ...(used?.sessions.flatMap((s) => s.sets.map((x) => x.weightKg ?? 0)) ?? [])].every((w) => w % 5 === 0) &&
     Math.abs(done[0] - top) <= 2.5;
+  // eigene Gewichtsstufe: gilt sofort und in kommenden Trainings, beim Links/Rechts-Paar für beide Seiten
+  const ownIds = [...(exercise.freeWeight ? [exerciseNoteId(exercise.id)] : []), ...(machine ? [machine.id] : [])];
+  const setStep = async (kg: number) => {
+    const ids = ownIds.length ? ownIds : ensureMachine ? [(await ensureMachine()).id] : [];
+    if (!ids.length) return;
+    await saveStep(ids, kg);
+    if (pairNoteId) await saveStep([pairNoteId], kg);
+  };
   const previous = used?.sessions.at(-1)?.sets ?? [];
   const bestBefore = Math.max(0, ...(used?.sessions.flatMap((s) => s.sets.map((x) => scoreOf(exercise.type, x))) ?? []));
   // verknüpftes Gerät: Gym, aus dem die Werte stammen
@@ -218,12 +226,14 @@ export function ExerciseCard({
             ? [tr('Gewicht nach Gefühl'), orientationKg ? tr('zuhause zuletzt {0}', [fmtKg(orientationKg)]) : ''].filter(Boolean).join(' · ')
             : '';
   const hint = onlyFives ? (
-    <button type="button" className="py-1" onClick={() => patch('gymMachines', machine.id, { weightStepKg: 5 })}>
+    <button type="button" className="py-1" onClick={() => setStep(5)}>
       {tr('Geht hier nur in 5-kg-Stufen?')} <span className="font-semibold text-slate-50 underline underline-offset-4">{tr('Ja')}</span>
     </button>
   ) : (
     hintText
   );
+  // Beispiel im Menü („Nach 50 kg kommt 55 kg“): letztes Gewicht heute, sonst vom letzten Mal, sonst das vorgeschlagene
+  const stepFrom = sets.filter((s) => !s.isWarmup).at(-1)?.weightKg ?? (Math.max(0, ...previous.map((s) => s.weightKg ?? 0)) || top);
   const details = target && (
     <div className="mb-3 space-y-1.5 text-sm leading-snug text-slate-400">
       {!testing && (
@@ -323,8 +333,8 @@ export function ExerciseCard({
             <SetBoard
               key={side}
               exercise={exercise}
-              machine={machine}
-              equip={equip}
+              step={step}
+              steps={info?.steps}
               sets={sets}
               target={target.sets}
               test={testing}
@@ -343,11 +353,7 @@ export function ExerciseCard({
       )}
       {/* erst, wenn klar ist, wozu die Notiz gehört: Gerät gewählt oder beim Speichern angelegt */}
       {target && !needsMachine && (machine || exercise.freeWeight || ensureMachine) && (
-        <NoteRow
-          ids={[...(exercise.freeWeight ? [exerciseNoteId(exercise.id)] : []), ...(machine ? [machine.id] : []), ...(pairNoteId ? [pairNoteId] : [])]}
-          free={exercise.freeWeight}
-          ensureId={ensureMachine && (async () => (await ensureMachine()).id)}
-        />
+        <NoteRow ids={[...ownIds, ...(pairNoteId ? [pairNoteId] : [])]} free={exercise.freeWeight} ensureId={ensureMachine && (async () => (await ensureMachine()).id)} />
       )}
 
       {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü – unter den Sets, damit beim ersten Speichern nichts springt */}
@@ -420,6 +426,11 @@ export function ExerciseCard({
         ) : (
           <div className="space-y-2">
             {details}
+            {target && exercise.type !== 'time_distance' && !needsMachine && (machine || exercise.freeWeight || ensureMachine) && (
+              <div className="pb-2">
+                <StepField value={step(stepFrom)} from={stepFrom} free={exercise.freeWeight} onChange={setStep} />
+              </div>
+            )}
             {!exercise.freeWeight && !travel && (
               <div className="pb-2">
                 <MatchField exerciseId={exercise.id} gymId={gymId} machineId={machine?.id} onChange={match} />

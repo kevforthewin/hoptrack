@@ -105,6 +105,8 @@ export interface MachineNote extends Owned {
   machineId: string;
   note: string;
   startWeightKg?: number;
+  /** selbst eingestellte Gewichtsstufe – geht vor Gerätestufe und gelernten Stufen */
+  stepKg?: number;
   /** „Gleiches Gerät wie …“ (nur für dich): Geräte mit demselben Schlüssel gelten als dasselbe Gerät in verschiedenen Gyms */
   linkKey?: string;
 }

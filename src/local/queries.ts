@@ -5,6 +5,7 @@ import { elsewhere, isAssisted } from '../domain/strength';
 import { loadStep, usedStep } from '../domain/loadStep';
 import { shortGymName } from '../domain/gymName';
 import { bestLevel, historyLevels, type HistMachine, type HistSet, type HistoryLevel, type LeveledHistory } from '../domain/history';
+import { exerciseNoteId, stepFor } from './notes';
 import { bestSet, computeTarget, floorToStep, STAGNATION_SESSIONS, type Prescription, type Target, type WorkSet } from '../domain/progression';
 import { estimateStartWeight, relatedVariants, type StartEstimate } from '../domain/startWeight';
 import type { EquipmentModel, Exercise, Gym, GymMachine, Manufacturer, PlanDayExercise, SetEntry } from '../model/types';
@@ -165,8 +166,12 @@ export interface TargetInfo {
   test?: boolean;
   /** nach langer Pause: bestes Set von damals */
   before?: WorkSet;
-  /** Gewichtsstufe des Geräts (gelernt oder eingestellt) – für Vorschläge und −/+ gleich */
-  equip: number;
+  /** Gewichtsstufe bei Gewicht `w` (eingestellt oder gelernt) – für Vorschläge und −/+ gleich */
+  step: (w: number) => number;
+  /** feste Gewichte des Geräts, falls bekannt */
+  steps?: number[];
+  /** Stufe selbst eingestellt */
+  fixedStep: boolean;
 }
 
 /** Startgewicht aus der zuletzt trainierten verwandten Variante schätzen */
@@ -208,12 +213,17 @@ export async function targetFor(args: {
   const used = bestLevel(levels, args.exercise.freeWeight);
   const estimate = args.startWeightKg === undefined && !allSets.length ? await startEstimate(args.exercise, args.prescription) : undefined;
   const own = used?.sessions ?? [];
-  const equip = usedStep(
-    args.exercise,
-    args.machine?.weightStepKg || 2.5,
-    own.slice(-10).flatMap((s) => s.sets.map((x) => x.weightKg ?? 0)),
-  );
-  const step = (w: number) => loadStep(args.exercise, w, equip);
+  // selbst eingestellt geht vor: sonst Gerätestufe, feinere aus benutzten Gewichten gelernt
+  const fixed = await stepFor([...(args.exercise.freeWeight ? [exerciseNoteId(args.exercise.id)] : []), ...(args.machine ? [args.machine.id] : [])]);
+  const equip =
+    fixed ??
+    usedStep(
+      args.exercise,
+      args.machine?.weightStepKg || 2.5,
+      own.slice(-10).flatMap((s) => s.sets.map((x) => x.weightKg ?? 0)),
+    );
+  const step = (w: number) => fixed ?? loadStep(args.exercise, w, equip);
+  const steps = fixed ? undefined : args.machine?.weightSteps;
   // lange Pause: zählt nur, wenn die Übung nirgends gemacht wurde – auch nicht in einer Deload-Woche
   const lastTime = Math.max(0, ...(await exerciseHistSets(args.exercise.id)).filter((s) => s.sessionId !== args.excludeSessionId).map((s) => s.date));
   const pauseWeeks = lastTime ? Math.floor(((args.now ?? Date.now()) - lastTime) / (7 * 86400000)) : 0;
@@ -225,7 +235,7 @@ export async function targetFor(args: {
     ? elsewhere(own, levels.exercise.sessions, (id) => keys.get(id) ?? id, args.prescription.repMin, own.at(-STAGNATION_SESSIONS)?.date)
     : { growing: false as const };
   const carryGym = other.carry?.gymId && other.carry.gymId !== args.machine?.gymId ? await db.gyms.get(other.carry.gymId) : undefined;
-  const startKg = other.startKg && args.startWeightKg === undefined ? floorToStep(other.startKg, step(other.startKg), args.machine?.weightSteps) || undefined : undefined;
+  const startKg = other.startKg && args.startWeightKg === undefined ? floorToStep(other.startKg, step(other.startKg), steps) || undefined : undefined;
 
   const target = computeTarget({
     type: args.exercise.type,
@@ -233,7 +243,7 @@ export async function targetFor(args: {
     increment: equip,
     incrementAt: step,
     pauseWeeks,
-    steps: args.machine?.weightSteps,
+    steps,
     startWeight: args.startWeightKg ?? estimate?.weightKg ?? startKg,
     history: own,
     carry: other.carry && { factor: other.carry.factor, from: carryGym ? tr('in {0}', [shortGymName(carryGym)]) : tr('an einem anderen Gerät'), step },
@@ -245,7 +255,7 @@ export async function targetFor(args: {
   if (test) target.sets = target.sets.map((x) => ({ ...x, reps: args.prescription.repMax }));
   // nach langer Pause ebenso: leichter rein, das erste Set zeigt, was noch da ist
   const back = target.reason === 'pause' && args.exercise.type !== 'time_distance' && !isAssisted(args.exercise);
-  return { levels, used, target, estimate, test: test || back, before: back ? bestSet(own.at(-1)!.sets) : undefined, equip };
+  return { levels, used, target, estimate, test: test || back, before: back ? bestSet(own.at(-1)!.sets) : undefined, step, steps, fixedStep: !!fixed };
 }
 
 export const prescriptionOf = (p?: PlanDayExercise): Prescription =>

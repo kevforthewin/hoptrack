@@ -1327,3 +1327,7 @@ alter table public.sessions add column if not exists dropped_sets jsonb;
 -- ===== 0024_plan_gyms.sql =====
 -- Plan je Gym: in welchen Gyms eine Übung drankommt (leer = in allen)
 alter table public.plan_day_exercises add column if not exists gyms jsonb;
+
+-- ===== 0025_step.sql =====
+-- Selbst eingestellte Gewichtsstufe je Gerät bzw. Übung (privat)
+alter table public.machine_notes add column if not exists step_kg real;

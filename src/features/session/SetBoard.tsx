@@ -8,11 +8,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { tr } from '../../i18n';
-import { loadStep } from '../../domain/loadStep';
 import { isBarbell } from '../../domain/plates';
 import { stepDown, stepUp, type WorkSet } from '../../domain/progression';
 import { fmtNumber, parseNum } from '../../domain/units';
-import type { Exercise, GymMachine, SetEntry } from '../../model/types';
+import type { Exercise, SetEntry } from '../../model/types';
 import { useToggle } from '../../local/settings';
 import { PlateHint } from './PlateHint';
 import { RepsDial } from './RepsDial';
@@ -31,8 +30,8 @@ export interface Saved {
 
 export function SetBoard({
   exercise,
-  machine,
-  equip,
+  step,
+  steps,
   sets,
   target,
   test,
@@ -47,9 +46,10 @@ export function SetBoard({
   onAddRow,
 }: {
   exercise: Exercise;
-  machine?: GymMachine;
-  /** Gewichtsstufe des Geräts */
-  equip: number;
+  /** Gewichtsstufe bei Gewicht `w` */
+  step: (w: number) => number;
+  /** feste Gewichte des Geräts */
+  steps?: number[];
   sets: SetEntry[];
   target: WorkSet[];
   /** neues Gerät oder lange Pause: erstes Set ist ein Test (so viele Reps wie möglich) … */
@@ -181,8 +181,8 @@ export function SetBoard({
         // neues Set oder neues Ziel (z. B. nach „Match“) → frische Startwerte
         key={editing?.id ?? `${work.length}:${next.weightKg ?? ''}:${next.reps ?? ''}`}
         exercise={exercise}
-        machine={machine}
-        equip={equip}
+        stepAt={step}
+        steps={steps}
         start={editing ?? next}
         name={nameOf(sets.length)}
         hint={hint}
@@ -204,8 +204,8 @@ export function SetBoard({
 /** Eingabe für ein Set: Gewicht und Reps einstellen, speichern */
 function Entry({
   exercise,
-  machine,
-  equip,
+  stepAt,
+  steps,
   start,
   name,
   hint,
@@ -215,8 +215,10 @@ function Entry({
   onSave,
 }: {
   exercise: Exercise;
-  machine?: GymMachine;
-  equip: number;
+  /** Gewichtsstufe bei Gewicht `w` */
+  stepAt: (w: number) => number;
+  /** feste Gewichte des Geräts */
+  steps?: number[];
   start: WorkSet;
   /** Name des offenen Sets: „Set 2“ */
   name: string;
@@ -233,11 +235,10 @@ function Entry({
   const input = useRef<HTMLInputElement>(null);
   const plates = !!useToggle('plateCalc') && isBarbell(exercise);
   const label = bw ? tr('Zusatzgewicht') : tr('Gewicht');
-  const inc = (w: number) => loadStep(exercise, w, equip);
   const at = kg ?? 0;
   // Schritt nach unten am Zielgewicht bemessen, damit 7 → 6 und nicht 7 → 6,5 → …
-  const down = stepDown(at, inc(Math.max(0, at - inc(at))), machine?.weightSteps);
-  const up = stepUp(at, inc(at), machine?.weightSteps);
+  const down = stepDown(at, stepAt(Math.max(0, at - stepAt(at))), steps);
+  const up = stepUp(at, stepAt(at), steps);
   const busy = useRef(false);
   const save = async () => {
     if (busy.current) return;

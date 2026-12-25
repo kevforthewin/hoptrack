@@ -78,3 +78,32 @@ test('Gerät hat nur 5-kg-Stufen: ein Tipp, dann passen Vorschlag und −/+', as
   await expect(card.getByRole('button', { name: 'Gewicht erhöhen' })).not.toContainText('2,5');
   await shot(page, 'fuenfer-2');
 });
+
+test('Gewichtsstufen im Menü anpassen: Vorschlag und −/+ passen sofort, auch im nächsten Training', async ({ page }) => {
+  const card = await trainedBefore(page, 3, 50, 12);
+  const kg = card.getByRole('textbox', { name: 'Gewicht' });
+  const plus = card.getByRole('button', { name: 'Gewicht erhöhen' });
+  await expect(kg).toHaveValue('52,5');
+  await card.getByRole('button', { name: 'Optionen' }).click();
+  const menu = page.getByRole('dialog');
+  await expect(menu).toContainText('Nach 50 kg kommt 52,5 kg.');
+  await menu.getByRole('button', { name: '5', exact: true }).click();
+  await expect(menu).toContainText('Nach 50 kg kommt 55 kg.');
+  await shot(page, 'stufen-menue');
+  // krumme Stufen: eigene Zahl
+  await menu.getByRole('button', { name: 'Eigene', exact: true }).click();
+  await menu.getByLabel('Eigene Gewichtsstufe (kg)').fill('7');
+  await expect(menu).toContainText('Nach 50 kg kommt 57 kg.');
+  await menu.getByRole('button', { name: '5', exact: true }).click();
+  await expect(menu.getByLabel('Eigene Gewichtsstufe (kg)')).toHaveCount(0);
+  await expect(menu).toContainText('Nach 50 kg kommt 55 kg.');
+  await menu.getByRole('button', { name: 'Schließen' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(kg).toHaveValue('55');
+  await plus.click();
+  await expect(kg).toHaveValue('60');
+  // gespeichert, nicht nur für jetzt
+  await page.reload();
+  await expect(kg).toHaveValue('55');
+  await expect(plus).not.toContainText('2,5');
+});

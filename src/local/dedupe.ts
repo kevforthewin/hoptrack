@@ -92,7 +92,7 @@ export async function mergeMachines(keepId: string, removeIds: string[]) {
         .filter(Boolean)
         .filter((t, i, a) => a.indexOf(t) === i)
         .join(' · ');
-      await patch('machineNotes', keepNote.id, { note: text });
+      await patch('machineNotes', keepNote.id, { note: text, stepKg: keepNote.stepKg ?? n.stepKg });
       await remove('machineNotes', n.id);
     }
   }

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, save } from './db';
+import { exerciseNoteId, saveNote, saveStep } from './notes';
 import { linkMachines, matchInGym, matchOptions, targetFor } from './queries';
 
 const DAY = 86400000;
@@ -96,10 +97,31 @@ describe('Progress geht mit ins andere Gym', () => {
 
   it('Gewichtsstufe: einmal 51 kg benutzt → 1-kg-Schritte an diesem Gerät', async () => {
     const { ex, a, train } = await twoGyms();
-    expect((await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY })).equip).toBe(2.5);
+    expect((await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY })).step(10)).toBe(2.5);
     await train(a, 30, 51, 12);
     const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
-    expect(t.equip).toBe(1);
+    expect(t.step(10)).toBe(1);
     expect(t.target.sets[0].weightKg).toBe(54);
+  });
+
+  it('selbst eingestellte Gewichtsstufe geht vor gelernten Stufen und gilt nur an diesem Gerät', async () => {
+    const { ex, a, b, train } = await twoGyms();
+    await train(a, 30, 51, 12);
+    await saveStep([a.id], 5);
+    const t = await targetFor({ exercise: ex, machine: a, prescription, now: 31 * DAY });
+    expect([t.step(10), t.fixedStep, t.target.sets[0].weightKg]).toEqual([5, true, 56]);
+    expect((await targetFor({ exercise: ex, machine: b, prescription, now: 31 * DAY })).fixedStep).toBe(false);
+    // ändern legt keinen zweiten Eintrag an, die Notiz bleibt
+    await saveNote([a.id], 'Sitz 4');
+    await saveStep([a.id], 2.5);
+    expect(await db.machineNotes.toArray()).toMatchObject([{ machineId: a.id, note: 'Sitz 4', stepKg: 2.5 }]);
+  });
+
+  it('Free Weights: eigene Stufe hängt an der Übung und schlägt die Kurzhantel-Automatik', async () => {
+    const ex = await save('exercises', { id: 'db-curl', name: 'Curls (Kurzhantel)', type: 'weight_reps', split: 'pull', freeWeight: true } as never);
+    const step = async () => (await targetFor({ exercise: ex as never, prescription })).step(8);
+    expect(await step()).toBe(1);
+    await saveStep([exerciseNoteId('db-curl')], 2);
+    expect(await step()).toBe(2);
   });
 });
