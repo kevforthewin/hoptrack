@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
+import { isCardioExercise } from '../model/types';
 import { alternativesFor, defaultReps, repsFor, slotById, SLOTS, TEMPLATES } from './slots';
 
 describe('Bewegungsplätze und Vorlagen', () => {
@@ -28,6 +29,13 @@ describe('Bewegungsplätze und Vorlagen', () => {
     expect(alternativesFor('cable-curl')).not.toContain('cable-curl');
     expect(alternativesFor('unbekannt')).toEqual([]);
   });
+  it('jede Kraftübung im Katalog hat ähnliche Übungen zum Tauschen, alle IDs gibt es', () => {
+    const ids = new Set(CATALOG_EXERCISES.map((e) => e.id));
+    const alone = CATALOG_EXERCISES.filter((e) => !isCardioExercise(e) && !alternativesFor(e.id).length).map((e) => e.id);
+    expect(alone).toEqual([]);
+    for (const e of CATALOG_EXERCISES) for (const x of alternativesFor(e.id)) expect(ids.has(x), `${e.id}: ${x}`).toBe(true);
+    expect(alternativesFor('smith-hip-thrust')[0]).toBe('hip-thrust');
+  });
 });
 
 describe('defaultReps (nachträglich hinzugefügte Übungen)', () => {
@@ -36,5 +44,6 @@ describe('defaultReps (nachträglich hinzugefügte Übungen)', () => {
     expect(defaultReps('db-lateral-raise')).toEqual({ sets: 3, repMin: 10, repMax: 15 });
     expect(defaultReps('gibt-es-nicht')).toEqual({ sets: 3, repMin: 8, repMax: 12 });
     expect(defaultReps('treadmill', 'time_distance').sets).toBe(1);
+    expect(defaultReps('farmers-walk', 'time_distance').sets).toBe(3);
   });
 });

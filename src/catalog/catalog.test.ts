@@ -1,8 +1,25 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES, CATALOG_GYMS, CATALOG_MODELS, LEGACY_MODEL_ALIAS, VERIFIED_CATALOG_MODELS, modelTitle } from './catalog';
 import { searchGyms } from '../local/queries';
 import { exerciseForProduct } from './mapModels';
 import { db, resetDb, setMeta, seedCatalog } from '../local/db';
+
+describe('Übungskatalog', () => {
+  it('IDs und Namen eindeutig, 216 Kraftübungen', () => {
+    const strength = CATALOG_EXERCISES.filter((e) => e.muscleGroup !== 'Cardio');
+    expect(strength).toHaveLength(216);
+    expect(new Set(CATALOG_EXERCISES.map((e) => e.id)).size).toBe(CATALOG_EXERCISES.length);
+    expect(new Set(CATALOG_EXERCISES.map((e) => e.name.toLowerCase())).size).toBe(CATALOG_EXERCISES.length);
+  });
+  it('SQL für das Konto enthält genau die Namen aus der App', () => {
+    const sql = readFileSync('supabase/migrations/0026_80_exercises.sql', 'utf8');
+    const rows = [...sql.matchAll(/^ {2}\('([^']+)', '([^']+)', '([^']+)', '([^']+)', '([^']+)', (true|null), 0\)/gm)];
+    expect(rows).toHaveLength(80);
+    for (const [, id, name, type, muscleGroup, split, free] of rows)
+      expect(CATALOG_EXERCISES.find((e) => e.id === id)).toMatchObject({ name, type, muscleGroup, split, freeWeight: free === 'true' || undefined });
+  });
+});
 
 describe('Herstellerkatalog', () => {
   it('geprüfte Modelle: eindeutige IDs, gültige Übungen, Quelle', () => {
@@ -14,8 +31,7 @@ describe('Herstellerkatalog', () => {
       expect(ex.has(m.exerciseId!)).toBe(true);
       expect(m.sourceUrl).toMatch(/^https:\/\//);
     }
-    for (const mf of ['hoist', 'matrix', 'hammer-strength', 'life-fitness'])
-      expect(CATALOG_MODELS.filter((m) => m.manufacturerId === mf).every((m) => m.verified)).toBe(true);
+    for (const mf of ['hoist', 'matrix', 'hammer-strength', 'life-fitness']) expect(CATALOG_MODELS.filter((m) => m.manufacturerId === mf).every((m) => m.verified)).toBe(true);
   });
 
   it('Produktnamen werden sinnvoll Übungen zugeordnet', () => {

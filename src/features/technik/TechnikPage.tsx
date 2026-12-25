@@ -9,13 +9,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { PageHeader } from '../../components/ui';
 import { useTechnik } from '../../components/Technik';
-import { MuscleIcon } from '../../components/MuscleIcon';
+import { MuscleFigure } from '../../components/MuscleIcon';
 import { hasPortrait, MusclePortrait } from '../../components/MuscleMap';
 import { MuscleStrip } from '../../components/ExerciseBrowser';
 import { splitName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { browseGroup } from '../../domain/exerciseGroups';
+import { matchesExercise } from '../../domain/exerciseSearch';
 import { technikFor } from '../../domain/technik';
 import type { Exercise } from '../../model/types';
 
@@ -45,7 +46,7 @@ function Tile({ ex }: { ex: Exercise }) {
       <button type="button" onClick={t.open} className="flex flex-col overflow-hidden rounded-card bg-slate-900 text-left transition-transform duration-150 active:scale-[0.97]">
         {broken ? (
           <span className="flex aspect-square w-full items-center justify-center bg-slate-800/60">
-            <MuscleIcon muscle={ex.muscleGroup} size={56} />
+            <MuscleFigure muscle={ex.muscleGroup} exerciseId={ex.id} iconSize={56} />
           </span>
         ) : (
           <img src={t.thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="aspect-square w-full object-cover" />
@@ -75,7 +76,7 @@ function GroupTile({ muscle, count, onClick }: { muscle: string; count: number; 
         <MusclePortrait muscle={muscle} className="w-full" />
       ) : (
         <span className="flex aspect-square w-full items-center justify-center">
-          <MuscleIcon muscle={muscle} size={72} />
+          <MuscleFigure muscle={muscle} iconSize={72} />
         </span>
       )}
       <span className="text-sm font-semibold">{trName(muscle)}</span>
@@ -106,9 +107,7 @@ export function TechnikPage() {
       const base = splitSide(e.name).base.toLowerCase();
       if (seen.has(base)) continue; // links/rechts nur einmal
       const mg = e.muscleGroup ?? 'Sonstiges';
-      const name = trName(splitSide(e.name).base).toLowerCase();
-      const t = q.trim().toLowerCase();
-      if (t && !base.includes(t) && !name.includes(t) && !mg.toLowerCase().includes(t) && !trName(mg).toLowerCase().includes(t)) continue;
+      if (!matchesExercise(e, q)) continue;
       seen.add(base);
       const g = browseGroup(mg);
       out.set(g, [...(out.get(g) ?? []), e]);

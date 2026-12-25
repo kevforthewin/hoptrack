@@ -2,10 +2,24 @@
 export const BAR_KG = 20;
 const PLATES = [20, 10, 5, 2.5, 1.25];
 
+const BARBELL_IDS = new Set([
+  'deadlift',
+  'romanian-deadlift',
+  'sumo-deadlift',
+  'stiff-leg-deadlift',
+  'deficit-deadlift',
+  'box-squat',
+  'zercher-squat',
+  'push-press',
+  'power-clean',
+  'drag-curl',
+  'jm-press',
+]);
+
 /** Langhantel-Übung? (Name oder bekannte Katalog-IDs) */
 export function isBarbell(e: { id: string; name: string }): boolean {
   if (/kurzhantel|maschine|smith|multipresse|kabel|trap ?bar/i.test(e.name)) return false;
-  return /langhantel|\bLH\b|barbell/i.test(e.name) || ['deadlift', 'romanian-deadlift', 'sumo-deadlift'].includes(e.id);
+  return /langhantel|\bLH\b|barbell/i.test(e.name) || BARBELL_IDS.has(e.id);
 }
 
 /** Scheiben pro Seite (größte zuerst); rest > 0, wenn sich das Gewicht nicht genau stecken lässt */

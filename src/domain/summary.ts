@@ -2,7 +2,8 @@ import { LOCALE, tr } from '../i18n';
 /**
  * Zusammenfassung eines Trainings – reine Funktionen.
  */
-import { e1rm } from './metrics';
+import { e1rm, enduranceScore } from './metrics';
+import { fmtDuration } from './units';
 import { repsAtTop, topWeight, type WorkSet } from './progression';
 import type { ExerciseType } from '../model/types';
 
@@ -52,7 +53,7 @@ const maxDistance = (sets: WorkSet[]) => Math.max(0, ...sets.map((s) => s.distan
 
 /** Leistungskennzahl je Training: e1RM, bei reinem Körpergewicht max. Wdh., bei Ausdauer Distanz bzw. Dauer. */
 function score(type: ExerciseType, sets: WorkSet[]): number {
-  if (type === 'time_distance') return maxDistance(sets) || maxDuration(sets);
+  if (type === 'time_distance') return Math.max(0, ...sets.map(enduranceScore));
   if (type === 'bodyweight' && topWeight(sets) === 0) return maxReps(sets);
   return bestE1rm(sets);
 }
@@ -60,7 +61,10 @@ function score(type: ExerciseType, sets: WorkSet[]): number {
 function bestSetLabel(type: ExerciseType, sets: WorkSet[]): string {
   if (type === 'time_distance') {
     const d = maxDistance(sets);
-    return d ? `${fmt(d / 1000, 2)} km` : `${Math.round(maxDuration(sets) / 60)} min`;
+    if (d) return `${fmt(d / 1000, 2)} km`;
+    const top = topWeight(sets);
+    const t = fmtDuration(maxDuration(sets.filter((s) => (s.weightKg ?? 0) === top)));
+    return top ? `${fmt(top)} kg · ${t}` : t;
   }
   const top = topWeight(sets);
   const reps = Math.max(0, ...sets.filter((s) => (s.weightKg ?? 0) === top).map((s) => s.reps ?? 0));
@@ -71,13 +75,12 @@ function bestSetLabel(type: ExerciseType, sets: WorkSet[]): string {
 /** Vergleich mit dem letzten Training an diesem Gerät. */
 function compareToLast(type: ExerciseType, today: WorkSet[], last: WorkSet[]): { change: Exclude<Change, 'pr' | 'first'>; detail: string } {
   if (type === 'time_distance') {
-    const a = score(type, last);
-    const b = score(type, today);
-    const diff = b - a;
-    const unit = maxDistance(today) || maxDistance(last) ? 'km' : 'min';
-    const v = unit === 'km' ? fmt(Math.abs(diff) / 1000, 2) : fmt(Math.abs(diff) / 60, 0);
+    const km = maxDistance(today) || maxDistance(last);
+    const [tw, lw] = [topWeight(today), topWeight(last)];
+    if (!km && Math.abs(tw - lw) > 1e-9) return { change: tw > lw ? 'up' : 'down', detail: `${tw > lw ? '+' : '−'}${fmt(Math.abs(tw - lw))} kg` };
+    const diff = km ? maxDistance(today) - maxDistance(last) : maxDuration(today) - maxDuration(last);
     if (Math.abs(diff) < 1) return { change: 'same', detail: 'wie letztes Mal' };
-    return { change: diff > 0 ? 'up' : 'down', detail: `${diff > 0 ? '+' : '−'}${v} ${unit}` };
+    return { change: diff > 0 ? 'up' : 'down', detail: `${diff > 0 ? '+' : '−'}${km ? `${fmt(Math.abs(diff) / 1000, 2)} km` : fmtDuration(Math.abs(diff))}` };
   }
   const tw = topWeight(today);
   const lw = topWeight(last);

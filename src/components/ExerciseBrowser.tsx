@@ -9,9 +9,10 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, HelpCircle } from 'lucide-react';
 import type { Exercise, Split } from '../model/types';
 import { muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
+import { matchesExercise } from '../domain/exerciseSearch';
 import { technikFor } from '../domain/technik';
 import { SearchField } from './MuscleAccordion';
-import { MuscleIcon } from './MuscleIcon';
+import { MuscleFigure } from './MuscleIcon';
 import { hasPortrait, MusclePortrait } from './MuscleMap';
 import { useTechnik } from './Technik';
 import { NewExerciseButton, QuickCreate } from './QuickCreate';
@@ -57,22 +58,7 @@ export function ExerciseBrowser({
   }, [exercises, prefer]);
   const [muscle, setMuscle] = useState<string | null>(null);
   const current = sections.find((s) => s.muscle === muscle) ?? sections[0];
-  const hits = useMemo(
-    () =>
-      t
-        ? variantGroups(
-            exercises.filter(
-              (e) =>
-                e.name.toLowerCase().includes(t) ||
-                trName(e.name).toLowerCase().includes(t) ||
-                e.muscleGroup?.toLowerCase().includes(t) ||
-                trName(e.muscleGroup).toLowerCase().includes(t) ||
-                !!searchText?.(e).toLowerCase().includes(t),
-            ),
-          )
-        : [],
-    [exercises, t, searchText],
-  );
+  const hits = useMemo(() => (t ? variantGroups(exercises.filter((e) => matchesExercise(e, t, searchText?.(e)))) : []), [exercises, t, searchText]);
   const picked = (groups: VariantGroup<Exercise>[]) => groups.reduce((n, g) => n + g.variants.filter((v) => isOn(v.exercise.id)).length, 0);
   const grid = (groups: VariantGroup<Exercise>[]) => (
     <ul className="grid grid-cols-2 gap-3">
@@ -173,9 +159,9 @@ export function MuscleStrip({
               className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
             >
               <span
-                className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
+                className={`relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl transition-colors [&>img]:rounded-2xl duration-200 ${on ? 'bg-slate-700 ring-2 ring-white' : 'bg-slate-800'}`}
               >
-                {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleIcon muscle={s.muscle} size={50} />}
+                {hasPortrait(s.muscle) ? <MusclePortrait muscle={s.muscle} className="w-full rounded-2xl" /> : <MuscleFigure muscle={s.muscle} iconSize={50} />}
                 {!!s.badge && <span className="absolute -right-1 -top-1 rounded-full bg-white px-1.5 text-xs font-bold leading-5 text-black">{s.badge}</span>}
               </span>
               <span className={`w-full truncate text-center text-xs font-semibold ${on ? 'text-white' : 'text-slate-400'}`}>{trName(s.muscle)}</span>
@@ -230,11 +216,11 @@ function GroupCard({
           {thumb && !broken ? (
             <img src={thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full scale-110 object-cover" />
           ) : (
-            <MuscleIcon muscle={shown.muscleGroup} size={88} />
+            <MuscleFigure muscle={shown.muscleGroup} exerciseId={shown.id} iconSize={88} />
           )}
         </span>
         <span className="block px-3 pb-3 pt-2">
-          <span className="line-clamp-2 block text-[15px] font-semibold leading-snug">{g.title}</span>
+          <span className="line-clamp-2 block hyphens-auto break-words text-[15px] font-semibold leading-snug">{g.title}</span>
           {sub && <span className="block truncate text-xs text-slate-500">{sub}</span>}
         </span>
       </button>

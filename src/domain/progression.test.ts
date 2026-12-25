@@ -171,6 +171,19 @@ describe('computeTarget – Zeit/Distanz', () => {
     expect(t.sets[0]).toEqual({ durationSec: 65 });
   });
 
+  it('Tragen mit Gewicht (Farmers Walk): gleiches Gewicht, etwas länger', () => {
+    const t = computeTarget(
+      td([
+        [
+          { weightKg: 24, durationSec: 60 },
+          { weightKg: 32, durationSec: 40 },
+        ],
+      ]),
+    );
+    expect(t.sets[0]).toEqual({ weightKg: 32, durationSec: 45 });
+    expect(t.message).toBe('5 Sekunden länger');
+  });
+
   it('Planziel verfehlt -> wiederholen', () => {
     const t = computeTarget(td([[{ durationSec: 1200, distanceM: 3500 }]], { targetDistanceM: 4000, targetDurationSec: 1200 }));
     expect(t.reason).toBe('repeat');

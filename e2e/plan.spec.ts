@@ -26,7 +26,10 @@ test('Plan bearbeiten: Übung antippen, Sets ändern, verschieben, tauschen ohne
     .getByPlaceholder(/Übung suchen/)
     .first()
     .fill('Latzug');
-  await expect(page.getByRole('dialog').getByText('Latzug', { exact: true })).toHaveCount(0);
+  // übrig bleibt nur die Variante mit neutralem Griff, nicht der normale Latzug
+  const cards = page.getByRole('dialog').getByRole('button', { name: 'Latzug', exact: true });
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText('neutraler Griff');
 });
 
 test('Neuer Plan: Vorschlag mit gemerkten Antworten, jede Angabe einzeln änderbar, alter Plan bleibt', async ({ page }) => {

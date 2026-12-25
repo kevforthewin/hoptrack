@@ -2,6 +2,7 @@ import { tn, tr } from '../../i18n';
 /** Fortschritt → Alle Übungen: suchen oder nach Muskel, je Übung das letzte beste Set und ob sie steigt oder hängt. */
 import { useMemo, useState } from 'react';
 import type { ExerciseType } from '../../model/types';
+import { matchesExercise } from '../../domain/exerciseSearch';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ChevronRight } from 'lucide-react';
 import { TechnikTile } from '../../components/Technik';
@@ -46,7 +47,7 @@ export function ExercisesTab({ data, onOpen }: { data: ProgressData; onOpen: (ex
   }, [data]);
 
   const t = q.trim().toLowerCase();
-  const filtered = rows.filter((r) => !t || r.name.toLowerCase().includes(t));
+  const filtered = rows.filter((r) => matchesExercise(r, t));
   const byName = (a: Row, b: Row) => compareExercises({ id: a.id, name: a.name, muscleGroup: a.muscle }, { id: b.id, name: b.name, muscleGroup: b.muscle });
   // die letzten 5 trainierten Übungen oben – der Rest eingeklappt nach Muskel
   const recent = [...rows].sort((a, b) => b.lastTs - a.lastTs).slice(0, 5);

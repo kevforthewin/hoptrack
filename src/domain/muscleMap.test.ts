@@ -16,7 +16,8 @@ describe('Muskelkarte', () => {
 
   it('jede Katalog-Übung hat einen Zielmuskel, der auf der Karte vorkommt', () => {
     for (const e of CATALOG_EXERCISES) {
-      if (isCardioExercise(e)) continue;
+      // Unterarme gibt es auf der Figur nicht (dafür ein eigenes Muskelbild)
+      if (isCardioExercise(e) || e.muscleGroup === 'Unterarme') continue;
       const r = exerciseRoles(e);
       expect(r.primary, e.id).toHaveLength(1);
       for (const m of [...r.primary, ...r.secondary]) expect(groupIndex(m), `${e.id}: ${m}`).toBeGreaterThan(0);

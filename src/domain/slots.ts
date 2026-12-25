@@ -207,15 +207,54 @@ const EXTRA_COMPOUND = new Set([
   'single-leg-rdl',
   'reverse-lunge',
   'walking-lunge',
+  'db-decline-press',
+  'floor-press',
+  'feet-elevated-push-up',
+  'hands-elevated-push-up',
+  'neutral-pulldown',
+  'single-arm-pulldown',
+  'neutral-pullup',
+  'band-pullup',
+  'underhand-barbell-row',
+  'smith-row',
+  'chest-supported-t-bar-row',
+  'meadows-row',
+  'wide-cable-row',
+  'seated-overhead-press',
+  'db-standing-shoulder-press',
+  'push-press',
+  'jm-press',
+  'close-grip-push-up',
+  'bodyweight-squat',
+  'box-squat',
+  'zercher-squat',
+  'db-split-squat',
+  'smith-split-squat',
+  'lateral-lunge',
+  'smith-lunge',
+  'stiff-leg-deadlift',
+  'smith-rdl',
+  'deficit-deadlift',
+  'single-leg-hip-thrust',
+  'smith-hip-thrust',
+  'power-clean',
+  'thruster',
+  'turkish-get-up',
+  'burpee',
+  'box-jump',
+  'sled-push',
+  'farmers-walk',
 ]);
 /** Compound (mehrgelenkig, z. B. Kniebeuge, Bankdrücken) statt Isolation – braucht längere Pausen */
 export const isCompound = (exerciseId: string) => slotOfExercise(exerciseId)?.compound ?? EXTRA_COMPOUND.has(exerciseId);
+const HOLDS = new Set(['plank', 'side-plank', 'hollow-hold', 'dead-hang', 'farmers-walk', 'sled-push']);
 /**
  * Sätze/Wdh. für eine nachträglich hinzugefügte Übung – abgestuft wie in den Vorlagen (Grundübung 6–10, Isolation 10–15);
  * Übungen ohne Vorlagen-Platz: 8–12, Cardio: 1 Einheit.
  */
 export const defaultReps = (exerciseId: string, type?: string) => {
-  if (type === 'time_distance') return { sets: 1, repMin: 8, repMax: 12 };
+  // Halten und Tragen: mehrere Durchgänge, Cardio: 1 Einheit
+  if (type === 'time_distance') return { sets: HOLDS.has(exerciseId) ? 3 : 1, repMin: 8, repMax: 12 };
   const slot = slotOfExercise(exerciseId);
   return slot ? repsFor(slot, 'normal') : { sets: 3, repMin: 8, repMax: 12 };
 };
@@ -430,6 +469,78 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
+/** Ähnliche Übungen ohne Vorlagen-Platz (gleicher Muskel, gleiche Bewegung), die gängigsten zuerst */
+const FAMILIES: string[][] = [
+  ['db-bench-press', 'chest-press', 'floor-press', 'cable-chest-press', 'push-up', 'smith-bench-press'],
+  ['push-up', 'hands-elevated-push-up', 'feet-elevated-push-up', 'close-grip-push-up', 'db-bench-press'],
+  ['decline-chest-press', 'dips', 'decline-bench-press', 'db-decline-press', 'high-cable-fly'],
+  ['db-incline-press', 'incline-chest-press', 'smith-incline-press', 'db-incline-fly', 'low-cable-fly', 'landmine-press'],
+  ['butterfly', 'cable-fly', 'db-fly', 'high-cable-fly', 'low-cable-fly', 'cable-bench-fly', 'db-incline-fly'],
+  ['pullover', 'straight-arm-pulldown', 'db-pullover'],
+  ['lat-pulldown', 'neutral-pulldown', 'close-grip-pulldown', 'single-arm-pulldown', 'pullup', 'chin-up', 'neutral-pullup', 'band-pullup', 'assisted-pullup'],
+  ['barbell-row', 'underhand-barbell-row', 'pendlay-row', 'smith-row', 't-bar-row', 'db-row'],
+  ['chest-supported-row', 'chest-supported-t-bar-row', 't-bar-row', 'seated-row', 'cable-row', 'inverted-row'],
+  ['cable-row', 'wide-cable-row', 'seated-row', 'high-row', 'inverted-row'],
+  ['db-row', 'single-arm-cable-row', 'iso-row', 'meadows-row'],
+  [
+    'db-shoulder-press',
+    'shoulder-press',
+    'overhead-press',
+    'seated-overhead-press',
+    'db-standing-shoulder-press',
+    'smith-shoulder-press',
+    'arnold-press',
+    'landmine-press',
+    'push-press',
+  ],
+  [
+    'db-lateral-raise',
+    'cable-lateral-raise',
+    'lateral-raise-machine',
+    'db-seated-lateral-raise',
+    'db-incline-lateral-raise',
+    'upright-row',
+    'cable-upright-row',
+    'y-raise',
+    'cable-y-raise',
+  ],
+  ['db-front-raise', 'cable-front-raise', 'plate-front-raise'],
+  ['reverse-fly', 'cable-reverse-fly', 'rear-delt-fly-db', 'face-pull'],
+  ['external-rotation', 'face-pull'],
+  ['internal-rotation', 'external-rotation'],
+  ['barbell-curl', 'ez-curl', 'db-curl', 'cable-curl', 'drag-curl', 'single-arm-cable-curl'],
+  ['cable-curl', 'single-arm-cable-curl', 'high-cable-curl', 'bayesian-curl', 'db-curl'],
+  ['preacher-curl', 'biceps-curl-machine', 'cable-preacher-curl', 'db-preacher-curl', 'spider-curl', 'concentration-curl'],
+  ['hammer-curl', 'rope-hammer-curl', 'cross-body-hammer-curl', 'incline-hammer-curl', 'reverse-curl', 'db-zottman-curl'],
+  ['triceps-pushdown', 'rope-pushdown', 'triceps-press', 'single-arm-pushdown', 'reverse-grip-pushdown', 'cable-triceps-kickback', 'triceps-kickback'],
+  ['overhead-triceps', 'db-overhead-triceps', 'ez-overhead-triceps', 'single-arm-overhead-triceps'],
+  ['skullcrusher', 'db-skullcrusher', 'overhead-triceps', 'jm-press'],
+  ['close-grip-bench-press', 'dip-machine', 'bench-dips', 'close-grip-push-up', 'jm-press'],
+  ['wrist-curl', 'reverse-wrist-curl', 'reverse-curl'],
+  ['farmers-walk', 'dead-hang', 'wrist-curl'],
+  ['squat', 'smith-squat', 'front-squat', 'goblet-squat', 'box-squat', 'zercher-squat', 'bodyweight-squat', 'leg-press'],
+  ['bulgarian-split-squat', 'db-split-squat', 'smith-split-squat', 'lunges', 'reverse-lunge', 'walking-lunge', 'smith-lunge', 'lateral-lunge', 'single-leg-press', 'step-up'],
+  ['leg-extension', 'single-leg-extension', 'sissy-squat'],
+  ['leg-curl-seated', 'leg-curl-lying', 'standing-leg-curl', 'single-leg-curl', 'nordic-curl', 'glute-ham-raise'],
+  ['romanian-deadlift', 'db-rdl', 'smith-rdl', 'stiff-leg-deadlift', 'good-morning', 'single-leg-rdl'],
+  ['deadlift', 'trap-bar-deadlift', 'sumo-deadlift', 'rack-pull', 'deficit-deadlift'],
+  ['back-extension', 'reverse-hyper', 'good-morning'],
+  ['hip-thrust', 'smith-hip-thrust', 'glute-bridge', 'single-leg-hip-thrust', 'pull-through', 'reverse-hyper', 'kettlebell-swing'],
+  ['adductor', 'cable-adduction'],
+  ['calf-raise', 'smith-calf-raise', 'leg-press-calf-raise', 'single-leg-calf-raise', 'seated-calf-raise'],
+  ['crunch', 'ab-crunch', 'cable-crunch', 'sit-up', 'decline-situp', 'reverse-crunch', 'v-up'],
+  ['hanging-leg-raise', 'hanging-knee-raise', 'captains-chair', 'lying-leg-raise', 'toes-to-bar', 'reverse-crunch'],
+  ['plank', 'hollow-hold', 'side-plank', 'dead-bug', 'ab-wheel', 'bird-dog'],
+  ['rotary-torso', 'russian-twist', 'woodchopper', 'landmine-rotation', 'bicycle-crunch', 'pallof-press', 'db-side-bend', 'side-plank'],
+  ['kettlebell-swing', 'power-clean', 'trap-bar-deadlift'],
+  ['thruster', 'push-press', 'goblet-squat'],
+  ['burpee', 'mountain-climber', 'box-jump', 'sled-push'],
+  ['turkish-get-up', 'db-standing-shoulder-press', 'kettlebell-swing'],
+];
+
 /** Vorschläge, wenn es eine Übung im Gym nicht gibt: die anderen Alternativen aller Plätze, in denen sie vorkommt */
-export const alternativesFor = (exerciseId: string): string[] =>
-  [...new Set(SLOTS.filter((s) => s.alternatives.includes(exerciseId)).flatMap((s) => s.alternatives))].filter((x) => x !== exerciseId);
+export const alternativesFor = (exerciseId: string): string[] => {
+  const pick = (lists: string[][]) => [...new Set(lists.filter((l) => l.includes(exerciseId)).flat())].filter((x) => x !== exerciseId);
+  const own = pick(SLOTS.map((s) => s.alternatives));
+  return own.length ? own : pick(FAMILIES).slice(0, 6);
+};

@@ -46,6 +46,11 @@ const ISOLATION_IDS = new Set([
   'ab-crunch',
   'rotary-torso',
   'pullover',
+  'db-pullover',
+  'cable-y-raise',
+  'plate-front-raise',
+  'internal-rotation',
+  'reverse-grip-pushdown',
 ]);
 const LOWER_IDS = new Set([
   'leg-press',
@@ -72,6 +77,19 @@ const LOWER_IDS = new Set([
   'reverse-lunge',
   'walking-lunge',
   'pull-through',
+  'box-squat',
+  'zercher-squat',
+  'db-split-squat',
+  'smith-split-squat',
+  'lateral-lunge',
+  'smith-lunge',
+  'stiff-leg-deadlift',
+  'smith-rdl',
+  'deficit-deadlift',
+  'smith-hip-thrust',
+  'power-clean',
+  'thruster',
+  'sled-push',
 ]);
 
 const ISOLATION_RE =

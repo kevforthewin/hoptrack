@@ -4,7 +4,9 @@ import { tr, trName } from '../i18n';
  * Körperschema mit hervorgehobener Muskelgruppe (eigene Zeichnung, kein Emoji).
  * Je nach Muskel wird die Vorder- oder Rückansicht gezeigt.
  */
+import { useState } from 'react';
 import { HeartPulse } from 'lucide-react';
+import { muscleShotFor } from '../domain/muscleShot';
 import { secondaryOf } from '../domain/muscles';
 
 type Region =
@@ -29,6 +31,7 @@ const MUSCLES: Record<string, { view: 'front' | 'back'; regions: Region[] }> = {
   Brust: { view: 'front', regions: ['pecs'] },
   Schultern: { view: 'front', regions: ['delts'] },
   Bizeps: { view: 'front', regions: ['upperArm'] },
+  Unterarme: { view: 'front', regions: ['forearm'] },
   Bauch: { view: 'front', regions: ['abs', 'obliques'] },
   Beine: { view: 'front', regions: ['quads'] },
   Quadrizeps: { view: 'front', regions: ['quads'] },
@@ -152,7 +155,18 @@ export function MuscleIcon({ muscle, secondary = [], size = 36, className = '' }
   );
 }
 
-/** Quadratische Kachel mit Muskel-Icon einer Übung (Haupt- und Nebenmuskeln) */
+/**
+ * Bild einer Übung ohne 3D-Animation bzw. einer Muskelgruppe: dieselbe stehende Muskelfigur wie im Training, füllt die Kachel.
+ * Ohne passendes Bild (Cardio, eigene Muskelgruppe, offline noch nie geladen) das kleine Muskel-Icon.
+ */
+export function MuscleFigure({ muscle, exerciseId, iconSize }: { muscle?: string; exerciseId?: string; iconSize: number }) {
+  const key = muscleShotFor({ id: exerciseId ?? '', muscleGroup: muscle });
+  const [broken, setBroken] = useState<string>();
+  if (!key || broken === key) return <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={iconSize} />;
+  return <img src={`${import.meta.env.BASE_URL}muskeln/${key}.webp`} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setBroken(key)} />;
+}
+
+/** Quadratische Kachel mit der Muskelfigur einer Übung */
 export function MuscleTile({
   muscle,
   exerciseId,
@@ -167,8 +181,8 @@ export function MuscleTile({
   iconSize?: number;
 }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-slate-800 ${dim} ${className}`}>
-      <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={iconSize} />
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-800 ${dim} ${className}`}>
+      <MuscleFigure muscle={muscle} exerciseId={exerciseId} iconSize={iconSize} />
     </span>
   );
 }

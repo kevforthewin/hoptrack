@@ -105,7 +105,7 @@ export const uid = () => crypto.randomUUID();
 export const alive = <T extends Row>(r: T | undefined): r is T => !!r && !r.deletedAt;
 
 /** Katalog lokal bereitstellen (überschreibt keine neueren Nutzer-Änderungen). */
-export const CATALOG_VERSION = 6;
+export const CATALOG_VERSION = 7;
 
 /**
  * Katalog lokal bereitstellen bzw. aktualisieren.

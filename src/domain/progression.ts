@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { LOCALE } from '../i18n';
 import type { ExerciseType } from '../model/types';
+import { enduranceScore } from './metrics';
 
 /** Ein Arbeitssatz (ohne Warmup) – DB-unabhängig. */
 export interface WorkSet {
@@ -255,7 +256,7 @@ function pauseTarget(input: TargetInput, last: SessionHistory, weeks: number): T
     return {
       reason: 'pause',
       message: tr('{0}: heute etwas weniger', [pause]),
-      sets: repeat(p.sets, () => ({ durationSec: less(best.durationSec, 5), distanceM: less(best.distanceM, 10) })),
+      sets: repeat(p.sets, () => ({ ...(best.weightKg ? { weightKg: best.weightKg } : {}), durationSec: less(best.durationSec, 5), distanceM: less(best.distanceM, 10) })),
     };
   }
   if (input.assisted) {
@@ -406,12 +407,7 @@ function strengthTarget(input: TargetInput, history: SessionHistory[]): Target {
 }
 
 function bestEnduranceSet(sets: WorkSet[]): WorkSet {
-  return sets.reduce((best, s) => {
-    const bd = best.distanceM ?? 0;
-    const sd = s.distanceM ?? 0;
-    if (sd !== bd) return sd > bd ? s : best;
-    return (s.durationSec ?? 0) > (best.durationSec ?? 0) ? s : best;
-  }, sets[0]);
+  return sets.reduce((best, s) => (enduranceScore(s) > enduranceScore(best) ? s : best), sets[0]);
 }
 
 function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target {
@@ -429,7 +425,7 @@ function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target 
   }
 
   const best = bestEnduranceSet(last.sets);
-  const hasDistance = (best.distanceM ?? 0) > 0;
+  const hasDistance = !best.weightKg && (best.distanceM ?? 0) > 0;
 
   const missedPlan =
     (p.targetDistanceM !== undefined && (best.distanceM ?? 0) < p.targetDistanceM) ||
@@ -451,9 +447,11 @@ function enduranceTarget(input: TargetInput, history: SessionHistory[]): Target 
     };
   }
   const durationSec = Math.ceil(((best.durationSec ?? 0) * (1 + step)) / 5) * 5;
+  const longer = durationSec - (best.durationSec ?? 0);
   return {
     reason: 'increase',
-    message: `+${Math.round(step * 100)} % Dauer.`,
-    sets: repeat(p.sets, () => ({ durationSec })),
+    message: longer < 60 ? tr('{0} Sekunden länger', [longer]) : tr('{0} min länger', [(longer / 60).toLocaleString(LOCALE, { maximumFractionDigits: 1 })]),
+    // mit Gewicht (Farmers Walk): gleiches Gewicht, etwas länger
+    sets: repeat(p.sets, () => (best.weightKg ? { weightKg: best.weightKg, durationSec: durationSec || undefined } : { durationSec })),
   };
 }

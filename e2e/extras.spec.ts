@@ -220,3 +220,25 @@ test('Pausen-Timer: beginnt, ohne dass die Reps springen, bleibt beim Eintippen 
   await page.getByRole('textbox', { name: 'Gewicht' }).fill('12,5');
   await expect(page.getByRole('timer')).toBeVisible();
 });
+
+test('Neue Übungen: mit anderem Namen finden, Farmers Walk mit Zeit und Gewicht', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: '+ Übung', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Übung hinzufügen' });
+  const search = sheet.getByPlaceholder('Übung oder Gerät suchen');
+  // Wörter in beliebiger Reihenfolge und englische Namen
+  await search.fill('seil trizeps');
+  await expect(sheet.getByRole('button', { name: 'Trizepsdrücken am Seil', exact: true })).toBeVisible();
+  await search.fill('farmers carry');
+  await sheet.getByRole('button', { name: 'Farmers Walk', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Farmers Walk' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Dauer Set 1' }).fill('0:40');
+  await page.getByRole('textbox', { name: 'Gewicht Set 1' }).fill('32');
+  await page.getByRole('button', { name: 'Set 1 speichern' }).click();
+  await expect(page.getByRole('button', { name: 'Set 1 erledigt' })).toBeVisible();
+  // zweites Set schlägt Gewicht und Zeit vom ersten vor
+  await expect(page.getByRole('textbox', { name: 'Gewicht Set 2' })).toHaveAttribute('placeholder', '32');
+  await page.getByRole('button', { name: 'Training beenden' }).click();
+  await expect(page.getByText('32 kg · 0:40').first()).toBeVisible();
+});

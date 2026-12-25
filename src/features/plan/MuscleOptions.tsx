@@ -4,7 +4,7 @@ import { Check, Plus } from 'lucide-react';
 import { ExerciseName } from '../../components/ExerciseName';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { splitSide } from '../../domain/exerciseDefaults';
-import { compareExercises } from '../../domain/exerciseOrder';
+import { compareForPicking } from '../../domain/exerciseOrder';
 import { canonMuscle } from '../../domain/planVolume';
 import { addToDay } from '../../local/gymPlan';
 import type { Exercise, PlanDay, PlanDayExercise } from '../../model/types';
@@ -35,7 +35,7 @@ export function MuscleOptions({
   const seen = new Set<string>();
   const options = [...exercises.values()]
     .filter((e) => !e.deletedAt && e.type !== 'time_distance' && e.muscleGroup && canonMuscle(e.muscleGroup) === muscle)
-    .sort((a, b) => Number(!inPlan.has(a.id)) - Number(!inPlan.has(b.id)) || compareExercises(a, b))
+    .sort((a, b) => Number(!inPlan.has(a.id)) - Number(!inPlan.has(b.id)) || compareForPicking(a, b))
     .filter((e) => {
       const key = splitSide(e.name).base.toLowerCase();
       if (seen.has(key)) return false;

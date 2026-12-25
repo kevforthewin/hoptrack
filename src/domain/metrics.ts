@@ -7,6 +7,9 @@ export function e1rm(weightKg: number, reps: number): number {
   return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
 }
 
+/** Vergleichswert für Übungen nach Zeit: mit Gewicht (Farmers Walk) zählt erst das Gewicht, dann die Dauer; sonst Strecke bzw. Dauer */
+export const enduranceScore = (s: WorkSet) => (s.weightKg ? s.weightKg * 1e5 + (s.durationSec ?? 0) : (s.distanceM ?? 0) || (s.durationSec ?? 0));
+
 export interface SessionMetrics {
   date: number;
   topWeight: number;

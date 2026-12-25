@@ -35,7 +35,7 @@ import { CardioRow, CardioSheet } from '../cardio/CardioSheet';
 import { ExerciseCard, PickMachineModal } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
 import { Effort, SavedLine, type Saved } from './SetBoard';
-import { shortSet } from './setFormat';
+import { scoreOf, shortSet } from './setFormat';
 
 interface Unit {
   key: string;
@@ -830,11 +830,14 @@ function GroupRow({
   onOpen: () => void;
 }) {
   const done = work >= planned && work > 0;
-  const best = sets
-    .filter((s) => !s.isWarmup)
-    .reduce<SetEntry | undefined>((b, s) => ((s.weightKg ?? 0) * 100 + (s.reps ?? 0) > (b ? (b.weightKg ?? 0) * 100 + (b.reps ?? 0) : -1) ? s : b), undefined);
+  const scoreInRow = (s: SetEntry) => (ex.type === 'time_distance' ? scoreOf(ex.type, s) : (s.weightKg ?? 0) * 100 + (s.reps ?? 0));
+  const best = sets.filter((s) => !s.isWarmup).reduce<SetEntry | undefined>((b, s) => (!b || scoreInRow(s) > scoreInRow(b) ? s : b), undefined);
   const sub = work
-    ? tr('{0}/{1} Sets{2}', [work, planned, best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : ''])
+    ? tr('{0}/{1} Sets{2}', [
+        work,
+        planned,
+        best && ex.type === 'time_distance' ? ` · ${shortSet(ex.type, best)}` : best ? ` · ${best.weightKg ? `${fmtNumber(best.weightKg)} kg × ` : ''}${best.reps ?? ''}` : '',
+      ])
     : ex.type === 'time_distance'
       ? `${planned} ${planned === 1 ? 'Durchgang' : tr('Durchgänge')}`
       : tr(sides ? '{0} × {1}–{2} Reps je Seite' : '{0} × {1}–{2} Reps', [prescription.sets, prescription.repMin, prescription.repMax]);

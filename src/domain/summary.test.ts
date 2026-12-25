@@ -31,6 +31,17 @@ describe('summarizeSession', () => {
     expect(r.same).toHaveLength(1);
   });
 
+  it('Halten und Tragen: Sekunden, mit Gewicht zählt erst das Gewicht', () => {
+    const r = summarizeSession([
+      { stationId: 'p', label: 'Unterarmstütz', type: 'time_distance', sets: [{ durationSec: 75 }], history: [[{ durationSec: 60 }]] },
+      { stationId: 'f', label: 'Farmers Walk', type: 'time_distance', sets: [{ weightKg: 32, durationSec: 30 }], history: [[{ weightKg: 28, durationSec: 60 }]] },
+    ]);
+    expect(r.prs.map((x) => [x.detail, x.best])).toEqual([
+      ['+0:15', '1:15'],
+      ['+4 kg', '32 kg · 0:30'],
+    ]);
+  });
+
   it('Körpergewicht: Wdh., Ausdauer: Distanz', () => {
     const r = summarizeSession([
       { stationId: 'k', label: 'Klimmzüge', type: 'bodyweight', sets: s(0, 8, 7, 7), history: [s(0, 7, 7, 6)] },

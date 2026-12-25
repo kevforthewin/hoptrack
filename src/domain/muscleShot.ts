@@ -26,10 +26,20 @@ const BY_MUSCLE: Record<string, string> = {
 
 /** Übungen, bei denen ein bestimmter Teil des Muskels im Vordergrund steht */
 const PART: Record<string, string[]> = {
-  'brust-oben': ['incline-chest-press', 'incline-bench-press', 'db-incline-press', 'smith-incline-press', 'low-cable-fly'],
-  'brust-unten': ['decline-chest-press', 'decline-bench-press', 'dips'],
-  'schulter-seite': ['lateral-raise-machine', 'db-lateral-raise', 'cable-lateral-raise', 'upright-row', 'y-raise'],
-  'schulter-vorn': ['db-front-raise', 'cable-front-raise', 'landmine-press'],
+  'brust-oben': ['incline-chest-press', 'incline-bench-press', 'db-incline-press', 'smith-incline-press', 'low-cable-fly', 'db-incline-fly', 'feet-elevated-push-up'],
+  'brust-unten': ['decline-chest-press', 'decline-bench-press', 'dips', 'db-decline-press', 'high-cable-fly', 'hands-elevated-push-up'],
+  'schulter-seite': [
+    'lateral-raise-machine',
+    'db-lateral-raise',
+    'cable-lateral-raise',
+    'upright-row',
+    'y-raise',
+    'db-seated-lateral-raise',
+    'db-incline-lateral-raise',
+    'cable-upright-row',
+    'cable-y-raise',
+  ],
+  'schulter-vorn': ['db-front-raise', 'cable-front-raise', 'landmine-press', 'plate-front-raise', 'internal-rotation'],
   'ruecken-mitte': [
     'seated-row',
     'cable-row',
@@ -42,6 +52,11 @@ const PART: Record<string, string[]> = {
     'chest-supported-row',
     'iso-row',
     'pendlay-row',
+    'underhand-barbell-row',
+    'smith-row',
+    'chest-supported-t-bar-row',
+    'meadows-row',
+    'wide-cable-row',
   ],
 };
 const PART_OF = new Map(Object.entries(PART).flatMap(([key, ids]) => ids.map((id) => [id, key] as const)));

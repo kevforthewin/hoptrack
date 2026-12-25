@@ -5,7 +5,7 @@ import { tr } from '../i18n';
  */
 import { splitName } from '../components/ExerciseName';
 import type { Split } from '../model/types';
-import { compareExercises, TRAINING_MUSCLE_ORDER } from './exerciseOrder';
+import { compareForPicking, TRAINING_MUSCLE_ORDER } from './exerciseOrder';
 import { canonMuscle } from './planVolume';
 
 export interface GroupEx {
@@ -34,7 +34,7 @@ const variantLabel = (e: GroupEx, tags: string[]) => (tags.length ? tags.join(' 
 /** Übungen gleicher Muskelgruppe und gleichen Grundnamens zusammenfassen */
 export function variantGroups<T extends GroupEx>(list: T[]): VariantGroup<T>[] {
   const groups = new Map<string, VariantGroup<T>>();
-  for (const e of [...list].sort(compareExercises)) {
+  for (const e of [...list].sort(compareForPicking)) {
     const { title, tags } = splitName(e.name);
     const key = `${canonMuscle(e.muscleGroup ?? '')}|${title.toLocaleLowerCase('de')}`;
     const g = groups.get(key) ?? { key, title, variants: [] };

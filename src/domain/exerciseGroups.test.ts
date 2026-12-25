@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { muscleSections, splitOfDayName, variantGroups } from './exerciseGroups';
 
 const e = (id: string, name: string, muscleGroup: string, split: 'push' | 'pull' | 'legs' = 'push', type = 'weight_reps') => ({ id, name, muscleGroup, split, type });
@@ -49,5 +50,18 @@ describe('Oberkörper gröber gruppiert', () => {
       e('lz', 'Latzug', 'Rücken', 'pull'),
     ]);
     expect(s.map((x) => x.muscle).sort()).toEqual(['Rücken', 'Schultern']);
+  });
+});
+
+describe('gängige Übungen zuerst', () => {
+  const sections = muscleSections(CATALOG_EXERCISES);
+  it('Hauptvariante bleibt vorne, Spezielles steht hinten', () => {
+    const group = (title: string) => sections.flatMap((x) => x.groups).find((g) => g.title === title)!;
+    expect(group('Kniebeuge').variants[0].exercise.id).toBe('squat');
+    expect(group('Klimmzüge').variants[0].exercise.id).toBe('pullup');
+    expect(group('French Press').variants[0].exercise.id).toBe('skullcrusher');
+    const legs = sections.find((x) => x.muscle === 'Quadrizeps')!.groups.map((g) => g.title);
+    expect(legs.indexOf('Beinpresse')).toBeLessThan(legs.indexOf('Box Squat'));
+    expect(sections.map((x) => x.muscle)).toContain('Unterarme');
   });
 });
