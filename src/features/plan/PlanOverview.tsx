@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Minus, MoreHorizontal, Pencil, Plus, Share2 } from 'lucide-react';
 import { askConfirm } from '../../components/confirm';
+import { useBrokenImage } from '../../components/imageLoading';
 import { MuscleTile } from '../../components/MuscleIcon';
 import { Button, Card, IconButton, Modal } from '../../components/ui';
 import { encodePlan } from '../../domain/planShare';
@@ -143,13 +144,13 @@ export function PlanOverview({ plan, active }: { plan: Plan; active: boolean }) 
 
 /** Übung als kleines Bild (nur Anzeige – angetippt wird der ganze Tag) */
 function Thumb({ exercise }: { exercise?: Exercise }) {
-  const [broken, setBroken] = useState(false);
+  const thumb = exercise && technikFor(exercise)?.thumb;
+  const [broken, onError] = useBrokenImage(thumb);
   if (!exercise) return null;
-  const thumb = technikFor(exercise)?.thumb;
   if (!thumb || broken) return <MuscleTile muscle={exercise.muscleGroup} exerciseId={exercise.id} dim="aspect-square w-full" iconSize={30} />;
   return (
     <span className="aspect-square overflow-hidden rounded-xl bg-slate-900 ring-1 ring-slate-700/60">
-      <img src={thumb} alt={trName(exercise.name)} loading="lazy" onError={() => setBroken(true)} className="h-full w-full scale-110 object-cover" />
+      <img src={thumb} alt={trName(exercise.name)} loading="lazy" onError={onError} className="h-full w-full scale-110 object-cover" />
     </span>
   );
 }

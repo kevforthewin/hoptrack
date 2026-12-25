@@ -9,6 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { PageHeader } from '../../components/ui';
 import { useTechnik } from '../../components/Technik';
+import { useBrokenImage } from '../../components/imageLoading';
 import { MuscleFigure } from '../../components/MuscleIcon';
 import { hasPortrait, MusclePortrait } from '../../components/MuscleMap';
 import { MuscleStrip } from '../../components/ExerciseBrowser';
@@ -40,7 +41,7 @@ const ORDER = [
 function Tile({ ex }: { ex: Exercise }) {
   const t = useTechnik(ex);
   // noch kein Vorschaubild: Muskel-Symbol als Platzhalter statt kaputtem Bild
-  const [broken, setBroken] = useState(false);
+  const [broken, onError] = useBrokenImage(t.thumb);
   return (
     <>
       <button type="button" onClick={t.open} className="flex flex-col overflow-hidden rounded-card bg-slate-900 text-left transition-transform duration-150 active:scale-[0.97]">
@@ -49,7 +50,7 @@ function Tile({ ex }: { ex: Exercise }) {
             <MuscleFigure muscle={ex.muscleGroup} exerciseId={ex.id} iconSize={56} />
           </span>
         ) : (
-          <img src={t.thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="aspect-square w-full object-cover" />
+          <img src={t.thumb} alt="" loading="lazy" onError={onError} className="aspect-square w-full object-cover" />
         )}
         {/* Name bis zu zwei Zeilen, Gerätezusatz („Maschine“, „Kabel“) klein darunter – keine Silbentrennung */}
         <span className="min-h-[3.25rem] px-2.5 py-2">

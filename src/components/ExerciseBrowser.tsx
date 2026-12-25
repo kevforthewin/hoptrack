@@ -12,6 +12,7 @@ import { muscleSections, variantGroups, type VariantGroup } from '../domain/exer
 import { matchesExercise } from '../domain/exerciseSearch';
 import { technikFor } from '../domain/technik';
 import { SearchField } from './MuscleAccordion';
+import { useBrokenImage } from './imageLoading';
 import { MuscleFigure } from './MuscleIcon';
 import { hasPortrait, MusclePortrait } from './MuscleMap';
 import { useTechnik } from './Technik';
@@ -200,7 +201,7 @@ function GroupCard({
   const on = g.variants.some((v) => isOn(v.exercise.id));
   const technik = useTechnik(shown);
   const thumb = technikFor(shown)?.thumb;
-  const [broken, setBroken] = useState(false);
+  const [broken, onError] = useBrokenImage(thumb);
   const noteText = g.variants.map((v) => note?.(v.exercise.id)).find(Boolean);
   const sub = noteText ?? subtitle?.(shown) ?? (single && g.variants[0].label !== 'Standard' ? g.variants[0].label : trName(shown.muscleGroup));
   return (
@@ -214,7 +215,7 @@ function GroupCard({
       >
         <span className="flex aspect-square w-full items-center justify-center overflow-hidden bg-slate-800">
           {thumb && !broken ? (
-            <img src={thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full scale-110 object-cover" />
+            <img src={thumb} alt="" loading="lazy" onError={onError} className="h-full w-full scale-110 object-cover" />
           ) : (
             <MuscleFigure muscle={shown.muscleGroup} exerciseId={shown.id} iconSize={88} />
           )}

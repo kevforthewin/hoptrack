@@ -286,3 +286,14 @@ test('3D-Ansicht ohne Netz: Vorschaubild und „Nochmal laden“ statt schwarzem
   await expect(dialog.getByRole('status')).toHaveCount(0, { timeout: 20_000 });
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3d-da.png` });
 });
+
+test('Vorschaubild kommt bei schlechtem Netz von selbst nach (vorher blieb die Muskelfigur stehen)', async ({ page }) => {
+  await setupNewUser(page);
+  await page.route('**/technik/rack-pull.webp', (r) => r.abort());
+  await page.goto('/#/technik');
+  await page.getByPlaceholder('Übung oder Muskel suchen').fill('Rack Pull');
+  const img = page.getByRole('main').getByRole('button', { name: 'Rack Pull', exact: true }).locator('img');
+  await expect(img).toHaveAttribute('src', /muskeln\//);
+  await page.unroute('**/technik/rack-pull.webp');
+  await expect(img).toHaveAttribute('src', /technik\/rack-pull/, { timeout: 15_000 });
+});

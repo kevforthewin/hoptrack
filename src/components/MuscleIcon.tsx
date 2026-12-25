@@ -4,10 +4,10 @@ import { tr, trName } from '../i18n';
  * Körperschema mit hervorgehobener Muskelgruppe (eigene Zeichnung, kein Emoji).
  * Je nach Muskel wird die Vorder- oder Rückansicht gezeigt.
  */
-import { useState } from 'react';
 import { HeartPulse } from 'lucide-react';
 import { muscleShotFor } from '../domain/muscleShot';
 import { secondaryOf } from '../domain/muscles';
+import { useBrokenImage } from './imageLoading';
 
 type Region =
   | 'pecs'
@@ -161,9 +161,10 @@ export function MuscleIcon({ muscle, secondary = [], size = 36, className = '' }
  */
 export function MuscleFigure({ muscle, exerciseId, iconSize }: { muscle?: string; exerciseId?: string; iconSize: number }) {
   const key = muscleShotFor({ id: exerciseId ?? '', muscleGroup: muscle });
-  const [broken, setBroken] = useState<string>();
-  if (!key || broken === key) return <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={iconSize} />;
-  return <img src={`${import.meta.env.BASE_URL}muskeln/${key}.webp`} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setBroken(key)} />;
+  const src = key && `${import.meta.env.BASE_URL}muskeln/${key}.webp`;
+  const [broken, onError] = useBrokenImage(src);
+  if (!src || broken) return <MuscleIcon muscle={muscle} secondary={secondaryOf(exerciseId)} size={iconSize} />;
+  return <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" onError={onError} />;
 }
 
 /** Quadratische Kachel mit der Muskelfigur einer Übung */
