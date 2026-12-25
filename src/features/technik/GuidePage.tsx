@@ -117,29 +117,29 @@ export function GuidePage() {
       <div className="space-y-5" data-testid="guide">
         <Block title={tr('Im Training')}>
           <Point title={tr('Deinen Plan lesen')} term={tr('Sets & Reps')}>
-            {tr('„3 × 8–12“ heißt: 3 Sets mit je 8 bis 12 Reps. Ein Rep ist eine Wiederholung, ein Set sind mehrere Reps am Stück. Dazwischen machst du Pause.')}
+            {tr('„3 × 8–12“ heißt: 3 Sets mit je 8 bis 12 Reps. Ein Rep ist eine Wiederholung, ein Set sind mehrere Reps am Stück.')}
           </Point>
           <Point title={tr('Aufwärmen')} term={tr('Warm-up')}>
-            {tr('Mach vor der ersten Übung 1–2 leichte Sets mit etwa der Hälfte deines Gewichts. So wirst du warm und übst gleich die Bewegung.')}
+            {tr('Mach vor der ersten Übung 1–2 leichte Sets mit etwa der Hälfte deines Gewichts. So übst du gleich die Bewegung.')}
           </Point>
           <Point title={tr('Das richtige Gewicht')} term={tr('Reps in Reserve, kurz RIR')} hop={tr('merkt sich dein Gewicht an jedem Gerät.')}>
-            {tr('Starte lieber zu leicht. Das Gewicht passt, wenn am Ende eines Sets noch 1–3 saubere Reps möglich wären. Bis gar nichts mehr geht, musst du nicht trainieren.')}
+            {tr('Starte lieber zu leicht. Das Gewicht passt, wenn am Ende eines Sets noch 1–3 saubere Reps möglich wären.')}
           </Point>
-          <Point title={tr('Saubere Ausführung')} term={tr('Range of Motion')} hop={tr('zeigt dir die Bewegung in 3D. Tipp dafür im Training auf das Bild.')}>
+          <Point title={tr('Saubere Ausführung')} term={tr('Range of Motion')} hop={tr('zeigt dir die Bewegung in 3D: aufs Bild tippen.')}>
             {tr('Bewege das Gewicht ohne Schwung und lass es kontrolliert ab. Geh so weit, wie es ohne Schmerzen geht, und atme weiter.')}
           </Point>
           <Point title={tr('Pause zwischen den Sets')} term={tr('Rest')} hop={tr('startet den Rest Timer nach jedem Set.')}>
             {tr('2–3 Minuten nach großen Übungen wie Beinpresse oder Rudern (Compound), 1–2 Minuten nach kleinen wie Curls (Isolation).')}
           </Point>
           <Point title={tr('Mit der Zeit steigern')} term={tr('Progressive Overload')} hop={tr('zeigt dir je Übung dein nächstes Ziel.')}>
-            {tr('Damit du dauerhaft Fortschritte machst, wird es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.')}
+            {tr('Mach es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.')}
             <OverloadExample />
             {tr('Nicht jedes Mal geht mehr, das ist normal.')}
           </Point>
         </Block>
         <Block title={tr('Deine Woche')}>
-          <Point title={tr('Wie oft und wie viel?')} term={tr('Frequenz & Volumen')} hop={tr('zeigt dir im Plan, ob jeder Muskel genug Sets bekommt.')}>
-            {tr('2–3 Trainings pro Woche reichen am Anfang. Ab etwa 6 Sets pro Muskel und Woche kommst du gut voran, für mehr Muskelaufbau sind 10 oder mehr sinnvoll.')}
+          <Point title={tr('Wie oft und wie viel?')} term={tr('Frequenz & Volumen')} hop={tr('zeigt im Plan, ob jeder Muskel genug bekommt.')}>
+            {tr('Am Anfang reichen pro Woche 2–3 Trainings und etwa 6 Sets je Muskel, für mehr Muskelaufbau eher 10 oder mehr.')}
           </Point>
           <Point title={tr('Maschinen oder Free Weights?')}>
             {tr('Muskeln baust du mit beidem gleich gut auf. Maschinen führen die Bewegung, das macht den Einstieg leichter.')}
@@ -147,12 +147,12 @@ export function GuidePage() {
           <Point title={tr('Schlafen und essen')} term={tr('Regeneration')}>
             {tr('Gut sind 7–9 Stunden Schlaf und bis zu 1,6 g Eiweiß pro kg Körpergewicht am Tag. Bei 70 kg sind das rund 110 g.')}
           </Point>
-          <Point title={tr('Muskelkater')}>{tr('Am Anfang normal, wird aber schnell weniger. Er zeigt nicht, wie gut dein Training war. Bei stechenden Schmerzen hör auf.')}</Point>
+          <Point title={tr('Muskelkater')}>{tr('Am Anfang normal, aber kein Zeichen für ein gutes Training. Bei stechenden Schmerzen hör auf.')}</Point>
         </Block>
       </div>
       <p className="mt-5 rounded-card bg-goal/10 px-4 py-3 text-sm text-goal-light">
         <span className="block font-semibold text-white">{tr('Dranbleiben zählt am meisten')}</span>
-        {tr('Stärker wirst du oft schon in den ersten Wochen, sichtbare Muskeln brauchen eher Monate. Fällt ein Training aus, mach einfach mit dem nächsten weiter.')}
+        {tr('Stärker wirst du oft schon in den ersten Wochen, sichtbare Muskeln brauchen Monate. Training verpasst? Mach einfach weiter.')}
       </p>
       <p className="mt-3 px-1 text-xs text-slate-500">
         {tr('Vorerkrankung, Verletzung oder schwanger? Sprich vorher mit deinem Arzt oder deiner Ärztin.')}{' '}

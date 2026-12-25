@@ -26,8 +26,8 @@ export const en: Record<string, string> = {
   '2 Wochen Training': '2 weeks of training',
   '2–3 Minuten nach großen Übungen wie Beinpresse oder Rudern (Compound), 1–2 Minuten nach kleinen wie Curls (Isolation).':
     '2–3 minutes after big exercises like leg press or rows (compound), 1–2 minutes after small ones like curls (isolation).',
-  '2–3 Trainings pro Woche reichen am Anfang. Ab etwa 6 Sets pro Muskel und Woche kommst du gut voran, für mehr Muskelaufbau sind 10 oder mehr sinnvoll.':
-    '2–3 workouts a week are enough at the start. From about 6 sets per muscle and week you make good progress; for more muscle growth, 10 or more make sense.',
+  'Am Anfang reichen pro Woche 2–3 Trainings und etwa 6 Sets je Muskel, für mehr Muskelaufbau eher 10 oder mehr.':
+    'At the start, 2–3 workouts and about 6 sets per muscle a week are enough; for more muscle growth, rather 10 or more.',
   '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '4 Wochen': '4 weeks',
@@ -77,8 +77,8 @@ export const en: Record<string, string> = {
   'Als eigene Übung angelegt: {0}.': 'Created as custom exercises: {0}.',
   'Als {0} gespeichert': 'Saved as {0}',
   'Alternativ per E-Mail an': 'Alternatively by email to',
-  'Am Anfang normal, wird aber schnell weniger. Er zeigt nicht, wie gut dein Training war. Bei stechenden Schmerzen hör auf.':
-    "Normal at the start, but it quickly gets better. It doesn't show how good your workout was. Stop if you feel sharp pain.",
+  'Am Anfang normal, aber kein Zeichen für ein gutes Training. Bei stechenden Schmerzen hör auf.':
+    'Normal at the start, but not a sign of a good workout. Stop if you feel sharp pain.',
   'Am Ende die Arme nicht ganz durchstrecken – so bleibt die Spannung in der Brust.': "Don't fully lock out your arms at the end – that keeps the tension in your chest.",
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
   'Am Ende die Schulterblätter zusammenführen und kurz halten.': 'At the end squeeze your shoulder blades together and hold briefly.',
@@ -343,8 +343,7 @@ export const en: Record<string, string> = {
   'Crunches (Kabel)': 'Cable crunch',
   'Damit der Plan zu dir passt – nicht zu leicht, nicht zu viel.': 'So the plan fits you – not too easy, not too much.',
   'Damit der Rest Timer sichtbar bleibt. Braucht etwas mehr Akku.': 'So the rest timer stays visible. Uses a bit more battery.',
-  'Damit du dauerhaft Fortschritte machst, wird es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.':
-    'To keep making progress, it gets harder bit by bit: first more reps, then more weight.',
+  'Mach es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.': 'Make it harder bit by bit: first more reps, then more weight.',
   'Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.':
     'You’ll see gyms and machines others have already added – and your workouts are backed up.',
   Danach: 'Up next',
@@ -1135,8 +1134,8 @@ export const en: Record<string, string> = {
   'Lässt Luft für Cardio oder anderen Sport': 'Leaves room for cardio or other sports',
   Löschen: 'Delete',
   'Löschen fehlgeschlagen: {0}': 'Deletion failed: {0}',
-  'Mach vor der ersten Übung 1–2 leichte Sets mit etwa der Hälfte deines Gewichts. So wirst du warm und übst gleich die Bewegung.':
-    'Before your first exercise, do 1–2 light sets with about half your weight. That warms you up and lets you practice the movement.',
+  'Mach vor der ersten Übung 1–2 leichte Sets mit etwa der Hälfte deines Gewichts. So übst du gleich die Bewegung.':
+    'Before your first exercise, do 1–2 light sets with about half your weight. That also lets you practice the movement.',
   'Machine Matching: dieselbe Maschine wie in …': 'Machine Matching: same machine as in …',
   'Machst du die Übung an verschiedenen Geräten, wählst du oben das Gerät. Jedes hat seine eigene Kurve. Per Machine Matching verbundene Geräte teilen sich eine.':
     'If you do the exercise on different machines, pick the machine at the top. Each has its own curve. Machines connected through Machine Matching share one.',
@@ -1741,8 +1740,8 @@ export const en: Record<string, string> = {
   'Stange über der Fußmitte, Schienbeine berühren sie fast.': 'Bar over mid-foot, shins almost touching it.',
   'Starkes Training': 'Strong workout',
   Start: 'Start',
-  'Starte lieber zu leicht. Das Gewicht passt, wenn am Ende eines Sets noch 1–3 saubere Reps möglich wären. Bis gar nichts mehr geht, musst du nicht trainieren.':
-    "Better to start too light. The weight is right if you could still do 1–3 clean reps at the end of a set. You don't need to train until nothing moves anymore.",
+  'Starte lieber zu leicht. Das Gewicht passt, wenn am Ende eines Sets noch 1–3 saubere Reps möglich wären.':
+    'Better to start too light. The weight is right if you could still do 1–3 clean reps at the end of a set.',
   'Starten, Reps antippen, fertig.': 'Start, tap your reps, done.',
   'Starten, Sets speichern, fertig.': 'Start, save sets, done.',
   'Statt {0}': 'Instead of {0}',
@@ -1763,8 +1762,8 @@ export const en: Record<string, string> = {
   'Studio Nippes': 'Studio Nippes',
   'Studio oder Stadtteil, z. B. „Iron“': 'Gym or area, e.g. “Iron”',
   'Stärker werden': 'Get stronger',
-  'Stärker wirst du oft schon in den ersten Wochen, sichtbare Muskeln brauchen eher Monate. Fällt ein Training aus, mach einfach mit dem nächsten weiter.':
-    'You often get stronger within the first weeks; visible muscle takes months. If you miss a workout, just carry on with the next one.',
+  'Stärker wirst du oft schon in den ersten Wochen, sichtbare Muskeln brauchen Monate. Training verpasst? Mach einfach weiter.':
+    'You often get stronger within the first weeks; visible muscle takes months. Missed a workout? Just carry on.',
   'Stärkt Unterarm und Griff.': 'Strengthens forearm and grip.',
   'Suchen: Name, Kette, Stadtteil – z. B. „fitness first nippes“': 'Search: name, chain, area – e.g. “fitness first nippes”',
   Sumo: 'Sumo',
@@ -2081,8 +2080,8 @@ export const en: Record<string, string> = {
   'wie eben': 'same again',
   'wie in anderem Gym': 'as in another gym',
   'zeigt dir je Übung dein nächstes Ziel.': 'shows you your next target for every exercise.',
-  'zeigt dir die Bewegung in 3D. Tipp dafür im Training auf das Bild.': 'shows you the movement in 3D. Just tap the picture during your workout.',
-  'zeigt dir im Plan, ob jeder Muskel genug Sets bekommt.': 'shows you in your plan whether every muscle gets enough sets.',
+  'zeigt dir die Bewegung in 3D: aufs Bild tippen.': 'shows you the movement in 3D: tap the picture.',
+  'zeigt im Plan, ob jeder Muskel genug bekommt.': 'shows in your plan whether every muscle gets enough.',
   'zu wenig': 'too little',
   'zuhause zuletzt {0}': 'at home last {0}',
   zuletzt: 'last time',
@@ -2228,8 +2227,8 @@ export const en: Record<string, string> = {
   ändern: 'change',
   '“ aufnehmen?': '”?',
   '“ bearbeiten': '”',
-  '„3 × 8–12“ heißt: 3 Sets mit je 8 bis 12 Reps. Ein Rep ist eine Wiederholung, ein Set sind mehrere Reps am Stück. Dazwischen machst du Pause.':
-    '“3 × 8–12” means 3 sets of 8 to 12 reps each. A rep is one repetition, a set is several reps in a row. You rest in between.',
+  '„3 × 8–12“ heißt: 3 Sets mit je 8 bis 12 Reps. Ein Rep ist eine Wiederholung, ein Set sind mehrere Reps am Stück.':
+    '“3 × 8–12” means 3 sets of 8 to 12 reps each. A rep is one repetition, a set is several reps in a row.',
   '„Anders“: Gewicht von dort nur als Orientierung. Jederzeit änderbar.': '“Different”: the weight from there is just a guide. You can change this anytime.',
   '„{0}“ als neue Übung anlegen': 'Create “{0}” as a new exercise',
   '„{0}“ als neues Gym anlegen': 'Add “{0}” as a new gym',
