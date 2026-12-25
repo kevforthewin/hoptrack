@@ -637,3 +637,40 @@ test('Notiz auf der Übungskarte: eintragen, bleibt am Gerät, ändern und lösc
   await sheet.getByRole('button', { name: 'Speichern' }).click();
   await expect(note).toContainText('Notiz · z. B. Sitz 4');
 });
+
+test('Training nachtragen: Tag wählen, Sets wie im Training eintragen, landet am richtigen Tag – leer abgebrochen bleibt nichts zurück', async ({ page }) => {
+  await setupNewUser(page);
+  await page.getByRole('link', { name: 'Fortschritt' }).click();
+  await page.getByRole('button', { name: 'Trainings', exact: true }).click();
+  const rows = page.locator('main a[href*="/session/"]');
+  const begin = async () => {
+    await page.getByRole('button', { name: 'Training nachtragen' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sets eintragen' }).click();
+    await expect(page.getByTestId('save-set')).toBeVisible();
+  };
+
+  // angefangen und ohne Set zurück: nichts gespeichert
+  await begin();
+  await page.getByRole('button', { name: 'Zurück' }).first().click();
+  await expect(page.getByRole('button', { name: 'Training nachtragen' })).toBeVisible();
+  await expect(rows).toHaveCount(0);
+
+  // gestern ist vorausgewählt; kein Pause-Timer, denn das Training ist vorbei
+  await begin();
+  await page.getByRole('button', { name: 'Gewicht erhöhen' }).first().click();
+  await saveSet(page);
+  await expect(page.getByLabel(/^1 von \d+ Sets/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pause/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Nachgetragen' })).toBeVisible();
+  await expect(page.getByText('Dauer', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+
+  // zurück im Verlauf, unter „Gestern“
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Gestern' })).toBeVisible();
+  // Startseite: kein laufendes Training, der nächste Plantag ist dran
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await expect(page.getByText('Laufendes Training fortsetzen')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Full Body B' })).toBeVisible();
+});

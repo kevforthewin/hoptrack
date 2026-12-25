@@ -1,10 +1,10 @@
 import { LOCALE, tn, tr } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trophy } from 'lucide-react';
 import { CardioIcon } from '../../components/CardioIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
-import { EmptyState, IconButton, PageHeader } from '../../components/ui';
+import { Button, EmptyState, IconButton, PageHeader } from '../../components/ui';
 import { sessionStats, type SessionStat } from '../../local/sessionStats';
 import { fmtMinutes } from '../../domain/units';
 import type { CardioEntry } from '../../model/types';
@@ -15,6 +15,8 @@ import { CARDIO, dayBackground } from '../../domain/palette';
 import { SwipeToDelete } from '../../components/SwipeToDelete';
 import { askConfirm } from '../../components/confirm';
 import { deleteSession } from '../../local/sessions';
+import { dropEmptyLate } from '../../local/startSession';
+import { LateSession } from './LateSession';
 
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 const MONTH_ONLY = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
@@ -37,6 +39,8 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
   const stats = useLiveQuery(sessionStats, []);
   const cardio = useLiveQuery(() => all('cardio'), []);
   const [editCardio, setEditCardio] = useState<CardioEntry | null>(null);
+  const [late, setLate] = useState(false);
+  useEffect(() => void dropEmptyLate(), []);
   const now = new Date();
   const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
   // Ist der aktuelle Monat noch leer, beim Öffnen direkt den letzten Monat mit Trainings zeigen
@@ -171,6 +175,10 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
         </div>
       </section>
 
+      <Button variant="secondary" className="mt-3 w-full" onClick={() => setLate(true)}>
+        <Plus size={18} /> {tr('Training nachtragen')}
+      </Button>
+
       {stats && items.length === 0 && (
         <div className="mt-5">
           <EmptyState title={tr('Keine Trainings in diesem Monat.')} />
@@ -219,6 +227,7 @@ export function HistoryPage({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
       ))}
+      <LateSession open={late} onClose={() => setLate(false)} />
       <CardioSheet open={!!editCardio} onClose={() => setEditCardio(null)} entry={editCardio ?? undefined} />
     </>
   );

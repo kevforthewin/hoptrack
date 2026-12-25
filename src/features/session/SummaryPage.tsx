@@ -18,6 +18,7 @@ import { CardioRow } from '../cardio/CardioSheet';
 import { importedTitle } from '../progress/progressData';
 import { askConfirm } from '../../components/confirm';
 import { canGoBack, deleteSession } from '../../local/sessions';
+import { isLate } from '../../local/startSession';
 import { workoutRoles } from '../../domain/muscleMap';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { MuscleLegend, MuscleMap, MuscleMapInfo } from '../../components/MuscleMap';
@@ -30,7 +31,7 @@ const toWork = ({ weightKg, reps, durationSec, distanceM }: SetEntry) => ({ weig
 export function SummaryPage() {
   const { id = '' } = useParams();
   const nav = useNavigate();
-  const navState = useLocation().state as { from?: string; open?: number } | null;
+  const navState = useLocation().state as { from?: string; open?: number; late?: boolean } | null;
   const fromHistory = navState?.from === 'history';
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(id);
@@ -127,7 +128,7 @@ export function SummaryPage() {
     );
   const s = data.summary;
   // aus dem Verlauf geöffnet → zurück in den Verlauf; direkt nach dem Training → Startseite
-  const back = () => (fromHistory && canGoBack() ? nav(-1) : nav('/', { replace: true }));
+  const back = () => ((fromHistory || navState?.late) && canGoBack() ? nav(-1) : nav('/', { replace: true }));
   const del = async () => {
     if (!(await askConfirm(tr('Das Training und alle Sets werden gelöscht.'), { ok: tr('Löschen') }))) return;
     await deleteSession(data.session.id);
@@ -138,7 +139,20 @@ export function SummaryPage() {
   return (
     <>
       {/* offene Sets: noch nicht „geschafft“ – neutraler Titel */}
-      <PageHeader title={fromHistory ? data.dayName : navState?.open ? tr('Zusammenfassung') : s.prs.length ? tr('Starkes Training') : tr('Geschafft, gut gemacht!')} back={back} />
+      <PageHeader
+        title={
+          fromHistory
+            ? data.dayName
+            : navState?.late
+              ? tr('Nachgetragen')
+              : navState?.open
+                ? tr('Zusammenfassung')
+                : s.prs.length
+                  ? tr('Starkes Training')
+                  : tr('Geschafft, gut gemacht!')
+        }
+        back={back}
+      />
       {/* direkt nach „Fertig“ mit offenen Sätzen: Rückweg ins laufende Training statt Rückfrage vorher */}
       {!!navState?.open && !fromHistory && (
         <div className="mb-4 flex items-center gap-3 rounded-card bg-slate-900 px-4 py-3 text-sm" data-testid="open-sets">
@@ -157,8 +171,9 @@ export function SummaryPage() {
       )}
       <p className="-mt-2 mb-4 text-sm text-slate-500">{[!fromHistory && data.dayName, data.gymName, fmtDate(data.session.startedAt)].filter(Boolean).join(' · ')}</p>
       <div className="space-y-4">
-        <dl className="grid grid-cols-3 gap-2 text-center">
-          <Tile label={tr('Dauer')} value={duration ? fmtMinutes(duration) : '–'} />
+        {/* nachgetragen: Dauer unbekannt */}
+        <dl className={`grid gap-2 text-center ${isLate(data.session) ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {!isLate(data.session) && <Tile label={tr('Dauer')} value={duration ? fmtMinutes(duration) : '–'} />}
           <Tile label={tr('Sets')} value={String(s.workSets)} />
           <Tile label={tr('PRs')} value={String(s.prs.length)} highlight={s.prs.length > 0} />
         </dl>

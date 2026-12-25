@@ -201,8 +201,13 @@ export async function targetFor(args: {
   /** Training „Unterwegs“: Geräteübungen ohne Vergleich */
   travel?: boolean;
   now?: number;
+  /** Training aus dem Verlauf oder nachgetragen: nur, was davor war */
+  before?: number;
 }): Promise<TargetInfo> {
-  const [allSets, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
+  const until = args.before ?? Infinity;
+  const now = args.now ?? args.before ?? Date.now();
+  const [hist, machines] = await Promise.all([exerciseHistSets(args.exercise.id, true), allHistMachines()]);
+  const allSets = hist.filter((s) => s.date < until);
   const sets = args.side ? allSets.filter((s) => !s.side || s.side === args.side) : allSets;
   const levels = historyLevels(
     { machine: args.machine, exerciseId: args.exercise.id, freeWeight: args.exercise.freeWeight, travel: args.travel },
@@ -225,8 +230,8 @@ export async function targetFor(args: {
   const step = (w: number) => fixed ?? loadStep(args.exercise, w, equip);
   const steps = fixed ? undefined : args.machine?.weightSteps;
   // lange Pause: zählt nur, wenn die Übung nirgends gemacht wurde – auch nicht in einer Deload-Woche
-  const lastTime = Math.max(0, ...(await exerciseHistSets(args.exercise.id)).filter((s) => s.sessionId !== args.excludeSessionId).map((s) => s.date));
-  const pauseWeeks = lastTime ? Math.floor(((args.now ?? Date.now()) - lastTime) / (7 * 86400000)) : 0;
+  const lastTime = Math.max(0, ...(await exerciseHistSets(args.exercise.id)).filter((s) => s.sessionId !== args.excludeSessionId && s.date < until).map((s) => s.date));
+  const pauseWeeks = lastTime ? Math.floor((now - lastTime) / (7 * 86400000)) : 0;
 
   // Progress aus anderen Gyms: nur Geräteübungen mit Gewicht (Free Weights haben ohnehin einen Verlauf über alle Gyms)
   const transfers = args.exercise.type === 'weight_reps' && !args.exercise.freeWeight && !args.travel && !isAssisted(args.exercise);

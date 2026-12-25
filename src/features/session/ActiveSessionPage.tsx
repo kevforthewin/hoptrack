@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { compareExercises } from '../../domain/exerciseOrder';
 import { ExerciseName, splitName } from '../../components/ExerciseName';
 import { Check, ChevronLeft, ChevronRight, HeartPulse, Link2, List, Plus } from 'lucide-react';
-import { fmtNumber } from '../../domain/units';
+import { fmtNumber, fmtShortDate } from '../../domain/units';
 import { hiddenUnits, REASON_TEXT } from '../../domain/sessionVisibility';
 import { splitSide } from '../../domain/exerciseDefaults';
 import { MuscleShot } from '../../components/MuscleShot';
@@ -21,6 +21,7 @@ import { alive, all, db, getMeta, patch, remove, save, setMeta } from '../../loc
 import { SwipeToDelete } from '../../components/SwipeToDelete';
 import { ExerciseBrowser } from '../../components/ExerciseBrowser';
 import { canGoBack, deleteSession } from '../../local/sessions';
+import { isLate } from '../../local/startSession';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { lastMachineFor, matchInGym, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
@@ -193,7 +194,7 @@ export function ActiveSessionPage() {
     if (!data) return;
     const before = seenNewest.current;
     seenNewest.current = newest?.id ?? '';
-    if (before === undefined || !newest || newest.id === before || newest.isWarmup || Date.now() - newest.createdAt > 15_000) return;
+    if (before === undefined || !newest || newest.id === before || newest.isWarmup || (!data.session.finishedAt && Date.now() - newest.createdAt > 15_000)) return;
     const idx = units.findIndex((u) => u.pde && u.exercise.id === newest.exerciseId);
     if (idx < 0) return;
     let a = idx;
@@ -226,6 +227,7 @@ export function ActiveSessionPage() {
   const { session, gym, day, sets, machines } = data;
   // „Unterwegs“: kein Gym-Eintrag, keine Geräte anlegen, nichts fürs Gym merken
   const travel = isTravel(session.gymId);
+  const late = isLate(session);
   const gymLabel = gymDisplayName(session.gymId, gym?.name);
   const mf = session.machineFor ?? {};
   const machineOf = (u: Unit) => machines.find((m) => m.id === mf[u.key]);
@@ -302,14 +304,15 @@ export function ActiveSessionPage() {
   const finish = async () => {
     // direkt in der Datenbank nachsehen: ein eben gespeicherter Satz ist evtl. noch nicht in der Live-Abfrage
     const stored = (await db.sets.where('sessionId').equals(session.id).toArray()).filter((x) => alive(x) && !x.isWarmup).length;
-    if (!session.finishedAt && !sets.length && !data.cardio.length && !stored) return setFinishing(true);
+    if ((!session.finishedAt || late) && !sets.length && !data.cardio.length && !stored) return setFinishing(true);
     await complete(session.finishedAt ? 0 : Math.max(0, plannedSets - Math.max(doneSets, stored)));
   };
+  const toHistory = () => (canGoBack() ? nav(-1) : nav('/progress?tab=history', { replace: true }));
   const complete = async (open = 0) => {
     setFinishing(false);
     // ganz ohne Eintrag: nichts speichern, zählt nicht als Training
     if (
-      !session.finishedAt &&
+      (!session.finishedAt || late) &&
       !sets.length &&
       !data.cardio.length &&
       !(await db.sets
@@ -319,10 +322,10 @@ export function ActiveSessionPage() {
         .count())
     ) {
       await remove('sessions', session.id);
-      return nav('/', { replace: true });
+      return late ? toHistory() : nav('/', { replace: true });
     }
     if (!session.finishedAt) await patch('sessions', session.id, { finishedAt: Date.now() });
-    nav(`/session/${session.id}/summary`, { replace: true, state: open ? { open } : undefined });
+    nav(`/session/${session.id}/summary`, { replace: true, state: open ? { open } : late ? { late } : undefined });
   };
   /** Training löschen (laufend oder aus dem Verlauf bearbeitet). Ohne Eintrag ohne Rückfrage. */
   const discard = async () => {
@@ -459,7 +462,8 @@ export function ActiveSessionPage() {
       side: u.exercise.unilateral ? side : undefined,
       setIndex: sideSets(u, u.exercise.unilateral ? side : undefined).length + 1,
       isWarmup: false,
-      createdAt: Date.now(),
+      // nachgetragen: Zeitpunkt am Trainingstag, sonst gälte das Gerät von damals als zuletzt benutztes
+      createdAt: session.finishedAt ? Math.max(session.startedAt, ...sets.map((x) => x.createdAt)) + 1000 : Date.now(),
       ...v,
     });
     // nächstes Set: wieder automatisch die Seite, die dran ist
@@ -522,6 +526,7 @@ export function ActiveSessionPage() {
         alternatives={machinesFor(u)}
         prescription={prescriptionOf(u.pde)}
         travel={travel}
+        before={session.finishedAt ? session.startedAt : undefined}
         deload={session.deload}
         sets={mine}
         rows={mine.length + planned - workOf(mine)}
@@ -587,7 +592,7 @@ export function ActiveSessionPage() {
       <SessionHeader
         title={day?.name ?? tr('Freies Training')}
         onBack={() => (session.finishedAt && canGoBack() ? nav(-1) : nav('/'))}
-        gymName={gymLabel}
+        gymName={session.finishedAt ? [fmtShortDate(session.startedAt), gymLabel].filter(Boolean).join(' · ') : gymLabel}
         done={doneSets}
         planned={plannedSets}
         onList={groups.length || hiddenList.length ? () => setListOpen(true) : undefined}
@@ -720,7 +725,7 @@ export function ActiveSessionPage() {
             {tr('Beenden')}
           </Button>
           <Button variant="secondary" className="w-full" onClick={() => setFinishing(false)}>
-            {tr('Weiter trainieren')}
+            {late ? tr('Sets eintragen') : tr('Weiter trainieren')}
           </Button>
         </div>
       </Modal>

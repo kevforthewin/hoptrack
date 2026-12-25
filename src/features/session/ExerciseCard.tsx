@@ -66,6 +66,8 @@ interface Props {
   onEnd?: { started: boolean; run: () => void };
   /** Plan dauerhaft anpassen (nicht nur dieses Training) */
   plan?: { gymName: string; dayName: string; onExcludeGym?: () => void; onRemove?: () => void; onAdd?: () => void };
+  /** Training aus dem Verlauf oder nachgetragen: Vergleich nur mit Trainings davor */
+  before?: number;
   /** Training „Unterwegs“: kein Gerät wählbar, Geräteübungen ohne Vergleich */
   travel?: boolean;
 }
@@ -97,15 +99,16 @@ export function ExerciseCard({
   onReplace,
   onEnd,
   plan,
+  before,
   travel,
 }: Props) {
   const nav = useNavigate();
   const technik = useTechnik(exercise);
   const needsMachine = !machine && !exercise.freeWeight && alternatives.length > 0;
   const info = useLiveQuery(
-    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side, travel }),
+    () => targetFor({ exercise, machine, prescription, excludeSessionId: sessionId, side, travel, before }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side, travel],
+    [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side, travel, before],
   );
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState(false);
