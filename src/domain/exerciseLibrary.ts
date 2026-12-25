@@ -6,7 +6,7 @@
 import { matchCatalog } from '../import/legacyBackup';
 import { splitSide } from './exerciseDefaults';
 import type { AnyMovement, Movement, Pose } from './movement';
-import { moreMovements } from './moreMovements';
+import { matchList, moreMovements } from './moreMovements';
 import type { FrontMovement } from './movementFront';
 
 type V = [number, number];
@@ -469,8 +469,8 @@ const SIDE: Movement[] = [
     // Schienbeine fast senkrecht, Stange am Schienbein über dem Mittelfuß, Schultern knapp vor der Stange, Hüfte über dem Knie
     start: stand(114, 249, 164, { hand: [-4, 56], elbow: 'back' }),
     end: stand(180, 180, 180, { hand: [6, 56], elbow: 'back' }),
-    highlight: ['glutes', 'hamstrings', 'lowerBack'],
-    secondary: ['quads', 'traps', 'forearm'],
+    highlight: ['lats'],
+    secondary: ['glutes', 'hamstrings', 'lowerBack', 'quads', 'traps', 'forearm'],
     gear: [{ k: 'barbell' }],
     setup: 'Füße hüftbreit unter der Stange, Rücken gerade, Arme lang.',
     steps: ['Stange nah am Körper vom Boden lösen', 'Beine und Hüfte gleichzeitig strecken', 'Oben aufrecht stehen, kontrolliert zurück'],
@@ -1402,8 +1402,8 @@ SIDE.push(
     // Stange startet auf Kniehöhe (Ablagen im Rack)
     start: stand(142, 206, 174, { hand: [2, 56], elbow: 'back' }),
     end: stand(180, 180, 180, { hand: [6, 56], elbow: 'back' }),
-    highlight: ['lowerBack', 'glutes', 'traps'],
-    secondary: ['hamstrings', 'forearm'],
+    highlight: ['lats'],
+    secondary: ['lowerBack', 'glutes', 'traps', 'hamstrings', 'forearm'],
     setup: 'Stange im Rack auf Kniehöhe ablegen, schulterbreit greifen, Rücken gerade, Schultern über der Stange.',
     steps: ['Hüfte nach vorne schieben und aufrichten', 'Stange bleibt nah an den Oberschenkeln', 'Oben aufrecht stehen, kontrolliert zurück auf die Ablage'],
     mistake: 'Oben weit nach hinten lehnen.',
@@ -1715,10 +1715,15 @@ const BY_EXERCISE: Record<string, string[]> = {
   'bulgarian-split-squat': ['bulgarian-split-squat'],
   'russian-twist': ['russian-twist'],
 };
+// Figur und Muskelliste einig (eine Bewegung kann zu mehreren Übungen gehören)
+for (const [exerciseId, ids] of Object.entries(BY_EXERCISE))
+  for (const id of ids) {
+    const m = ALL.get(id);
+    if (m) Object.assign(m, matchList(m, exerciseId));
+  }
 
 /** Katalog-Übungen, die (noch) keine Animation haben – zeigen das Muskel-Icon. Jede neue Animation hier austragen. */
-export const NO_ANIMATION_YET = new Set<string>([
-]);
+export const NO_ANIMATION_YET = new Set<string>([]);
 
 /** Alle Ansichten für eine Übung (Katalog-ID oder – bei eigenen Übungen – über den Namen) */
 /** einarmige Fassungen (erkannt am Namen, z. B. „Kabel-Trizepsdrücken einarmig“) */

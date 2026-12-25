@@ -32,11 +32,21 @@ export const FIGURE: Record<string, Highlight[]> = {
   Adduktoren: ['adductors'],
   Waden: ['calves'],
 };
-/** Figur und Muskelliste einig: was in der Liste Nebenmuskel ist, leuchtet auch in der Figur nur hell */
-function matchList<T extends AnyMovement>(m: T): T {
-  const side = secondaryOf(m.id).flatMap((g) => FIGURE[g] ?? []);
-  const highlight = m.highlight.filter((h) => !side.includes(h));
-  return { ...m, highlight, secondary: [...new Set([...m.highlight.filter((h) => side.includes(h)), ...(m.secondary ?? [])])] };
+/**
+ * Figur und Muskelliste einig: was in der Liste Nebenmuskel ist, leuchtet auch in der Figur – und nur hell.
+ * `exerciseId`: Übung, deren Liste gilt
+ */
+export function matchList<T extends AnyMovement>(m: T, exerciseId = m.id): T {
+  const groups = secondaryOf(exerciseId).map((g) => FIGURE[g] ?? []);
+  const side = groups.flat();
+  const shown = [...m.highlight, ...(m.secondary ?? [])];
+  const lit = (h: Highlight) => shown.includes(h) || (h === 'lats' && shown.includes('traps')); // oberer Rücken zählt als Rücken
+  const missing = groups.filter((g) => g.length && !g.some(lit)).map((g) => g[0]);
+  return {
+    ...m,
+    highlight: m.highlight.filter((h) => !side.includes(h)),
+    secondary: [...new Set([...m.highlight.filter((h) => side.includes(h)), ...(m.secondary ?? []), ...missing])].filter((h) => side.includes(h) || !m.highlight.includes(h)),
+  };
 }
 
 export function moreMovements(get: (id: string) => AnyMovement, { sit, stand }: Tools): AnyMovement[] {
@@ -1005,5 +1015,5 @@ export function moreMovements(get: (id: string) => AnyMovement, { sit, stand }: 
       mistake: 'Zu aufrecht gehen – dann drückst du nach unten statt nach vorne.',
     }),
   ];
-  return list.map(matchList);
+  return list.map((m) => matchList(m));
 }

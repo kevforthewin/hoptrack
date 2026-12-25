@@ -2,8 +2,9 @@ import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { poseAt } from './movement';
-import { ALL_MOVEMENTS, MORE_IDS, NO_ANIMATION_YET } from './exerciseLibrary';
+import { ALL_MOVEMENTS, movementViewsFor, NO_ANIMATION_YET } from './exerciseLibrary';
 import { FIGURE } from './moreMovements';
+import { secondaryOf } from './muscles';
 import { TECHNIK_KEYS, technikFor } from './technik';
 
 describe('Technik-Abdeckung', () => {
@@ -17,15 +18,22 @@ describe('Technik-Abdeckung', () => {
     expect(missing).toEqual([]);
   });
 
-  it('neue Bewegungen: die Figur hebt immer mindestens einen Zielmuskel hervor, keiner ist zugleich Nebenmuskel', () => {
-    const bad = ALL_MOVEMENTS.filter((m) => !m.highlight.length || (MORE_IDS.has(m.id) && m.highlight.some((h) => m.secondary?.includes(h)))).map((m) => m.id);
+  it('Figur und Muskelliste sind einig: Zielmuskel kräftig, Nebenmuskeln hell', () => {
+    const bad = CATALOG_EXERCISES.flatMap((e) =>
+      movementViewsFor(e).flatMap((m) => {
+        const main = FIGURE[e.muscleGroup ?? ''] ?? [];
+        const side = secondaryOf(e.id).map((g) => FIGURE[g] ?? []);
+        const light = m.secondary ?? [];
+        const errors: string[] = [];
+        if (main.length && !main.some((h) => m.highlight.includes(h))) errors.push('Zielmuskel leuchtet nicht kräftig');
+        if (side.flat().some((h) => m.highlight.includes(h))) errors.push('Nebenmuskel leuchtet kräftig');
+        if (side.some((g) => g.length && !g.some((h) => light.includes(h) || (h === 'lats' && [...light, ...m.highlight].includes('traps')))))
+          errors.push('Nebenmuskel leuchtet nicht');
+        if (light.some((h) => m.highlight.includes(h))) errors.push('Muskel doppelt');
+        return errors.map((x) => `${e.id} (${m.id}): ${x}`);
+      }),
+    );
     expect(bad).toEqual([]);
-    // Zielmuskel der Übungsliste leuchtet in der Figur kräftig
-    const missing = CATALOG_EXERCISES.filter((e) => MORE_IDS.has(e.id)).filter((e) => {
-      const m = ALL_MOVEMENTS.find((x) => x.id === e.id)!;
-      return !(FIGURE[e.muscleGroup ?? ''] ?? []).some((h) => m.highlight.includes(h));
-    });
-    expect(missing.map((e) => e.id)).toEqual([]);
   });
 
   it('Endlosbewegungen schließen nahtlos (k = 1 ist die Startstellung)', () => {
