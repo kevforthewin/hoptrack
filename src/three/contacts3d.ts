@@ -175,3 +175,30 @@ export const handOnThigh =
     const hand: V3 = [mix(kn[0], sgn(s) * L.hipX, t), mix(kn[1], hip[0], t) + (d[1] / l) * 0.1, mix(kn[2], hip[1], t) - (d[0] / l) * 0.1];
     return withArm(p, s, { hand, pole: [sgn(s), -0.3, -0.4] });
   };
+
+/** Halbmesser des Medizinballs (m) */
+export const MEDBALL_R = 0.105;
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a: V3): V3 => a.map((x) => x / (Math.hypot(...a) || 1)) as V3;
+
+/**
+ * Russian Twist: Ball läuft im Bogen über die Oberschenkel und tippt links und rechts neben der Hüfte fast auf den Boden.
+ * Der Oberkörper dreht mit, die Hände liegen links und rechts am Ball (Daumen oben).
+ */
+export const ballTwist: Adjust = (p, k) => {
+  const { shoulder, hip } = trunk(p);
+  const u = 1 - 2 * k; // 1 = linke Seite, −1 = rechte Seite
+  const c = Math.sqrt(Math.max(0, 1 - u * u * 0.98));
+  const low = MEDBALL_R + 0.03;
+  const ball: V3 = [u * 0.4, mix(low, shoulder[0] - 0.02, c), mix(hip[1] + 0.12, shoulder[1] + 0.47, c)];
+  // Ballachse (rechte → linke Hand) dreht mit dem Oberkörper
+  const a = rad(62 * u);
+  const axis: V3 = norm([Math.cos(a), -0.25 * u, -Math.sin(a)]);
+  const reach = norm([ball[0], ball[1] - shoulder[0], ball[2] - shoulder[1]]);
+  const thumb = norm(cross(reach, axis));
+  const out: P3 = { ...p, twist: 46 * u };
+  return SIDES.reduce<P3>((q, s) => {
+    const r = sgn(s) * (MEDBALL_R + 0.012);
+    return withArm(q, s, { hand: [ball[0] + axis[0] * r, ball[1] + axis[1] * r, ball[2] + axis[2] * r], pole: [sgn(s) * 0.8, -1, -0.2], grip: thumb });
+  }, out);
+};

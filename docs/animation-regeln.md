@@ -43,6 +43,14 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
 - **Hände am Boden und wieder weg:** beide Stellungen in Weltkoordinaten (`toWorld`), sonst springt die Schulter beim Wechsel.
 - Knie auf dem Boden: Zehen gestreckt (`foot` ≈ 170) oder Zehen aufgestellt – nie dazwischen, sonst steckt der Fuß im Boden.
 
+## Arme und Hände (geprüft durch `src/three/arme.test.ts`)
+
+- **Griffrichtung = Richtung des Daumens.** Handflächen zueinander heißt bei hängenden oder nach vorne gestreckten Armen „Daumen nach vorne/oben“ (`neutral`),
+  im Liegen oder über Kopf „Daumen zum Kopf bzw. Gesicht“ (`THUMB_BACK`). Mit `neutral` schauen die Handflächen dort nach außen (Fehler bei den Fliegenden).
+- **Hängender Arm: Ellenbogen zeigt nach hinten**, nicht zur Seite. Sonst verdreht sich der Oberarm um 90°, der Trizeps wirft Falten.
+- **Hände an der Stange behalten ihre Griffbreite** (`barArm`, `arms.bar`): Handpunkt fest, der Ellenbogen folgt nur einer Richtung.
+- Steht die Haltung im Namen (sitzend, stehend, liegend), muss das Bild sie zeigen – auch bei eigenen Übungen (`POSTURE` in `exerciseLibrary.ts`).
+
 ## Prüfen
 
 - Sollwinkel und Quellen: [biomechanik.md](biomechanik.md), geprüft durch `src/three/biomechanik.test.ts`.

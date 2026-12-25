@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { Gear } from '../domain/movement';
 import type { FrontGear } from '../domain/movementFront';
 import type { Body3D, JointName } from './human3d';
+import { MEDBALL_R } from './contacts3d';
 import { FRONT_RACK, yz, type Spec3D } from './library3d';
 import { moreGear } from './gearMore';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
@@ -752,6 +753,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           db.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L'))).addScaledVector(UP, -0.09);
           db.quaternion.setFromUnitVectors(V(0, 0, 1), UP);
         });
+        break;
+      }
+      case 'medball': {
+        const ball = add(shadow(new THREE.Mesh(new THREE.SphereGeometry(MEDBALL_R, 40, 28), mats.pad)));
+        ups.push(() => ball.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L'))));
         break;
       }
       case 'dumbbell':

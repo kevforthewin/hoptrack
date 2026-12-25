@@ -8,15 +8,22 @@ import { isCardioExercise } from '../model/types';
 describe('Muskelkarte', () => {
   it('Label-Karte und App kennen dieselben Gruppen in derselben Reihenfolge', () => {
     const meta = JSON.parse(readFileSync('public/anatomy/meta.json', 'utf8')) as { groups: string[] };
-    expect(meta.groups).toEqual(MUSCLE_ORDER);
+    // dahinter die Unterarme: nur für ihre Kachel, zählen nicht im Wochenplan
+    expect(meta.groups).toEqual([...MUSCLE_ORDER, 'Unterarme']);
     const py = readFileSync('scripts/anatomy/figure.py', 'utf8');
     const names = [...py.matchAll(/^\s+\('([^']+)', r'/gm)].map((m) => m[1]);
     expect(names).toEqual(MUSCLE_ORDER);
   });
 
+  it('Unterarme lassen sich einfärben (Kachel im Übungen-Tab)', () => {
+    const px = new Uint8ClampedArray([132, 132, 132, 255]);
+    tint(px, new Uint8ClampedArray([250, 250, 250, 255]), { primary: ['Unterarme'], secondary: [] });
+    expect(px[0]).toBeGreaterThan(px[2] + 60);
+  });
+
   it('jede Katalog-Übung hat einen Zielmuskel, der auf der Karte vorkommt', () => {
     for (const e of CATALOG_EXERCISES) {
-      // Unterarme gibt es auf der Figur nicht (dafür ein eigenes Muskelbild)
+      // Unterarme leuchten nur auf ihrer Kachel, nicht auf der Karte
       if (isCardioExercise(e) || e.muscleGroup === 'Unterarme') continue;
       const r = exerciseRoles(e);
       expect(r.primary, e.id).toHaveLength(1);

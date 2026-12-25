@@ -208,7 +208,18 @@ export type Gear =
   | { k: 'dumbbell'; /** einarmig ohne Abstützbank */ free?: boolean; /** nur diese Hand (Standard: beide bzw. der Arbeitsarm) */ hand?: 'R' | 'L' | 'both' }
   /** eine Kurzhantel senkrecht vor der Brust, in beiden Händen */
   | { k: 'goblet' }
-  | { k: 'cable'; from: [number, number]; bar?: boolean; /** V-Griff (zwei parallele Griffe) */ v?: boolean; /** Breite der Stange */ wide?: boolean; rope?: boolean; tower?: boolean; /** einarmig mit Einzelgriff */ single?: boolean }
+  /** Medizinball zwischen beiden Händen */
+  | { k: 'medball' }
+  | {
+      k: 'cable';
+      from: [number, number];
+      bar?: boolean;
+      /** V-Griff (zwei parallele Griffe) */ v?: boolean;
+      /** Breite der Stange */ wide?: boolean;
+      rope?: boolean;
+      tower?: boolean;
+      /** einarmig mit Einzelgriff */ single?: boolean;
+    }
   | { k: 'kneePad' }
   | { k: 'anklePad' }
   | { k: 'shinPadBack' }

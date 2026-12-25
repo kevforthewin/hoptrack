@@ -1,7 +1,7 @@
 /**
  * Muskelkarte (Vorder-/Rückansicht der 3D-Figur): welche Gruppen eingefärbt werden und wie.
  * Bilder: public/anatomy (scripts/render-musclemap.cjs + scripts/pack-dollmap.py). Label-Karte: Grauwert = Gruppenindex × 16,
- * Index = Position in MUSCLE_ORDER + 1.
+ * Index = Position in MUSCLE_ORDER + 1; dahinter die Unterarme (Wert 250), die nur auf ihrer Kachel leuchten.
  */
 import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
@@ -20,6 +20,9 @@ export const MAP_COLORS = { light: [255, 196, 148], medium: [255, 158, 84], stro
 const SHOW_THROUGH = 0.22;
 
 export const groupIndex = (muscle: string): number => MUSCLE_ORDER.indexOf(canonMuscle(muscle)) + 1;
+
+/** Unterarme zählen nicht im Wochenplan, haben aber eine Fläche auf der Figur */
+const colorIndex = (muscle: string): number => (muscle === 'Unterarme' ? MUSCLE_ORDER.length + 1 : groupIndex(muscle));
 
 export interface Roles {
   primary: string[];
@@ -75,7 +78,7 @@ export function workoutRoles(exercises: { id: string; muscleGroup?: string; sets
 /** Farbe je Muskelgruppe (Index wie in der Label-Karte) */
 function groupColors(roles: Roles): (RGB | undefined)[] {
   const c: (RGB | undefined)[] = [];
-  for (const m of [...roles.secondary, ...roles.primary]) c[groupIndex(m)] = roles.low ? MAP_COLORS.enough : LEVEL_COLOR[levelOf(roles, m) - 1];
+  for (const m of [...roles.secondary, ...roles.primary]) c[colorIndex(m)] = roles.low ? MAP_COLORS.enough : LEVEL_COLOR[levelOf(roles, m) - 1];
   for (const m of roles.low ?? []) c[groupIndex(m)] = MAP_COLORS.low;
   c[0] = undefined; // Hintergrund und Knochen
   return c;

@@ -1,5 +1,5 @@
 """Muskelkarte aus den Bildern von render-musclemap.cjs packen: Grundbild → WebP, Label-Karte → Graustufen-PNG
-(Wert = Gruppenindex × 16). Ein Pixel gehört zu der Gruppe, deren Bild ihn am stärksten orange färbt."""
+(Wert = Gruppenindex × 16, höchstens 250). Ein Pixel gehört zu der Gruppe, deren Bild ihn am stärksten orange färbt."""
 import json
 import os
 import sys
@@ -27,7 +27,7 @@ for side in ('front', 'back'):
     # Streupixel (Überlappung zweier Bereiche an den Rändern) mit einem Mehrheitsfilter glätten
     lab = Image.fromarray(idx, 'L').filter(ImageFilter.ModeFilter(7))
     idx = np.where(base[..., 3] > 127, np.asarray(lab), 0).astype(np.uint8)
-    Image.fromarray(idx * 16, 'L').save(f'{out}/{side}-labels.png', optimize=True)
+    Image.fromarray(np.minimum(idx.astype(np.uint16) * 16, 250).astype(np.uint8), 'L').save(f'{out}/{side}-labels.png', optimize=True)
     print(side, 'Pixel je Gruppe', np.bincount(idx.ravel(), minlength=n + 1)[1:].tolist())
 json.dump(meta, open(f'{out}/meta.json', 'w'), ensure_ascii=False)
 print('ok', [(f, os.path.getsize(f'{out}/{f}')) for f in sorted(os.listdir(out))])

@@ -157,6 +157,7 @@ const PORTRAIT: Record<string, { view: View; box: readonly [number, number, numb
   Brust: { view: 'front', box: UPPER },
   Schultern: { view: 'front', box: UPPER },
   Bizeps: { view: 'front', box: UPPER },
+  Unterarme: { view: 'front', box: [0, 140, 480] },
   Bauch: { view: 'front', box: UPPER },
   Rücken: { view: 'back', box: UPPER },
   'Hintere Schulter': { view: 'back', box: UPPER },

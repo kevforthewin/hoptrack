@@ -60,3 +60,9 @@ export function trunk(p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>): { hip
 
 /** Ballen (Fußsohle unter den Zehengrundgelenken) relativ zum Sprunggelenk bei Fußneigung `pitch` */
 export const ballOffset = (pitch: number): [number, number] => tilt([-ANKLE_Y, 0.13], pitch);
+
+/**
+ * Griff mit Handflächen zueinander, wenn man liegt oder die Arme über Kopf sind: Daumen zeigen zum Kopf bzw. zum Gesicht.
+ * `neutral` (Daumen nach vorne) gilt nur für hängende oder nach vorne gestreckte Arme – sonst schauen die Handflächen nach außen.
+ */
+export const THUMB_BACK: V3 = [0, 0, -1];

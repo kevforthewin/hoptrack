@@ -5,7 +5,7 @@
  */
 import type { Pose } from '../domain/movement';
 import { bodyLine, chain, handOnThigh, handsFixed, hangingBar, kneeOf, rearFoot, rowTo, shoulderPivot, type Adjust } from './contacts3d';
-import { ANKLE_Y, L, pelvisPos, rad, SH_IN_CHEST, tilt, trunk, unit } from './dims3d';
+import { ANKLE_Y, L, pelvisPos, rad, SH_IN_CHEST, THUMB_BACK, tilt, trunk, unit } from './dims3d';
 import { extRotation, raiseArm, sideToP3, SIT_BASE, SIT_STAND, type Cfg } from './library3d';
 import type { Arm3, Leg3, P3, V3 } from './rig';
 
@@ -64,7 +64,7 @@ function prone(pitch: number, arm: (s: S, p: P3) => Arm3, hip: YZ = PRONE_HIP): 
 
 /** aufrecht stehen; Hände an der Hüfte bzw. Arme frei */
 const HIP_Y = 0.945;
-const HAND_ON_HIP = (s: S): Arm3 => ({ hand: [sg(s) * 0.215, -0.49, 0.05], pole: at(s, [1, -0.4, -0.6]), grip: null });
+const HAND_ON_HIP = (s: S): Arm3 => ({ hand: [sg(s) * 0.215, -0.49, 0.05], pole: at(s, [0.4, 0, -1]), grip: null });
 /** Arme vor der Brust verschränkt (wie beim Rückenstrecker) */
 const CROSSED = (s: S): Arm3 => ({ hand: s === 'R' ? [0.1, 0.3, 0.215] : [-0.12, 0.23, 0.27], space: 'chest', pole: at(s, [0.5, -1, 0.3]), poleInSpace: true, grip: null });
 /** Hantel hängt senkrecht unter der Schulter */
@@ -164,15 +164,18 @@ function shift(p: P3, dy: number, dz: number): P3 {
   const side = (s: S) => ({ arm: p[s].arm.space === 'world' ? { ...p[s].arm, hand: m(p[s].arm.hand) } : p[s].arm, leg: { ...p[s].leg, ankle: m(p[s].leg.ankle) } });
   return { ...p, pelvis: m(p.pelvis), R: side('R'), L: side('L') };
 }
-/** Arme relativ zur Schulter mit festem Ellenbogen (x nach außen) */
-const relArm = (s: S, hand: V3, elbow: V3, grip: V3 | null = [-1, 0, 0]): Arm3 => ({
-  hand: [sg(s) * (L.shoulderX + hand[0]), hand[1], hand[2]],
-  elbow: [sg(s) * (L.shoulderX + elbow[0]), elbow[1], elbow[2]],
-  pole: at(s, [1, 0, 0.4]),
-  grip: grip && at(s, grip),
+/** beide Hände fest an der Stange: Griffbreite bleibt, der Ellenbogen folgt der Richtung `elbow` (nach außen, oben, vorne) */
+const CLEAN_GRIP = 0.118;
+const barArm = (s: S, y: number, z: number, elbow: V3, wristExt = 0): Arm3 => ({
+  hand: [sg(s) * (L.shoulderX + CLEAN_GRIP), y, z],
+  pole: at(s, elbow),
+  grip: at(s, [-1, 0, 0]),
+  wristExt,
 });
-/** Stange auf den vorderen Schultern, Ellenbogen darunter/davor */
-const RACK = (s: S) => relArm(s, [0.06, 0.09, 0.2], [0.07, -0.17, 0.18]);
+/** Stange liegt vorne auf den Schultern, Handgelenke nach hinten geklappt, Ellenbogen darunter */
+const RACK = (s: S) => barArm(s, 0.06, 0.15, [0.5, -1, 0.5], 70);
+/** Umsetzen: Ellenbogen drehen außen um die Stange herum nach unten, die Stange läuft dabei etwas weiter vorne */
+const TURN = (s: S) => barArm(s, -0.04, 0.25, [1, -0.3, 0.4], 40);
 
 /** Sitzen auf der Flachbank, Unterarme auf den Oberschenkeln, nur die Handgelenke bewegen sich */
 function wristCurl(k: number, palmUp: boolean): P3 {
@@ -277,7 +280,8 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
         space: 'chest',
         pole: at(s, [1, 0.1, -0.5]),
         poleInSpace: true,
-        grip: at(s, [0.1, 0.8, 0.6]),
+        // Daumen bleiben vorne/oben: hängend nach vorne, im Y nach oben
+        grip: [0, Math.sin(f) * Math.cos(rad(46)) - Math.cos(f) * Math.sin(rad(46)), Math.sin(f) * Math.sin(rad(46)) + Math.cos(f) * Math.cos(rad(46))],
       };
     }),
   'push-press': (k) => {
@@ -441,7 +445,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     const p = body({
       hip: [mix(HIP_Y, 0.56, low), mix(0, -0.27, low)],
       pitch: mix(0, 35, low),
-      arm: (s) => ({ hand: [sg(s) * 0.06, 0.33, 0.27], space: 'chest', pole: at(s, [0.3, -1, 0.3]), grip: at(s, [0, 0, 1]) }),
+      arm: (s) => ({ hand: [sg(s) * 0.06, 0.33, 0.27], space: 'chest', pole: at(s, [0.3, -1, 0.3]), grip: THUMB_BACK }),
       leg: (s) =>
         s === 'R'
           ? { ankle: [-mix(0.12, 0.72, step), ANKLE_Y + 0.003 + Math.sin(Math.PI * step) * 0.08, 0], pole: [-0.25, 0, 1], foot: 0, yaw: mix(6, 14, step) }
@@ -735,7 +739,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     const pelvis: V3 = [0, 0.131 - sh[0], -0.331 - sh[1]];
     const { hip } = trunk({ ...base, pelvis });
     const p = body({ hip, pitch: base.pitch, spine: bend, fist: 15, arm: noArm, leg: (s) => legAt(s, hip, mix(168, 226, k), mix(76, 112, k), 0.09, 20), more: { curl: 0.12 } });
-    return withArms(p, (s) => ({ hand: [sg(s) * 0.33, 0.045, 0.24], space: 'world', pole: at(s, [1, 0.1, 0]), grip: null }));
+    return withArms(p, (s) => ({ hand: [sg(s) * 0.33, 0.045, 0.24], space: 'world', pole: at(s, [0.7, -0.7, 0]), grip: null }));
   },
   'bicycle-crunch': (k) => {
     const c = Math.cos(2 * Math.PI * k); // +1: rechtes Knie angezogen
@@ -841,8 +845,8 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     const hung = (p: P3, z: number): P3 => {
       const { shoulder } = trunk(p);
       const dz = z - shoulder[1];
-      const y = -Math.sqrt((L.arm * 0.995) ** 2 - dz * dz - 0.118 ** 2);
-      return withArms(p, (s) => relArm(s, [0.118, y, dz], [0.062, y * 0.41, dz * 0.41 - 0.012]));
+      const y = -Math.sqrt((L.arm * 0.995) ** 2 - dz * dz - CLEAN_GRIP ** 2);
+      return withArms(p, (s) => barArm(s, y, dz, [0.6, 0, -1]));
     };
     const tall = stance(186, 180, 180);
     const heels: P3 = { ...shift(tall, 0.075, 0.02), shrug: 10 };
@@ -853,11 +857,13 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
       [0, hung(stance(114, 249, 164), 0.13)],
       [0.16, hung(stance(128, 208, 174), 0.15)],
       [0.25, { ...hung(heels, 0.15), shrug: 12 }],
-      [0.35, withArms(fly, (s) => relArm(s, [0.05, -0.16, 0.2], [0.2, -0.13, 0.03]))],
+      [0.35, withArms(fly, (s) => barArm(s, -0.17, 0.17, [1, 0.1, 0]))],
+      [0.43, withArms(stance(175, 208, 164, 0.17, 14), TURN)],
       [0.51, withArms(stance(170, 226, 152, 0.17, 14), RACK)],
       [0.61, withArms(stance(180, 180, 180), RACK)],
       [0.64, withArms(stance(180, 180, 180), RACK)],
-      [0.82, withArms(stance(180, 184, 178), (s) => relArm(s, [0.06, -0.16, 0.2], [0.2, -0.13, 0.03]))],
+      [0.73, withArms(stance(180, 182, 179), TURN)],
+      [0.82, withArms(stance(180, 184, 178), (s) => barArm(s, -0.17, 0.17, [1, 0.1, 0]))],
       [0.89, hung(stance(180, 180, 180), 0.15)],
       [0.94, hung(stance(128, 208, 174), 0.15)],
       [1, hung(stance(114, 249, 164), 0.13)],
@@ -869,7 +875,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     return sideToP3(pose, { ...OHP, footX: 0.2, toeOut: 18, share: 0.85 }, undefined, false, part(k, 0.42, 1));
   },
   'turkish-get-up': (k) => {
-    const up = (s: S, x = 0.2): Arm3 => ({ hand: [sg(s) * x, L.arm * 0.985, 0], pole: at(s, [0.5, 0, -1]), grip: [0, 0, 1] });
+    const up = (s: S, x = 0.2): Arm3 => ({ hand: [sg(s) * x, L.arm * 0.985, 0], pole: at(s, [0.5, 0, -1]), grip: THUMB_BACK });
     const lay = body({ hip: LYING, pitch: -90, arm: up, leg: (s) => (s === 'R' ? crookLeg('R') : legAt('L', LYING, 91, 91, 0.2, 10)) });
     lay.L.arm = { hand: [0.58, 0.05, 0.02], space: 'world', pole: [0.4, 0.2, -1], grip: null };
     const sit = body({ hip: LYING, pitch: -38, arm: up, leg: (s) => (s === 'R' ? crookLeg('R') : legAt('L', LYING, 91, 91, 0.2, 10)), more: { twist: 12 } });
@@ -1025,7 +1031,7 @@ const OHP: Cfg = {
   },
 };
 /** nur der rechte Arm arbeitet, die linke Hand liegt auf dem Oberschenkel */
-const REST: Arm3 = { hand: [0.24, -0.5, 0.06], pole: [1, -0.4, -0.6], grip: null };
+const REST: Arm3 = { hand: [0.24, -0.5, 0.06], pole: [0.4, 0, -1], grip: null };
 const only = (rest: Arm3 = REST): Pick<Cfg, 'only'> => ({ only: { side: 'R', rest } });
 
 /** Rudern mit senkrechter Stange (Multipresse): z bleibt gleich */
@@ -1065,7 +1071,7 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
   });
   return {
     // Brust
-    'db-incline-fly': { ...C['incline-bench'], grip: 'neutral', arms: undefined, arc: { bend: 25, from: 80, to: -5, up: 0.02 } },
+    'db-incline-fly': { ...C['incline-bench'], grip: [0, 0.6, -0.8], arms: undefined, arc: { bend: 25, from: 80, to: -5, up: 0.02 } },
     'db-decline-press': { ...C['decline-bench'] },
     'floor-press': {
       ...C.bench,
@@ -1081,18 +1087,33 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
     'feet-elevated-push-up': { ...C['push-up'], ...pushUp(0.4, [0.55, 0.2], [0.27, 0.03, 0.7], [0.75, 0.4, -0.8]) },
     'hands-elevated-push-up': { ...C['push-up'], ...pushUp(0, [0.94, 0.61], [0.27, 0.45, 0.5], [0.75, 0.4, -0.8]) },
     'close-grip-push-up': { ...C['push-up'], ...pushUp(0, [0.55, 0.2], [0.15, 0.03, 0.66], [0.2, 0.4, -1]) },
-    'db-pullover': { handX: 0.06, elbowOut: 0.35, share: 1, grip: null, fist: 45, az: 132 },
+    'db-pullover': {
+      handX: 0.06,
+      elbowOut: 0.35,
+      share: 1,
+      gripPath: [
+        [0, 0, -1],
+        [0, -1, -0.1],
+      ],
+      // Ellenbogen zeigen immer nach außen und von den Daumen weg (oben zu den Füßen, unten zur Decke)
+      adjust: (p) => {
+        const arm = (s: S): Arm3 => ({ ...p[s].arm, elbow: undefined, pole: at(s, [0.6, -p[s].arm.hand[2], p[s].arm.hand[1]]) });
+        return { ...p, R: { ...p.R, arm: arm('R') }, L: { ...p.L, arm: arm('L') } };
+      },
+      fist: 45,
+      az: 132,
+    },
     // Rücken
     'neutral-pulldown': {
       ...C['close-grip-pulldown'],
       gripPath: [
-        [0, 0, 1],
-        [0, -0.7, 0.72],
+        [0, 0, -1],
+        [0, 0.7, -0.72],
       ],
       fixedHandX: 0.14,
     },
-    'single-arm-pulldown': { ...C['close-grip-pulldown'], grip: 'neutral', fixedHandX: 0.2, ...only(), adjust: handOnThigh('L'), az: 215 },
-    'neutral-pullup': { ...C.pullup, grip: 'neutral', fixedHandX: 0.24 },
+    'single-arm-pulldown': { ...C['close-grip-pulldown'], grip: THUMB_BACK, fixedHandX: 0.2, ...only(), adjust: handOnThigh('L'), az: 215 },
+    'neutral-pullup': { ...C.pullup, grip: THUMB_BACK, fixedHandX: 0.24 },
     'band-pullup': { ...C.pullup, hang: 0.26 },
     'underhand-barbell-row': { ...C['barbell-row'], grip: 'under', adjust: rowTo({ x: [0.23, 0.23], end: [-0.32, 0.15], pole: [0.12, 0.6, -1] }) },
     'smith-row': { ...C['barbell-row'], az: 45, adjust: rowStraight(0.26, [-0.27, 0.15], [0.35, 0.6, -1]) },
@@ -1117,7 +1138,7 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
     },
     'inverted-row': { az: 60 },
     // Schultern
-    'db-seated-lateral-raise': { az: 20 },
+    'db-seated-lateral-raise': { az: 45, el: 24 },
     'db-incline-lateral-raise': { az: 10 },
     'seated-overhead-press': { ...OHP },
     'db-standing-shoulder-press': { ...C['shoulder-press-side'], footX: 0.14 },

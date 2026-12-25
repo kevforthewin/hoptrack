@@ -13,6 +13,20 @@ describe('Technik-Abdeckung', () => {
     expect(missing).toEqual([]);
   });
 
+  it('eigene Übungen: Bild zeigt die Haltung, die im Namen steht', () => {
+    const key = (name: string) => technikFor({ id: 'eigene', name })?.key;
+    expect(key('Face Pulls (Kabel, sitzend)')).toBe('face-pull-seated');
+    expect(key('Face Pulls')).toBe('face-pull');
+    expect(key('Bizepscurl sitzend (Kurzhantel)')).toBe('curl-seated');
+    expect(key('Hammercurls im Sitzen')).toBe('hammer-curl-seated');
+    expect(key('Seitheben sitzend')).toBe('db-seated-lateral-raise');
+    expect(key('Wadenheben sitzend')).toBe('seated-calf');
+    expect(key('Wadenheben stehend')).toBe('calf-raise');
+    expect(key('Beinbeuger stehend')).toBe('standing-leg-curl');
+    expect(key('Beinbeuger liegend (Maschine)')).toBe('leg-curl-lying');
+    expect(key('Schulterdrücken sitzend (Langhantel)')).toBe('seated-overhead-press');
+  });
+
   it('jede 3D-Bewegung hat ein Vorschaubild', () => {
     const missing = TECHNIK_KEYS.flatMap((k) => [`public/technik/${k}.webp`]).filter((f) => !existsSync(f) || statSync(f).size < 1000);
     expect(missing).toEqual([]);

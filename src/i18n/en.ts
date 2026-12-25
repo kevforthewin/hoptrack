@@ -167,8 +167,8 @@ export const en: Record<string, string> = {
   'Auf den Barren stützen, Arme gestreckt, Oberkörper leicht nach vorne.': 'Support yourself on the bars, arms straight, upper body leaning slightly forward.',
   'Auf den Boden legen, Knie gebeugt, Stange über der Brust, Hände etwas breiter als schulterbreit.':
     'Lie on the floor, knees bent, bar over your chest, hands slightly wider than shoulder width.',
-  'Auf den Boden setzen, Knie gebeugt, Oberkörper leicht zurücklehnen, Gewicht mit beiden Händen vor der Brust.':
-    'Sit on the floor, knees bent, lean your torso back slightly, weight in both hands in front of your chest.',
+  'Auf den Boden setzen, Knie gebeugt, Oberkörper leicht zurücklehnen, Ball oder Gewicht mit beiden Händen halten.':
+    'Sit on the floor, knees bent, lean back slightly, hold a ball or weight with both hands.',
   'Auf den Fußballen hochdrücken, oben kurz halten': 'Push up onto the ball of your foot, pause briefly at the top',
   'Auf den Rücken legen, Arme senkrecht nach oben, Knie über der Hüfte 90° gebeugt.': 'Lie on your back, arms straight up, knees bent 90° above your hips.',
   'Auf den Rücken legen, Hände locker an die Schläfen, Schultern leicht anheben.': 'Lie on your back, hands loosely at your temples, shoulders slightly raised.',
@@ -198,6 +198,8 @@ export const en: Record<string, string> = {
   'Auf eine weiche Unterlage knien, Fersen fest einklemmen, Körper von Knie bis Kopf gerade.': 'Kneel on something soft, heels firmly locked in, body straight from knees to head.',
   'Auf einem Bein stehen, Knie leicht gebeugt, Hanteln vor den Oberschenkeln.': 'Stand on one leg, knee slightly bent, dumbbells in front of your thighs.',
   'Auf {0} Reps ändern': 'Change to {0} reps',
+  'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen nach vorne.': 'Sit upright on the bench, arms hanging at your sides, palms facing forward.',
+  'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen zueinander.': 'Sit upright on the bench, arms hanging at your sides, palms facing each other.',
   'Aufrecht auf die Bank setzen, Füße am Boden, Hanteln hängen neben dem Körper.': 'Sit upright on the bench, feet on the floor, dumbbells hanging at your sides.',
   'Aufrecht auf die Pedale stellen, Griffstangen locker fassen.': 'Stand upright on the pedals, hold the handlebars loosely.',
   'Aufrecht auf die Pedale, Hände nur leicht an den Seitengriffen.': 'Stand upright on the pedals, hands only lightly on the side handles.',
@@ -227,6 +229,8 @@ export const en: Record<string, string> = {
   'Aufrecht stehen, eine Hantel in einer Hand, die andere Hand an der Hüfte.': 'Stand tall, a dumbbell in one hand, the other hand on your hip.',
   'Aufrecht stehen, eine Hantel vor der Brust halten, Füße hüftbreit.': 'Stand tall, hold a dumbbell in front of your chest, feet hip-width.',
   'Aufrecht vor dem Kabelzug, Ellenbogen seitlich am Körper.': 'Stand upright facing the cable, elbows at your sides.',
+  'Aufrecht vor den Kabelzug setzen, Seil auf Kopfhöhe, Füße fest am Boden, Arme gestreckt.':
+    'Sit upright facing the cable machine, rope at head height, feet flat on the floor, arms extended.',
   'Aufrechtes Rudern': 'Upright row',
   'Aufrechtes Rudern (Kabel)': 'Upright row (cable)',
   'Aufrichten – und herunter steigen, nicht springen': "Stand up tall – and step down, don't jump",
@@ -1916,7 +1920,8 @@ export const en: Record<string, string> = {
   'Oberkörper vorbeugen, das freie Bein geht nach hinten': 'Lean your torso forward, the free leg goes back',
   'Oberkörper weit vorbeugen, Rücken gerade, Hanteln hängen unter den Schultern, Handflächen zueinander.':
     'Bend far forward, back straight, dumbbells hanging below your shoulders, palms facing each other.',
-  'Oberkörper zur einen Seite drehen, Hantel neben die Hüfte': 'Rotate your torso to one side, dumbbell next to your hip',
+  'Oberkörper zur einen Seite drehen, bis der Ball neben der Hüfte fast den Boden berührt':
+    'Rotate your torso to one side until the ball almost touches the floor next to your hip',
   'Oberschenkel ans Polster, Rolle hinter dem Knöchel, an den Griffen festhalten.': 'Thigh against the pad, roller behind your ankle, hold on to the handles.',
   'Oberschenkelpolster fest einstellen, damit die Hüfte nicht hochrutscht.': "Set the thigh pad firmly so your hips don't slide up.",
   'Offline – wird nachgeholt': 'Offline – will catch up later',

@@ -3,6 +3,7 @@
  * Seitenansicht: Pose-Keyframes (siehe movement.ts), Front-/Rückansicht: siehe movementFront.ts.
  * Pro Übung bis zu zwei Ansichten – die erste ist der Standard.
  */
+import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { matchCatalog } from '../import/legacyBackup';
 import { splitSide } from './exerciseDefaults';
 import type { AnyMovement, Movement, Pose } from './movement';
@@ -764,6 +765,24 @@ SIDE.push(
     setup: 'Einzelgriff mit einer Hand, Ellenbogen seitlich am Körper, freie Hand an der Hüfte.',
     steps: ['Griff nach unten drücken, bis der Arm gestreckt ist', 'Nur der Unterarm bewegt sich, Ellenbogen bleibt am Körper', 'Langsam zurück bis etwa 90°, dann Seite wechseln'],
     mistake: 'Mit dem Oberkörper über den Griff lehnen oder den Ellenbogen nach vorne wandern lassen.',
+  },
+  {
+    ...variant('face-pull-seated', 'face-pull', 'Face Pulls sitzend', [{ k: 'seat' }, { k: 'cable', from: [178, 62], rope: true }]),
+    start: sit(180, [55, -4], 'up'),
+    end: sit(180, [6, -22], 'up'),
+    setup: 'Aufrecht vor den Kabelzug setzen, Seil auf Kopfhöhe, Füße fest am Boden, Arme gestreckt.',
+  },
+  {
+    ...variant('curl-seated', 'curl', 'Bizepscurl sitzend', [{ k: 'flatBench', h: 0.47, z: [-0.55, 0.12] }, { k: 'dumbbell' }]),
+    start: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 4, forearm: 6 }),
+    end: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 8, forearm: 158 }),
+    setup: 'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen nach vorne.',
+  },
+  {
+    ...variant('hammer-curl-seated', 'hammer-curl', 'Hammercurls sitzend', [{ k: 'flatBench', h: 0.47, z: [-0.55, 0.12] }, { k: 'dumbbell' }]),
+    start: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 4, forearm: 6 }),
+    end: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 8, forearm: 150 }),
+    setup: 'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen zueinander.',
   },
   {
     ...SIDE.find((m) => m.id === 'shoulder-press-side')!,
@@ -1585,9 +1604,9 @@ SIDE.push(
     start: { root: [96, 178], rootAt: 'pelvis', torso: 218, upperArm: 0, forearm: 0, thigh: 128, shin: 52, hand: [20, 16], elbow: 'down', twist: 22 },
     end: { root: [96, 178], rootAt: 'pelvis', torso: 218, upperArm: 0, forearm: 0, thigh: 128, shin: 52, hand: [20, 16], elbow: 'down', twist: -22 },
     highlight: ['abs'],
-    gear: [{ k: 'mat' }, { k: 'goblet' }],
-    setup: 'Auf den Boden setzen, Knie gebeugt, Oberkörper leicht zurücklehnen, Gewicht mit beiden Händen vor der Brust.',
-    steps: ['Oberkörper zur einen Seite drehen, Hantel neben die Hüfte', 'Rücken bleibt gerade', 'Zur anderen Seite drehen'],
+    gear: [{ k: 'mat' }, { k: 'medball' }],
+    setup: 'Auf den Boden setzen, Knie gebeugt, Oberkörper leicht zurücklehnen, Ball oder Gewicht mit beiden Händen halten.',
+    steps: ['Oberkörper zur einen Seite drehen, bis der Ball neben der Hüfte fast den Boden berührt', 'Rücken bleibt gerade', 'Zur anderen Seite drehen'],
     mistake: 'Nur die Arme hin und her schwingen, statt den Oberkörper zu drehen.',
   },
 );
@@ -1725,14 +1744,53 @@ for (const [exerciseId, ids] of Object.entries(BY_EXERCISE))
 /** Katalog-Übungen, die (noch) keine Animation haben – zeigen das Muskel-Icon. Jede neue Animation hier austragen. */
 export const NO_ANIMATION_YET = new Set<string>([]);
 
-/** Alle Ansichten für eine Übung (Katalog-ID oder – bei eigenen Übungen – über den Namen) */
 /** einarmige Fassungen (erkannt am Namen, z. B. „Kabel-Trizepsdrücken einarmig“) */
 const SINGLE: Record<string, string> = { pushdown: 'pushdown-single' };
+/** Haltung steht im Namen einer eigenen Übung (z. B. „Face Pulls (Kabel, sitzend)“) → Bild in genau dieser Haltung */
+const POSTURE: [RegExp, Record<string, string>][] = [
+  [
+    /sitzend|im sitzen|seated/i,
+    {
+      'face-pull': 'face-pull-seated',
+      'face-pull-back': 'face-pull-seated',
+      curl: 'curl-seated',
+      'hammer-curl': 'hammer-curl-seated',
+      'lateral-raise': 'db-seated-lateral-raise',
+      'calf-raise': 'seated-calf',
+      'overhead-press': 'seated-overhead-press',
+      'leg-curl-lying': 'leg-curl-seated',
+    },
+  ],
+  [
+    /stehend|im stehen|standing/i,
+    {
+      'shoulder-press': 'db-standing-shoulder-press',
+      'shoulder-press-side': 'db-standing-shoulder-press',
+      'leg-curl-seated': 'standing-leg-curl',
+      'leg-curl-lying': 'standing-leg-curl',
+      abductor: 'cable-abduction',
+      adductor: 'cable-adduction',
+    },
+  ],
+  [/liegend|im liegen|lying/i, { 'leg-curl-seated': 'leg-curl-lying' }],
+];
+const plainName = (n: string) =>
+  n
+    .toLowerCase()
+    .replace(/[^a-zäöüß0-9]+/g, ' ')
+    .trim();
+/** eigene Übung heißt genau wie eine Katalog-Übung */
+const sameName = (n: string) => CATALOG_EXERCISES.find((e) => plainName(e.name) === plainName(n))?.id;
+const viewsOf = (id: string | undefined) => (id ? (BY_EXERCISE[id] ?? (MORE_IDS.has(id) ? [id] : undefined)) : undefined);
+
+/** Alle Ansichten für eine Übung (Katalog-ID oder – bei eigenen Übungen – über den Namen) */
 
 export function movementViewsFor(ex: { id: string; name: string }): AnyMovement[] {
   // keine Animation über den Namen „erraten“ (z. B. Aufrechtes Rudern ≠ Rudern an der Maschine)
   if (NO_ANIMATION_YET.has(ex.id)) return [];
-  let ids = BY_EXERCISE[ex.id] ?? (MORE_IDS.has(ex.id) ? [ex.id] : undefined) ?? BY_EXERCISE[matchCatalog(splitSide(ex.name).base) ?? ''] ?? [];
+  const known = viewsOf(ex.id) ?? viewsOf(sameName(ex.name));
+  let ids = known ?? viewsOf(matchCatalog(splitSide(ex.name).base)) ?? [];
+  if (!known) for (const [re, map] of POSTURE) if (re.test(ex.name)) ids = [...new Set(ids.map((id) => map[id] ?? id))];
   if (/einarmig|einseitig|single/i.test(ex.name)) ids = ids.map((id) => SINGLE[id] ?? id);
   return ids.map((id) => ALL.get(id)).filter((m): m is AnyMovement => !!m);
 }
