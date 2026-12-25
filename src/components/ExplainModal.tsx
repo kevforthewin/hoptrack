@@ -1,12 +1,13 @@
 import { tr, trName } from '../i18n';
 /** „Technik“: drehbare Figur in Bewegung und kurze Anleitung zu einer Übung */
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from './ui';
 import { isFront, type AnyMovement } from '../domain/movement';
 import { type Roles } from '../domain/muscleMap';
 import { MuscleLegend, MuscleMap } from './MuscleMap';
 import { tipsFor } from '../domain/exerciseTips';
+import { technikKey, thumbUrl } from '../domain/technik';
 
 // three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
 const Exercise3D = lazy(() => import('./Exercise3D'));
@@ -14,17 +15,50 @@ const Exercise3D = lazy(() => import('./Exercise3D'));
 // kurz, eine Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen
 const CREDIT = 'Figur: „Ecorche“ von Galan, CC BY 4.0 (verändert)';
 
+/** 3D-Ansicht; bis sie da ist, steht das Vorschaubild an ihrer Stelle */
+function Animation({ ids, title }: { ids: string[]; title: string }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const key = technikKey(ids);
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-black/60 py-2">
+      <Suspense fallback={<div className="h-80" />}>
+        <Exercise3D key={attempt} ids={ids} label={tr('Bewegung: {0} – zum Drehen wischen', [trName(title)])} onReady={() => setState('ready')} onError={() => setState('error')} />
+      </Suspense>
+      {state !== 'ready' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-end gap-2 bg-[#1c1c1e] text-sm text-slate-200">
+          {key && <img src={thumbUrl(key)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+          <div
+            className={`relative flex w-full flex-col items-center gap-3 ${state === 'error' ? 'h-full justify-center bg-black/70' : 'bg-gradient-to-t from-black/80 to-transparent pb-3 pt-8'}`}
+          >
+            <p className="relative" role="status">
+              {state === 'error' ? tr('Animation nicht geladen – kein Netz?') : tr('Bewegung wird geladen …')}
+            </p>
+            {state === 'error' && (
+              <button
+                className="relative min-h-11 rounded-full bg-slate-700 px-5 font-semibold text-slate-100"
+                onClick={() => {
+                  setState('loading');
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                {tr('Nochmal laden')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovement[]; title: string; roles?: Roles; onClose: () => void }) {
   // Texte aus der Seitenansicht: dieselbe Bewegung zeigt auch die 3D-Figur
   const movement = views.find((v) => !isFront(v)) ?? views[0];
   return (
     <Modal open onClose={onClose} title={trName(title)}>
       <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-goal">{tr('Technik')}</p>
-      <div className="overflow-hidden rounded-2xl bg-black/60 py-2">
-        <Suspense fallback={<div className="flex h-80 items-center justify-center text-sm text-slate-500">{tr('Bewegung wird geladen …')}</div>}>
-          <Exercise3D ids={views.map((v) => v.id)} label={tr('Bewegung: {0} – zum Drehen wischen', [trName(title)])} />
-        </Suspense>
-      </div>
+      <Animation ids={views.map((v) => v.id)} title={title} />
       <p className="mt-1 text-center text-xs text-slate-400">
         {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
         <span className="mt-0.5 block text-xs text-slate-500">{tr(CREDIT)}</span>

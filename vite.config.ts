@@ -13,9 +13,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
+        // 3D-Figur gleich mit der App laden: Animationen starten sofort und gehen auch ohne Empfang im Gym
+        globPatterns: ['**/*.{js,css,html}', 'assets/human-*.bin', 'galan/*'],
         // Muskelbilder im Training: einmal geladen, auch ohne Empfang im Gym da
         runtimeCaching: [
           { urlPattern: ({ url }) => url.pathname.includes('/muskeln/'), handler: 'StaleWhileRevalidate', options: { cacheName: 'muskeln', expiration: { maxEntries: 80 } } },
+          { urlPattern: ({ url }) => url.pathname.includes('/technik/'), handler: 'StaleWhileRevalidate', options: { cacheName: 'technik', expiration: { maxEntries: 300 } } },
         ],
       },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],

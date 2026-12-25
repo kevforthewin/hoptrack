@@ -263,3 +263,26 @@ test('Neue Übungen haben eine eigene 3D-Animation im Tab „Übungen“', async
     await expect(dialog).toHaveCount(0);
   }
 });
+
+test('3D-Ansicht ohne Netz: Vorschaubild und „Nochmal laden“ statt schwarzem Feld', async ({ page }) => {
+  await setupNewUser(page);
+  await page.route('**/galan.mesh', (r) => r.abort());
+  await page.goto('/#/technik');
+  await page.getByPlaceholder('Übung oder Muskel suchen').fill('Kettlebell Swings');
+  await page.getByRole('main').getByRole('button', { name: 'Kettlebell Swings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kettlebell Swings' });
+  await expect(dialog.getByText('Animation nicht geladen – kein Netz?')).toBeVisible();
+  await page.waitForTimeout(500); // Sheet fertig aufgefahren
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3d-ohne-netz.png` });
+  await page.unroute('**/galan.mesh');
+  // Laden kurz anhalten: solange steht das Vorschaubild da
+  let go = () => {};
+  const held = new Promise<void>((r) => (go = r));
+  await page.route('**/galan.mesh', async (r) => (await held, r.continue()));
+  await dialog.getByRole('button', { name: 'Nochmal laden' }).click();
+  await expect(dialog.getByText('Bewegung wird geladen …')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3d-laedt.png` });
+  go();
+  await expect(dialog.getByRole('status')).toHaveCount(0, { timeout: 20_000 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3d-da.png` });
+});

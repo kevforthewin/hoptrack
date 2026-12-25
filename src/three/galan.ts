@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Highlight } from '../domain/movement';
+import { loadFile } from './loadFile';
 
 interface Meta {
   /** Hände sind Teil der Figur (sonst kommen sie von der Hautfigur) */
@@ -27,12 +28,11 @@ export interface GalanLook {
   secondary: THREE.Color;
 }
 
+export const loadGalanFiles = () => Promise.all([import('three/examples/jsm/libs/meshopt_decoder.module.js'), loadFile(`${BASE}galan.json`), loadFile(`${BASE}galan.mesh`)]);
+
 export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D, regions: string[], look: GalanLook) {
-  const [{ MeshoptDecoder }, meta, buf] = await Promise.all([
-    import('three/examples/jsm/libs/meshopt_decoder.module.js'),
-    fetch(`${BASE}galan.json`).then((r) => r.json() as Promise<Meta>),
-    fetch(`${BASE}galan.mesh`).then((r) => r.arrayBuffer()),
-  ]);
+  const [{ MeshoptDecoder }, json, buf] = await loadGalanFiles();
+  const meta = JSON.parse(new TextDecoder().decode(json)) as Meta;
   await MeshoptDecoder.ready;
   const n = meta.vertices;
   // meshopt-kodierte Abschnitte (Positionen 16 bit quantisiert, Normalen 8 bit, Gewichte/Attribute je 4 Byte)

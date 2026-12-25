@@ -12,6 +12,7 @@ import type { Highlight } from '../domain/movement';
 import meta from '../assets/human.json';
 import handsMeta from '../assets/hands.json';
 import binUrl from '../assets/human.bin?url';
+import { loadFile } from './loadFile';
 import muscleMeta from '../assets/muscles.json';
 import muscleBinUrl from '../assets/muscles.bin?url';
 
@@ -79,8 +80,7 @@ interface Meta {
 }
 const M = meta as unknown as Meta;
 
-let bufferPromise: Promise<ArrayBuffer> | null = null;
-const loadBuffer = () => (bufferPromise ??= fetch(binUrl).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`human.bin: ${r.status}`)))));
+const loadBuffer = () => loadFile(binUrl);
 
 /** Abschnitte der Binärdatei (jeweils auf 4 Byte aufgefüllt) */
 function sections(buf: ArrayBuffer) {
@@ -649,6 +649,9 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
   // Muskelfigur: „Ecorche“ von Galan (CC BY 4.0) – im Browser Standard; Tests/Skripte (mit `buffer`) und ?eco=old nutzen die Hautfigur mit BodyParts3D-Muskeln
   const eco = (globalThis as { HT_ECO?: string }).HT_ECO;
   const galan = eco ? eco === 'galan' : !buffer;
+  // beide Dateien gleichzeitig holen (nacheinander dauert bei schwachem Netz doppelt so lang)
+  const galanReady = galan ? import('./galan').then(async (g) => (await g.loadGalanFiles(), g)) : null;
+  galanReady?.catch(() => {}); // Fehler kommt unten beim await an
   const s = sections(buffer ?? (await loadBuffer()));
   const ms0 = look.muscles && !galan ? muscleSections(muscleBuffer ?? (await loadMuscleBuffer())) : null;
   const ms = ms0 && !(globalThis as { HT_NOFIX?: boolean }).HT_NOFIX ? fixShoulderWeights(ms0) : ms0;
@@ -989,8 +992,8 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     g.setIndex(handTri);
     mesh.visible = true;
   };
-  if (galan) {
-    const { loadGalan } = await import('./galan');
+  if (galanReady) {
+    const { loadGalan } = await galanReady;
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh && o !== mesh) o.visible = false;
     });

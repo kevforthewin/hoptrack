@@ -24,6 +24,8 @@ export default function Exercise3D({
   focus,
   elevation,
   label,
+  onReady,
+  onError,
 }: {
   /** Ansichten der Übung (2D-IDs); die passende 3D-Fassung wird daraus gewählt */
   ids: string[];
@@ -40,9 +42,15 @@ export default function Exercise3D({
   elevation?: number;
   /** Beschreibung für Screenreader */
   label?: string;
+  /** erstes Bild ist gezeichnet */
+  onReady?: () => void;
+  /** Laden gescheitert (z. B. kein Netz) */
+  onError?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const idsKey = ids.join(',');
+  const on = useRef({ onReady, onError });
+  on.current = { onReady, onError };
   useEffect(() => {
     const spec = spec3DFor(idsKey.split(','));
     const el = host.current!;
@@ -145,6 +153,7 @@ export default function Exercise3D({
         controls.update();
 
         const t0 = performance.now();
+        let shown = false;
         const frame = (t: number) => {
           // Endlosbewegung (Cardio) läuft im Kreis, sonst hin und zurück
           const k = progress ?? (spec.loop ? ((t - t0) / (spec.cfg.period ?? 1500)) % 1 : cycle((t - t0) / (spec.cfg.period ?? PERIOD)));
@@ -152,12 +161,17 @@ export default function Exercise3D({
           gear.update();
           controls.update();
           renderer.render(scene, camera);
+          if (!shown) on.current.onReady?.();
+          shown = true;
           if (progress === undefined) raf = requestAnimationFrame(frame);
           else el.dataset.ready = '1';
         };
         raf = requestAnimationFrame(frame);
       },
-      (e) => console.error(e),
+      (e) => {
+        console.error(e);
+        if (!disposed) on.current.onError?.();
+      },
     );
 
     const onResize = () => {
@@ -183,6 +197,7 @@ export default function Exercise3D({
       envTex.dispose();
       pmrem.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // Grafikspeicher sofort freigeben (iPhone erlaubt nur wenige 3D-Ansichten gleichzeitig)
       el.removeChild(renderer.domElement);
     };
   }, [idsKey, progress, azimuth, distance, fit, focus, elevation]);
