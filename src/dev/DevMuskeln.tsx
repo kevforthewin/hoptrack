@@ -63,8 +63,8 @@ const FRAG = `
     float d = t - (uWave * 1.9 - 0.45);
     g = clamp(smoothstep(0.05, 1.0, t) * 0.62 + 0.42 * exp(-d * d / (d > 0.0 ? 0.012 : 0.09)), 0.0, 1.0);
   }
-  vec3 fc = mix(vec3(0.10, 0.008, 0.008), vec3(0.60, 0.035, 0.02), smoothstep(0.0, 0.55, g));
-  fc = mix(fc, vec3(1.0, 0.22, 0.07), smoothstep(0.5, 1.0, g) * 0.9);
+  vec3 fc = mix(vec3(0.16, 0.030, 0.004), vec3(0.78, 0.125, 0.008), smoothstep(0.0, 0.55, g));
+  fc = mix(fc, vec3(1.0, 0.29, 0.055), smoothstep(0.5, 1.0, g) * 0.9);
   fc *= 0.72 + 0.42 * strand * (0.4 + g);
   float r = on * clamp(vRole.x, 0.0, 1.0);
   base = mix(base, fc, r); gCol = fc; gGlow = r * 0.42 * g * g;`;

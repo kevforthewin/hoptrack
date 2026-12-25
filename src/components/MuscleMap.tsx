@@ -101,7 +101,7 @@ export function MuscleMap({ roles, className = '' }: { roles: Roles; className?:
   );
 }
 
-const CHIP = ['', 'bg-[#f8b27c]/20 text-[#f8b27c]', 'bg-[#f38f4c]/45 text-[#ffe3cf]', 'bg-[#ee6c1c] text-black'] as const;
+const CHIP = ['', 'bg-[#ffc494]/20 text-[#ffc494]', 'bg-[#ff9e54]/45 text-[#ffe6d2]', 'bg-goal text-black'] as const;
 
 /** Legende neben der Karte: Muskelnamen in ihren Farben, im Training mit gezählten Sets (meiste zuerst) */
 export function MuscleLegend({ roles }: { roles: Roles }) {

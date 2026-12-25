@@ -7,12 +7,12 @@ import { canonMuscle, MUSCLE_ORDER } from './planVolume';
 import { secondaryOf } from './muscles';
 
 /**
- * Eine Regel für alle Figuren: je kräftiger das Orange, desto mehr hat der Muskel gearbeitet.
+ * Eine Regel für alle Figuren: je kräftiger das Orange, desto mehr hat der Muskel gearbeitet. Am kräftigsten = das Orange der Knöpfe (BRAND).
  * Einzelne Übung: kräftig = Zielmuskel, hell = Synergist. Training: nach gezählten Sets (Ziel 1, Synergist ½).
  * Fortschritt: das Orange der Balken = genug Sets pro Woche, Blau = zu wenig.
  */
 type RGB = readonly [number, number, number];
-export const MAP_COLORS = { light: [248, 178, 124], medium: [243, 143, 76], strong: [238, 108, 28], enough: [245, 138, 66], low: [107, 134, 216] } as const satisfies Record<
+export const MAP_COLORS = { light: [255, 196, 148], medium: [255, 158, 84], strong: [255, 122, 26], enough: [255, 122, 26], low: [107, 134, 216] } as const satisfies Record<
   string,
   RGB
 >;

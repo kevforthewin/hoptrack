@@ -23,7 +23,7 @@ export function makeMats(): Mats {
     pad: new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.05 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xc4c6cc, roughness: 0.18, metalness: 0.95 }),
     plate: new THREE.MeshStandardMaterial({ color: 0x3b3c42, roughness: 0.42, metalness: 0.55 }),
-    accent: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.2 }),
+    accent: new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.4, metalness: 0.2 }),
     base: new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.7, metalness: 0.3 }),
   };
 }

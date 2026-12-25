@@ -1,3 +1,4 @@
+import { BRAND } from '../../domain/palette';
 import { tr } from '../../i18n';
 /**
  * Teilen-Bild eines Trainings im Story-Format (1080 × 1920): Tag, Gym, Dauer/Sets/PRs, Muskelkarte, Highlights.
@@ -19,7 +20,7 @@ export interface ShareCardInput {
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
 const FONT = `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif`;
-const C = { bg: '#000000', tile: '#1c1c1e', text: '#f5f5f7', muted: '#a1a1a6', accent: '#f58a42', best: '#ffd60a', up: '#f58a42', down: '#d1d1d6' };
+const C = { bg: '#000000', tile: '#1c1c1e', text: '#f5f5f7', muted: '#a1a1a6', accent: BRAND, best: '#ffd60a', up: BRAND, down: '#d1d1d6' };
 
 /** Highlights: PRs zuerst, dann gesteigert, gleich, neu, weniger */
 export function shareHighlights(s: SessionSummary, max: number): (ExerciseSummary & { tag: string; color: string })[] {

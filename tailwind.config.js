@@ -21,7 +21,7 @@ export default {
         },
         best: '#ffd60a',
         // Die eine Akzentfarbe: wichtigster Knopf, heute dran, geschafft (light = Schrift auf dunklen Flächen, deep = Schrift auf hellen)
-        goal: { DEFAULT: '#f58a42', light: '#f9b98c', dark: '#dc7530', deep: '#9a4a12' },
+        goal: { DEFAULT: '#ff7a1a', light: '#ffb27a', dark: '#e0650c', deep: '#9a4208' },
         // Cardio: Violett (Flächen), helles Violett für Schrift/Symbole auf Schwarz – siehe domain/palette.ts
         cardio: { DEFAULT: '#7d5bd9', light: '#b9a3ff' },
       },

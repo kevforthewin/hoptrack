@@ -1,3 +1,4 @@
+import { BRAND } from '../domain/palette';
 import { tr, trName } from '../i18n';
 /**
  * Körperschema mit hervorgehobener Muskelgruppe (eigene Zeichnung, kein Emoji).
@@ -46,9 +47,9 @@ const MUSCLES: Record<string, { view: 'front' | 'back'; regions: Region[] }> = {
 
 const BASE = '#4a4a4f';
 const BODY = '#2a2a2d';
-const HIGHLIGHT = '#ee6c1c';
+const HIGHLIGHT = BRAND;
 /** Synergisten: helles Orange wie auf der Muskelkarte */
-const SECONDARY = '#f8b27c';
+const SECONDARY = '#ffc494';
 
 /** Spiegelt eine linke Form auf die rechte Seite (Mittelachse x = 20) */
 function Pair({ children }: { children: React.ReactNode }) {

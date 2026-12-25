@@ -20,10 +20,10 @@ describe('Nebenmuskeln', () => {
     const count = (s: string, c: string) => s.split(c).length - 1;
     // Brustpresse: Brust (Haupt) + Schultern (Neben, vorne); Trizeps (hinten) nicht
     const bp = svg('Brust', ['Schultern', 'Trizeps']);
-    expect(count(bp, '#ee6c1c')).toBeGreaterThan(0);
-    expect(count(bp, '#f8b27c')).toBe(2); // beide Schultern
+    expect(count(bp, '#ff7a1a')).toBeGreaterThan(0);
+    expect(count(bp, '#ffc494')).toBe(2); // beide Schultern
     // Latzug: Rücken (hinten); Bizeps (vorne) ausgelassen, hintere Schulter dabei
     const lat = svg('Rücken', ['Bizeps', 'Hintere Schulter']);
-    expect(count(lat, '#f8b27c')).toBe(2);
+    expect(count(lat, '#ffc494')).toBe(2);
   });
 });

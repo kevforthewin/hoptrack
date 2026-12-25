@@ -69,7 +69,7 @@ function SetVisual() {
 
 function CarryVisual() {
   const row = (gym: string, before: string, now: string, note: string, main?: boolean) => (
-    <div className={`rounded-2xl px-4 py-3 text-left ${main ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(245,138,66,0.4)]' : 'bg-slate-900'}`}>
+    <div className={`rounded-2xl px-4 py-3 text-left ${main ? 'bg-slate-800 shadow-[0_10px_40px_-10px_rgba(255,122,26,0.4)]' : 'bg-slate-900'}`}>
       <span className="block text-xs text-slate-400">{gym}</span>
       <span className="mt-0.5 flex items-baseline justify-between">
         <span className="font-semibold">{tr('Brustpresse')}</span>
@@ -96,9 +96,9 @@ function TechnikVisual() {
       <div className="min-w-0 space-y-1.5">
         <p className="font-bold">{tr('Brustpresse')}</p>
         <div className="flex flex-wrap gap-1">
-          <span className="chip bg-[#ee6c1c] text-black">{tr('Brust')}</span>
-          <span className="chip bg-[#f8b27c]/20 text-[#f8b27c]">{tr('Vordere Schulter')}</span>
-          <span className="chip bg-[#f8b27c]/20 text-[#f8b27c]">{tr('Trizeps')}</span>
+          <span className="chip bg-goal text-black">{tr('Brust')}</span>
+          <span className="chip bg-[#ffc494]/20 text-[#ffc494]">{tr('Vordere Schulter')}</span>
+          <span className="chip bg-[#ffc494]/20 text-[#ffc494]">{tr('Trizeps')}</span>
         </div>
         <p className="text-xs leading-snug text-slate-400">{tr('Häufiger Fehler: Schultern nach vorne ziehen oder den Rücken vom Polster lösen.')}</p>
       </div>
