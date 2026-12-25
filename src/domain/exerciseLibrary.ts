@@ -6,12 +6,13 @@
 import { matchCatalog } from '../import/legacyBackup';
 import { splitSide } from './exerciseDefaults';
 import type { AnyMovement, Movement, Pose } from './movement';
+import { moreMovements } from './moreMovements';
 import type { FrontMovement } from './movementFront';
 
 type V = [number, number];
 
 /** sitzend, Becken als Wurzel; Arme über Handbahn */
-const sit = (torso: number, hand: V, elbow: Pose['elbow'] = 'down', legs: Partial<Pose> = {}): Pose => ({
+export const sit = (torso: number, hand: V, elbow: Pose['elbow'] = 'down', legs: Partial<Pose> = {}): Pose => ({
   root: [78, 132],
   rootAt: 'pelvis',
   torso,
@@ -24,7 +25,7 @@ const sit = (torso: number, hand: V, elbow: Pose['elbow'] = 'down', legs: Partia
   ...legs,
 });
 /** stehend, Knöchel als Wurzel */
-const stand = (torso: number, thigh: number, shin: number, arms: Partial<Pose> = {}, root: V = [96, 182]): Pose => ({
+export const stand = (torso: number, thigh: number, shin: number, arms: Partial<Pose> = {}, root: V = [96, 182]): Pose => ({
   root,
   rootAt: 'ankle',
   torso,
@@ -1591,8 +1592,14 @@ SIDE.push(
   },
 );
 
+const more = moreMovements((id) => [...SIDE, ...FRONT].find((m) => m.id === id)!, { sit, stand });
+for (const m of more) (m.view === 'front' || m.view === 'back' ? FRONT : SIDE).push(m as never);
+
 const ALL = new Map<string, AnyMovement>([...SIDE, ...FRONT].map((m) => [m.id, m]));
 export const ALL_MOVEMENTS: AnyMovement[] = [...SIDE, ...FRONT];
+
+/** diese Bewegungen heißen wie die Katalog-Übung */
+export const MORE_IDS = new Set(more.map((m) => m.id));
 
 /** Katalog-Übung → Ansichten (erste = Standard) */
 const BY_EXERCISE: Record<string, string[]> = {
@@ -1710,117 +1717,7 @@ const BY_EXERCISE: Record<string, string[]> = {
 };
 
 /** Katalog-Übungen, die (noch) keine Animation haben – zeigen das Muskel-Icon. Jede neue Animation hier austragen. */
-export const NO_ANIMATION_YET = new Set([
-  'bench-dips',
-  'inverted-row',
-  'rear-delt-fly-db',
-  'step-up',
-  'cable-kickback',
-  'ab-wheel',
-  'side-plank',
-  'cable-chest-press',
-  'low-cable-fly',
-  'landmine-press',
-  'y-raise',
-  'single-arm-cable-row',
-  'chest-supported-row',
-  'cable-reverse-fly',
-  'spider-curl',
-  'bayesian-curl',
-  'reverse-hyper',
-  'standing-leg-curl',
-  'nordic-curl',
-  'single-leg-press',
-  'leg-press-calf-raise',
-  'sissy-squat',
-  'pull-through',
-  'single-leg-rdl',
-  'cable-abduction',
-  'pallof-press',
-  'woodchopper',
-  'dead-bug',
-  'mountain-climber',
-  'decline-situp',
-  'db-incline-fly',
-  'db-decline-press',
-  'floor-press',
-  'cable-bench-fly',
-  'high-cable-fly',
-  'feet-elevated-push-up',
-  'hands-elevated-push-up',
-  'db-pullover',
-  'neutral-pulldown',
-  'single-arm-pulldown',
-  'neutral-pullup',
-  'band-pullup',
-  'underhand-barbell-row',
-  'smith-row',
-  'chest-supported-t-bar-row',
-  'meadows-row',
-  'wide-cable-row',
-  'db-seated-lateral-raise',
-  'db-incline-lateral-raise',
-  'seated-overhead-press',
-  'db-standing-shoulder-press',
-  'plate-front-raise',
-  'cable-upright-row',
-  'cable-y-raise',
-  'push-press',
-  'internal-rotation',
-  'cross-body-hammer-curl',
-  'db-preacher-curl',
-  'cable-preacher-curl',
-  'single-arm-cable-curl',
-  'high-cable-curl',
-  'incline-hammer-curl',
-  'db-zottman-curl',
-  'drag-curl',
-  'rope-pushdown',
-  'reverse-grip-pushdown',
-  'ez-overhead-triceps',
-  'single-arm-overhead-triceps',
-  'cable-triceps-kickback',
-  'db-skullcrusher',
-  'jm-press',
-  'close-grip-push-up',
-  'wrist-curl',
-  'reverse-wrist-curl',
-  'farmers-walk',
-  'dead-hang',
-  'bodyweight-squat',
-  'box-squat',
-  'zercher-squat',
-  'db-split-squat',
-  'smith-split-squat',
-  'lateral-lunge',
-  'smith-lunge',
-  'single-leg-extension',
-  'single-leg-curl',
-  'stiff-leg-deadlift',
-  'smith-rdl',
-  'deficit-deadlift',
-  'glute-ham-raise',
-  'single-leg-hip-thrust',
-  'smith-hip-thrust',
-  'cable-adduction',
-  'smith-calf-raise',
-  'single-leg-calf-raise',
-  'sit-up',
-  'reverse-crunch',
-  'bicycle-crunch',
-  'hanging-knee-raise',
-  'toes-to-bar',
-  'v-up',
-  'db-side-bend',
-  'hollow-hold',
-  'bird-dog',
-  'landmine-rotation',
-  'power-clean',
-  'thruster',
-  'turkish-get-up',
-  'burpee',
-  'box-jump',
-  'sled-push',
+export const NO_ANIMATION_YET = new Set<string>([
 ]);
 
 /** Alle Ansichten für eine Übung (Katalog-ID oder – bei eigenen Übungen – über den Namen) */
@@ -1830,7 +1727,7 @@ const SINGLE: Record<string, string> = { pushdown: 'pushdown-single' };
 export function movementViewsFor(ex: { id: string; name: string }): AnyMovement[] {
   // keine Animation über den Namen „erraten“ (z. B. Aufrechtes Rudern ≠ Rudern an der Maschine)
   if (NO_ANIMATION_YET.has(ex.id)) return [];
-  let ids = BY_EXERCISE[ex.id] ?? BY_EXERCISE[matchCatalog(splitSide(ex.name).base) ?? ''] ?? [];
+  let ids = BY_EXERCISE[ex.id] ?? (MORE_IDS.has(ex.id) ? [ex.id] : undefined) ?? BY_EXERCISE[matchCatalog(splitSide(ex.name).base) ?? ''] ?? [];
   if (/einarmig|einseitig|single/i.test(ex.name)) ids = ids.map((id) => SINGLE[id] ?? id);
   return ids.map((id) => ALL.get(id)).filter((m): m is AnyMovement => !!m);
 }

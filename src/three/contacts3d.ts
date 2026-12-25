@@ -130,7 +130,7 @@ export const rearFoot =
  * Körper als gerade Linie auf den Zehenballen (Plank, Liegestütz): `shoulder` = Höhe der Schultergelenke Start → Ende.
  */
 export const bodyLine =
-  (o: { ball: number; shoulder: [number, number]; x: number }): Adjust =>
+  (o: { ball: number; shoulder: [number, number]; x: number; /** Füße erhöht (m) */ up?: number }): Adjust =>
   (p, k) => {
     // sanfter Beginn: aus dem gestreckten Arm knickt der Ellenbogen sonst ruckartig ein
     const y = mix(o.shoulder[0], o.shoulder[1], Math.pow(k, 1.35));
@@ -142,7 +142,7 @@ export const bodyLine =
     for (let i = 0; i < 12; i++) {
       const foot = 88 - a;
       const b = ballOffset(foot);
-      ankle = [0.004 - b[0], o.ball - b[1]];
+      ankle = [0.004 + (o.up ?? 0) - b[0], o.ball - b[1]];
       hip = [ankle[0] + Math.sin(rad(a)) * leg, ankle[1] + Math.cos(rad(a)) * leg];
       const pitch = 90 - a;
       q = { ...p, pitch, spine: 0, pelvis: pelvisPos(hip, pitch) };
@@ -169,6 +169,9 @@ export const handOnThigh =
     const kn = kneeOf(p, s);
     const { hip } = trunk(p);
     const t = 0.2;
-    const hand: V3 = [mix(kn[0], sgn(s) * L.hipX, t), mix(kn[1], hip[0], t) + 0.098, mix(kn[2], hip[1], t)];
+    // auf der Vorderseite des Oberschenkels: senkrecht zum Knochen nach vorne-oben (im Sitzen: nach oben)
+    const d = [kn[1] - hip[0], kn[2] - hip[1]];
+    const l = Math.hypot(d[0], d[1]) || 1;
+    const hand: V3 = [mix(kn[0], sgn(s) * L.hipX, t), mix(kn[1], hip[0], t) + (d[1] / l) * 0.1, mix(kn[2], hip[1], t) - (d[0] / l) * 0.1];
     return withArm(p, s, { hand, pole: [sgn(s), -0.3, -0.4] });
   };

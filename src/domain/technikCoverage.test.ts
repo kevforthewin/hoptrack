@@ -2,7 +2,8 @@ import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_EXERCISES } from '../catalog/catalog';
 import { poseAt } from './movement';
-import { ALL_MOVEMENTS, NO_ANIMATION_YET } from './exerciseLibrary';
+import { ALL_MOVEMENTS, MORE_IDS, NO_ANIMATION_YET } from './exerciseLibrary';
+import { FIGURE } from './moreMovements';
 import { TECHNIK_KEYS, technikFor } from './technik';
 
 describe('Technik-Abdeckung', () => {
@@ -14,6 +15,17 @@ describe('Technik-Abdeckung', () => {
   it('jede 3D-Bewegung hat ein Vorschaubild', () => {
     const missing = TECHNIK_KEYS.flatMap((k) => [`public/technik/${k}.webp`]).filter((f) => !existsSync(f) || statSync(f).size < 1000);
     expect(missing).toEqual([]);
+  });
+
+  it('neue Bewegungen: die Figur hebt immer mindestens einen Zielmuskel hervor, keiner ist zugleich Nebenmuskel', () => {
+    const bad = ALL_MOVEMENTS.filter((m) => !m.highlight.length || (MORE_IDS.has(m.id) && m.highlight.some((h) => m.secondary?.includes(h)))).map((m) => m.id);
+    expect(bad).toEqual([]);
+    // Zielmuskel der Übungsliste leuchtet in der Figur kräftig
+    const missing = CATALOG_EXERCISES.filter((e) => MORE_IDS.has(e.id)).filter((e) => {
+      const m = ALL_MOVEMENTS.find((x) => x.id === e.id)!;
+      return !(FIGURE[e.muscleGroup ?? ''] ?? []).some((h) => m.highlight.includes(h));
+    });
+    expect(missing.map((e) => e.id)).toEqual([]);
   });
 
   it('Endlosbewegungen schließen nahtlos (k = 1 ist die Startstellung)', () => {

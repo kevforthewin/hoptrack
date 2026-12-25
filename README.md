@@ -63,5 +63,5 @@ Unter „Technik“ zeigt jede Übung eine drehbare anatomische Figur.
 
 - **Körper und Skelett:** [MakeHuman](https://github.com/makehumancommunity/makehuman)-Basismodell, Standard-Skelett und Gewichte (CC0) – konvertiert mit `python3 scripts/build-human.py <ordner>`.
 - **Muskeln:** 59 Muskeln pro Seite aus [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) © The Database Center for Life Science (CC BY-SA 2.1 Japan), vereinfacht, in das MakeHuman-Modell eingepasst und gespiegelt – `python3 scripts/build-muscles.py <ordner>` (benötigt numpy, scipy, trimesh, fast-simplification). Die abgeleiteten Daten `src/assets/muscles.*` stehen unter derselben Lizenz.
-- **Bewegungen:** werden aus den geprüften Posen in Seiten- und Frontansicht (`src/domain/exerciseLibrary.ts`) übersetzt (`src/three/library3d.ts`); Hände und Füße per Zwei-Gelenk-IK (`src/three/rig.ts`), Geräte in `src/three/gear3d.ts`.
+- **Bewegungen:** werden aus den geprüften Posen in Seiten- und Frontansicht (`src/domain/exerciseLibrary.ts`) übersetzt (`src/three/library3d.ts`); Hände und Füße per Zwei-Gelenk-IK (`src/three/rig.ts`), Geräte in `src/three/gear3d.ts`. Weitere Übungen: `src/domain/moreMovements.ts`, `src/three/moves3d.ts`, `src/three/gearMore.ts`.
 - **Vorschau-Route (nur Entwicklung):** `#/dev3d?id=squat&k=0.5&az=35`

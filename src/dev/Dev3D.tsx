@@ -6,6 +6,7 @@ import { type Highlight } from '../domain/movement';
 
 const DevMap = lazy(() => import('./DevMap'));
 const DevMuskeln = lazy(() => import('./DevMuskeln'));
+const DevSheet = lazy(() => import('./DevSheet'));
 
 const Exercise3D = lazy(() => import('../components/Exercise3D'));
 
@@ -23,6 +24,12 @@ export default function Dev3D() {
     return (
       <Suspense fallback={null}>
         <DevMuskeln />
+      </Suspense>
+    );
+  if (p.get('sheet'))
+    return (
+      <Suspense fallback={null}>
+        <DevSheet />
       </Suspense>
     );
   const map = p.get('map');

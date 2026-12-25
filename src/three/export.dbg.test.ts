@@ -182,7 +182,7 @@ it.skipIf(!OUT)(
       const el = THREE.MathUtils.degToRad(10);
       const cam = [center.x + Math.sin(az) * Math.cos(el) * dist, center.y + Math.sin(el) * dist, center.z + Math.cos(az) * Math.cos(el) * dist];
 
-      const tl = timeline(!!spec.loop, spec.loop ? (spec.cfg.period ?? 1500) / 1000 : PERIOD);
+      const tl = timeline(!!spec.loop, spec.loop ? (spec.cfg.period ?? 1500) / 1000 : (spec.cfg.period ?? PERIOD * 1000) / 1000);
       // Geräte: Geometrie einmal, Matrizen je Bild; Linien (Seile, Ketten) als Punktfolgen je Bild
       pose(tl.renders[0]);
       gear.update();

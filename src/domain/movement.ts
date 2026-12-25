@@ -203,18 +203,18 @@ export type Gear =
   | { k: 'backrest' }
   | { k: 'bench' }
   | { k: 'handle' }
-  | { k: 'barbell' }
+  | { k: 'barbell'; /** SZ-Stange: kurz, kleine Scheiben */ ez?: boolean; /** Zercher: in den Armbeugen */ at?: 'elbows' }
   | { k: 'barBack' }
-  | { k: 'dumbbell' }
+  | { k: 'dumbbell'; /** einarmig ohne Abstützbank */ free?: boolean; /** nur diese Hand (Standard: beide bzw. der Arbeitsarm) */ hand?: 'R' | 'L' | 'both' }
   /** eine Kurzhantel senkrecht vor der Brust, in beiden Händen */
   | { k: 'goblet' }
-  | { k: 'cable'; from: [number, number]; bar?: boolean; rope?: boolean; tower?: boolean; /** einarmig mit Einzelgriff */ single?: boolean }
+  | { k: 'cable'; from: [number, number]; bar?: boolean; /** V-Griff (zwei parallele Griffe) */ v?: boolean; /** Breite der Stange */ wide?: boolean; rope?: boolean; tower?: boolean; /** einarmig mit Einzelgriff */ single?: boolean }
   | { k: 'kneePad' }
   | { k: 'anklePad' }
   | { k: 'shinPadBack' }
   | { k: 'thighPad' }
   | { k: 'footPlate'; dir?: [number, number] }
-  | { k: 'pullupBar' }
+  | { k: 'pullupBar'; /** Parallelgriffe */ neutral?: boolean; /** schlichtes Reck statt Kraftstation: freier Blick auf den Rücken */ free?: boolean }
   | { k: 'dipBars' }
   | { k: 'step' }
   | { k: 'armPad' }
@@ -225,11 +225,11 @@ export type Gear =
   | { k: 'lever' }
   | { k: 'barHip' }
   | { k: 'shoulderBench' }
-  | { k: 'smith' }
+  | { k: 'smith'; at?: 'back' | 'hands' | 'hip' }
   | { k: 'assistPad' }
   | { k: 'kickback' }
   | { k: 'rotary' }
-  | { k: 'mat' }
+  | { k: 'mat'; /** quer (Seitlage) */ across?: boolean }
   | { k: 'trapBar' }
   | { k: 'kettlebell' }
   | { k: 'rearBench' }
@@ -237,7 +237,27 @@ export type Gear =
   | { k: 'bike' }
   | { k: 'crossTrainer' }
   | { k: 'rower' }
-  | { k: 'stepper' };
+  | { k: 'stepper' }
+  // Zusatzteile (gearMore.ts), Maße in Metern: x seitlich, y hoch, z vorne
+  | { k: 'pulley'; at: [number, number, number]; to: 'R' | 'L' | 'both' | 'ankleR'; end?: 'grip' | 'bar' | 'rope' | 'cuff' }
+  | { k: 'chestBench' }
+  | { k: 'sideBench' }
+  | { k: 'box'; h: number; z: [number, number]; x?: number; w?: number; soft?: boolean }
+  | { k: 'flatBench'; h: number; z: [number, number]; x?: number }
+  | { k: 'crossBench'; h: number; z: number }
+  | { k: 'plateHeld' }
+  | { k: 'landmine'; anchor: [number, number, number]; plateAt?: number }
+  | { k: 'band' }
+  | { k: 'wheel' }
+  | { k: 'rackBar' }
+  | { k: 'tBarMachine' }
+  | { k: 'sled' }
+  | { k: 'ghd' }
+  | { k: 'reverseHyper' }
+  | { k: 'legRoller' }
+  | { k: 'standCurl' }
+  | { k: 'slantBoard' }
+  | { k: 'footRoll'; at: [number, number, number]; stand?: boolean };
 
 export interface Movement {
   id: string;

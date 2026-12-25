@@ -24,12 +24,13 @@ describe('3D-Bewegungen laufen ruhig und bleiben über dem Boden', () => {
   it('alle Übungen', async () => {
     const b = await loadHuman(buf('src/assets/human.bin'), buf('src/assets/muscles.bin'));
     const problems: string[] = [];
-    const N = 96;
     // Ferse im System des Sprunggelenks, Ballen und Zehenspitze im System des Zehengelenks (an der Figur gemessen)
     const HEEL = new THREE.Vector3(0, -0.07, -0.05);
     const FOREFOOT = [new THREE.Vector3(0, -0.02, 0), new THREE.Vector3(0.03, -0.018, 0.09)];
     for (const id of TECHNIK_KEYS) {
       const spec = spec3D(id)!;
+      // gleiche Echtzeit je Schritt (~18 ms): längere, mehrstufige Abläufe bekommen entsprechend mehr Schritte
+      const N = Math.max(96, Math.round((spec.loop ? (spec.cfg.period ?? 0) : (spec.cfg.period ?? 3400) / 2) / 17.7));
       const P: Record<string, THREE.Vector3[]> = {};
       const Q: Record<string, THREE.Quaternion[]> = {};
       let low = 0;
@@ -77,7 +78,7 @@ describe('3D-Bewegungen laufen ruhig und bleiben über dem Boden', () => {
             .multiply(Q[n][s].clone().multiply(Q[n][s - 1].clone().invert()));
           roll.push(THREE.MathUtils.radToDeg(2 * Math.acos(Math.min(1, Math.abs(tw.w)))));
         }
-        const W = Math.round(N * 0.15);
+        const W = Math.round(96 * 0.15);
         for (let s = 0; s + W <= roll.length; s++) {
           const sum = roll.slice(s, s + W).reduce((x, y) => x + y, 0);
           if (sum > MAX_ROLL) {

@@ -29,7 +29,7 @@ export type FrontGear =
   | { k: 'pulldownBar' }
   | { k: 'pullupBar' }
   | { k: 'barBack' }
-  | { k: 'cablesSide'; high?: boolean }
+  | { k: 'cablesSide'; high?: boolean; /** Höhe der Rollen (m) */ y?: number; /** Lage der Türme vor (+) / hinter dem Körper (m) */ z?: number }
   | { k: 'pecDeck' }
   | { k: 'kneePads' }
   | { k: 'cableFront' }

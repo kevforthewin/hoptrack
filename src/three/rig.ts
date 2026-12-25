@@ -49,6 +49,12 @@ export interface P3 {
   chin?: number;
   /** Drehung des Oberkörpers um die Längsachse (Grad) */
   twist?: number;
+  /** ganzer Körper zur Seite gekippt (Grad, + = Kopf zur rechten Körperseite) – z. B. Seitstütz */
+  roll?: number;
+  /** ganzer Körper um die Senkrechte gedreht (Grad, + = nach links) */
+  yaw?: number;
+  /** Wirbelsäule zur Seite geneigt (Grad, + = nach rechts) */
+  side?: number;
   /** Schultern hochziehen (Grad) */
   shrug: number;
   /** Fingerbeugung (Grad) */
@@ -95,6 +101,9 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
     curl: a.curl,
     chin: a.chin === undefined ? undefined : mixN(a.chin, b.chin ?? 0, k),
     twist: mixN(a.twist ?? 0, b.twist ?? 0, k),
+    roll: mixN(a.roll ?? 0, b.roll ?? 0, k),
+    yaw: mixN(a.yaw ?? 0, b.yaw ?? 0, k),
+    side: mixN(a.side ?? 0, b.side ?? 0, k),
     shrug: mixN(a.shrug, b.shrug, k),
     fist: mixN(a.fist, b.fist, k),
     R: side('R'),
@@ -121,6 +130,7 @@ const qB = new THREE.Quaternion();
 const mBasis = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
 
 /** Weltrotation eines Knochens setzen (Eltern müssen aktuell sein) */
 function setWorldQuat(bone: THREE.Object3D, world: THREE.Quaternion) {
@@ -588,7 +598,9 @@ function solveArms(b: Body3D, p: P3) {
     const elbowT = arm.elbow ? place(arm.elbow) : null;
     // Griffpunkt liegt vor dem Handgelenk: Versatz Handgelenk→Griff messen, Handgelenk auf „Ziel − Versatz“ setzen.
     // Der Versatz ändert sich von Schritt zu Schritt kaum → konvergiert auch bei gestrecktem oder stark gebeugtem Arm.
-    for (let it = 0; it < 5; it++) {
+    // Abgestützte Hand (stark überstrecktes Handgelenk) pendelt sonst: dort länger und gedämpft nachführen.
+    const steps = arm.wristExt ? 25 : 5;
+    for (let it = 0; it < steps; it++) {
       J[`wrist${side}`].quaternion.identity();
       if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole, p.calmArm);
       else solveChain(b, chain, wristTarget, pole);
@@ -603,7 +615,9 @@ function solveArms(b: Body3D, p: P3) {
       const g = b.grip[side].getWorldPosition(new THREE.Vector3());
       const w = J[`wrist${side}`].getWorldPosition(new THREE.Vector3());
       if (g.distanceToSquared(target) < 1e-6) break;
-      wristTarget.copy(target).sub(g.sub(w));
+      const next = target.clone().sub(g.sub(w));
+      if (it < 5) wristTarget.copy(next);
+      else wristTarget.lerp(next, 0.4);
     }
     // Deltamuskel-Hilfsgelenk: halbe Drehung des Oberarms
     const h = b.delt?.[side];
@@ -634,8 +648,11 @@ export function applyP3(b: Body3D, p: P3) {
   b.root.position.set(0, 0, 0);
   J.pelvis.position.set(...p.pelvis);
   J.pelvis.quaternion.setFromAxisAngle(X, R(p.pitch));
+  if (p.roll) J.pelvis.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Z, R(p.roll)));
+  if (p.yaw) J.pelvis.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, R(p.yaw)));
   // Beugung um die Querachse, Drehung um die eigene Längsachse (je zur Hälfte auf Lenden- und Brustwirbelsäule)
   const tw = new THREE.Quaternion().setFromAxisAngle(Y, R((p.twist ?? 0) * 0.5));
+  if (p.side) tw.multiply(new THREE.Quaternion().setFromAxisAngle(Z, R(p.side * 0.5)));
   J.spine.quaternion.setFromAxisAngle(X, R(p.spine * (1 - (p.curl ?? 0.5)))).multiply(tw);
   J.chest.quaternion.setFromAxisAngle(X, R(p.spine * (p.curl ?? 0.5))).multiply(tw);
   // Kopf: beim Stehen/Beugen Blick halten, im Liegen in Verlängerung des Rumpfs

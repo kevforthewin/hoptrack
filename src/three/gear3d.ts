@@ -9,14 +9,15 @@ import type { Gear } from '../domain/movement';
 import type { FrontGear } from '../domain/movementFront';
 import type { Body3D, JointName } from './human3d';
 import { FRONT_RACK, yz, type Spec3D } from './library3d';
+import { moreGear } from './gearMore';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
 
-const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
-const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
+export const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 const XAX = V(1, 0, 0);
-const gripPos = (b: Body3D, S: 'R' | 'L') => b.grip[S].getWorldPosition(new THREE.Vector3());
+export const gripPos = (b: Body3D, S: 'R' | 'L') => b.grip[S].getWorldPosition(new THREE.Vector3());
 /** Objekt mit y-Achse von a nach c, x quer (Weltachse x) */
 const alignY = (o: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) => {
   const y = c.clone().sub(a).normalize();
@@ -25,7 +26,7 @@ const alignY = (o: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) => {
 };
 
 /** Langhantel entlang x */
-function barbell(mats: Mats, length = 1.9, plateR = 0.2) {
+export function barbell(mats: Mats, length = 1.9, plateR = 0.2) {
   const g = new THREE.Group();
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, length, 16), mats.chrome);
   bar.rotation.z = Math.PI / 2;
@@ -54,7 +55,7 @@ function barbell(mats: Mats, length = 1.9, plateR = 0.2) {
   return shadow(g);
 }
 /** Kurzhantel entlang z (Griffachse): Sechskant-Köpfe mit Gummi */
-function dumbbell(mats: Mats) {
+export function dumbbell(mats: Mats) {
   const g = new THREE.Group();
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), mats.chrome);
   handle.rotation.x = Math.PI / 2;
@@ -121,7 +122,7 @@ function kettlebell(mats: Mats) {
   return shadow(g);
 }
 /** Griff am Gerät: gummierter Zylinder entlang der Griffachse (Kind des Griffpunkts) */
-function handleGrip(mats: Mats) {
+export function handleGrip(mats: Mats) {
   const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.14, 16), mats.pad);
   h.rotation.x = Math.PI / 2;
   return shadow(h);
@@ -137,7 +138,7 @@ interface Ctx {
 type Updater = () => void;
 
 /** Bezugspunkte der Figur in der aktuellen Pose */
-function snap(b: Body3D) {
+export function snap(b: Body3D) {
   const hipC = mid(W(b, 'hipR'), W(b, 'hipL'));
   const neck = W(b, 'neck');
   const shC = mid(W(b, 'shoulderR'), W(b, 'shoulderL'));
@@ -558,9 +559,23 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           add(tube(V(-0.7, y + 0.2, gm.z - 0.1), V(0.7, y + 0.2, gm.z - 0.1), mats, 0.06));
           break;
         }
+        if ('free' in g && g.free) {
+          // Reck: Stange zwischen zwei Säulen seitlich, Rücken bleibt frei sichtbar
+          const y = gm.y;
+          const z = gm.z + (g.neutral ? 0.17 : 0);
+          setPipe(add(pipe(0.016, mats.chrome)), V(-0.74, y, z), V(0.74, y, z));
+          if (g.neutral) for (const S of ['R', 'L'] as const) setPipe(add(pipe(0.018, mats.pad)), V(s0.grips[S].x, y, z), V(s0.grips[S].x, y, gm.z - 0.08));
+          for (const x of [-0.74, 0.74]) {
+            add(tube(V(x, 0.04, z), V(x, y + 0.08, z), mats, 0.07));
+            add(footRail(V(x, 0, z - 0.45), V(x, 0, z + 0.45), mats));
+          }
+          break;
+        }
         // Kraftstation: zwei Säulen hinten, Klimmzugstange oben, Dipgriffe nach vorne, Rückenpolster
         const barY = pull ? gm.y : 2.25;
-        const barZ = pull ? gm.z : s0.hipC.z - 0.1;
+        // Parallelgriffe: kurze Griffe quer unter der Stange
+        const neutral = 'neutral' in g && !!g.neutral;
+        const barZ = pull ? gm.z - (neutral ? 0.1 : 0) : s0.hipC.z - 0.1;
         const postZ = pull ? barZ - 0.38 : s0.hipC.z - 0.5;
         const H = Math.max(barY + 0.12, 2.2);
         for (const x of [-0.42, 0.42]) {
@@ -572,6 +587,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         add(tube(V(-0.45, H, postZ), V(0.45, H, postZ), mats, 0.07));
         const bar = add(pipe(0.016, mats.chrome));
         setPipe(bar, V(-0.62, barY, barZ), V(0.62, barY, barZ));
+        if (neutral) for (const S of ['R', 'L'] as const) setPipe(add(pipe(0.018, mats.pad)), V(s0.grips[S].x, barY, barZ), V(s0.grips[S].x, barY, barZ + 0.2));
         if (pull) {
           add(cushion(V(0, barY - 1.05, postZ + 0.06), V(0, barY - 0.55, postZ + 0.06), 0.28, 0.07, mats));
         } else {
@@ -673,11 +689,21 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           });
           break;
         }
-        const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust', 'pendlay-row'].includes(spec.id);
+        const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust', 'pendlay-row', 'stiff-leg-deadlift', 'deficit-deadlift', 'power-clean'].includes(spec.id);
         // SZ-Curl: kurze Stange mit kleinen Scheiben
-        const bb = add(['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id) ? barbell(mats, 1.2, 0.12) : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2));
+        const bb = add(
+          g.k === 'barbell' && (g.ez || ['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id))
+            ? barbell(mats, 1.2, 0.12)
+            : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2),
+        );
         ups.push(() => {
-          if (spec.id === 'front-squat') bb.position.copy(b.joints.chest.localToWorld(V(...FRONT_RACK)));
+          if (g.k === 'barbell' && g.at === 'elbows') {
+            // Zercher: Stange liegt in den Armbeugen
+            const e = mid(W(b, 'elbowR'), W(b, 'elbowL'));
+            const s = mid(W(b, 'shoulderR'), W(b, 'shoulderL')).sub(e).normalize();
+            const w = mid(W(b, 'wristR'), W(b, 'wristL')).sub(e).normalize();
+            bb.position.copy(e).addScaledVector(s.add(w).normalize(), 0.074);
+          } else if (spec.id === 'front-squat') bb.position.copy(b.joints.chest.localToWorld(V(...FRONT_RACK)));
           else bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
         });
         // Rack Pull: Stange startet auf den Ablagen
@@ -731,10 +757,10 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'dumbbell':
       case 'dumbbells': {
         for (const S of ['R', 'L'] as const) {
-          if (spec.cfg.only && spec.cfg.only.side !== S) continue;
+          if (g.k === 'dumbbell' && g.hand ? g.hand !== 'both' && g.hand !== S : spec.cfg.only && spec.cfg.only.side !== S) continue;
           b.grip[S].add(dumbbell(mats));
         }
-        if (spec.cfg.only && !has('seat')) {
+        if (spec.cfg.only && !has('seat') && !(g.k === 'dumbbell' && g.free)) {
           // Abstützen auf einer Flachbank
           const rest = W(b, spec.cfg.only.side === 'R' ? 'wristL' : 'wristR');
           const top = Math.max(0.1, rest.y - 0.05);
@@ -779,11 +805,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         add(new THREE.Line(cableGeo, new THREE.LineBasicMaterial({ color: 0xb0b0b8 })));
         let bar: THREE.Object3D | null = null;
         // Kabelrudern: V-Griff mit zwei parallelen Handgriffen statt gerader Stange
-        const vgrip = spec.id === 'row-cable';
+        const vgrip = spec.id === 'row-cable' || !!g.v;
         const vRods = vgrip ? [add(pipe(0.014, mats.chrome)), add(pipe(0.014, mats.chrome))] : [];
         if (vgrip) for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip(mats));
         if (g.bar && !vgrip) {
-          const wide = spec.id === 'pulldown';
+          const wide = spec.id === 'pulldown' || !!g.wide;
           bar = add(new THREE.Group());
           const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.54, 14), mats.chrome);
           straight.rotation.z = Math.PI / 2;
@@ -949,9 +975,15 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const d = g.dir ? new THREE.Vector3(0, -g.dir[1], g.dir[0]).normalize() : s0.ankleC.clone().sub(s0.hipC).normalize();
         const plate = add(shadow(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.58, 0.04), mats.base)));
         plate.quaternion.setFromUnitVectors(V(0, 0, 1), d);
-        const moving = spec.id === 'leg-press';
+        const moving = ['leg-press', 'single-leg-press', 'leg-press-calf-raise'].includes(spec.id);
+        const one = spec.id === 'single-leg-press';
         const place = () => {
-          const a = mid(W(b, 'ankleR'), W(b, 'ankleL'));
+          const a = one ? W(b, 'ankleR').setX(0) : mid(W(b, 'ankleR'), W(b, 'ankleL'));
+          // Wadenheben: die Platte liegt am Ballen an, das Sprunggelenk bewegt sich
+          if (spec.id === 'leg-press-calf-raise')
+            a.copy(mid(b.joints.ankleR.localToWorld(V(0, -0.073, 0.13)), b.joints.ankleL.localToWorld(V(0, -0.073, 0.13))))
+              .addScaledVector(d, -0.073)
+              .addScaledVector(V(0, d.z, -d.y), -0.13);
           // Fußsohle: ca. 8 cm vom Sprunggelenk in Richtung Platte; Plattenmitte etwas Richtung Zehen
           const toes = V(0, d.z, -d.y);
           if (toes.y < 0) toes.negate();
@@ -1102,10 +1134,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       }
       case 'cablesSide': {
         // Kabelzug-Station: zwei Türme mit Stapel, Rollen oben, Querträger
-        const hy = g.high ? 2.0 : 0.25;
+        const hy = g.y ?? (g.high ? 2.0 : 0.25);
+        const pz = s0.hipC.z + (g.z ?? -0.05);
         for (const S of ['R', 'L'] as const) {
           const sx = S === 'R' ? -1 : 1;
-          const pulley = V(sx * 1.0, hy, s0.hipC.z - 0.05);
+          const pulley = V(sx * 1.0, hy, pz);
           const len0 = pulley.distanceTo(gripPos(b, S));
           placeStack(V(sx * 1.17, 0, pulley.z), V(-sx, 0, 0), 2.25, () => (pulley.distanceTo(gripPos(b, S)) - len0) * 0.5);
           add(padBox(0.1, 0.14, 0.12, pulley.clone().setX(sx * 1.06), mats)).material = mats.frame;
@@ -1114,13 +1147,15 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           b.grip[S].add(handleGrip(mats));
           ups.push(() => geo.setFromPoints([pulley, gripPos(b, S)]));
         }
-        add(tube(V(-1.17, 2.3, s0.hipC.z - 0.05), V(1.17, 2.3, s0.hipC.z - 0.05), mats, 0.08));
+        add(tube(V(-1.17, 2.3, pz), V(1.17, 2.3, pz), mats, 0.08));
         break;
       }
       case 'smith': {
         // Multipresse: Stange läuft in einem Schlitten an zwei senkrechten Führungen (Kniebeuge: auf dem Rücken, Drücken: in den Händen)
         const barAt = () =>
-          spec.id === 'smith-shoulder-press' ? mid(gripPos(b, 'R'), gripPos(b, 'L')) : b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
+          spec.id === 'smith-shoulder-press' || g.at === 'hands' || g.at === 'hip'
+            ? mid(gripPos(b, 'R'), gripPos(b, 'L'))
+            : b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
         const bb = add(barbell(mats, 2.0, 0.2));
         const bars = sampleK(ctx, barAt);
         const zR = bars.reduce((a, c) => a + c.z, 0) / bars.length;
@@ -1311,7 +1346,12 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const zs = [W(b, 'head').z, W(b, 'ankleR').z, W(b, 'wristR').z];
         const z0 = Math.min(...zs) - 0.2;
         const z1 = Math.max(...zs) + 0.2;
-        const m = add(padBox(0.62, 0.012, z1 - z0, V(0, 0.006, (z0 + z1) / 2), mats));
+        const xs = [W(b, 'head').x, W(b, 'ankleR').x];
+        const m = add(
+          g.k === 'mat' && g.across
+            ? padBox(Math.abs(xs[0] - xs[1]) + 0.4, 0.012, 0.7, V((xs[0] + xs[1]) / 2, 0.006, 0.08), mats)
+            : padBox(0.62, 0.012, z1 - z0, V(0, 0.006, (z0 + z1) / 2), mats),
+        );
         m.material = new THREE.MeshStandardMaterial({ color: 0x2e3a48, roughness: 0.9 });
         break;
       }
@@ -1605,6 +1645,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       default:
+        moreGear(g, { b, spec, mats, s0, add, ups, placeStack });
         break;
     }
   }

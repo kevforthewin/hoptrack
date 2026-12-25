@@ -13,6 +13,7 @@ import { frontJoints, lerpFront, type FrontMovement, type FrontPose } from '../d
 import { SAME_AS } from '../domain/technik';
 import { bodyLine, chain, handOnThigh, handsFixed, hangingBar, pelvisStays, rearFoot, rowTo, shoulderPivot, sled } from './contacts3d';
 import { ANKLE_Y, ballOffset, dist, L, pelvisPos, rad, SH_IN_CHEST, unit } from './dims3d';
+import { moreCfg, MOVES3D } from './moves3d';
 import type { Arm3, Leg3, P3, V3 } from './rig';
 
 // ---------------- Maßstab 2D → 3D ----------------
@@ -134,7 +135,7 @@ export interface Cfg {
   /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
   armPole?: V3;
   reach?: number;
-  /** Dauer eines Zyklus bei Endlosbewegungen (ms) */
+  /** Dauer eines Zyklus (ms): Endlosbewegung bzw. hin und zurück (Standard 3400) */
   period?: number;
   /** Handgelenk seitlich abknicken lassen, damit die Knöchel entlang der Stange liegen (Standard: an; false schaltet ab) */
   wristDev?: boolean;
@@ -177,8 +178,8 @@ function gripAlong(path: V3[], k: number): V3 {
   return unit(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f);
 }
 
-const SIT_STAND: Pose = { root: [96, 182], rootAt: 'ankle', torso: 180, upperArm: 0, forearm: 0, thigh: 180, shin: 180 };
-const SIT_BASE: Pose = { root: [78, 132], rootAt: 'pelvis', torso: 184, upperArm: 0, forearm: 0, thigh: 90, shin: 8 };
+export const SIT_STAND: Pose = { root: [96, 182], rootAt: 'ankle', torso: 180, upperArm: 0, forearm: 0, thigh: 180, shin: 180 };
+export const SIT_BASE: Pose = { root: [78, 132], rootAt: 'pelvis', torso: 184, upperArm: 0, forearm: 0, thigh: 90, shin: 8 };
 
 const CFG: Record<string, Cfg> = {
   // Brust
@@ -360,7 +361,7 @@ function frontArm(fp: FrontPose, seated: boolean) {
   return { lat, up, eLat, eUp, shrug: (fp.shrug ?? 0) * 5, spread: (fp.knee ?? 0) * K };
 }
 
-function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0, pL?: Pose): P3 {
+export function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k = 0, pL?: Pose): P3 {
   const j = joints(p);
   // linke Seite: Gelenke ihrer eigenen Stellung, an das gemeinsame Becken verschoben
   const jL = pL
@@ -605,7 +606,7 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
  * (φ vor der Körperebene). 'straight': Arm fast gestreckt, Ellenbogen minimal gebeugt und führt;
  * 'bent': Ellenbogen 90°, Unterarm zeigt nach vorne (Maschine mit Polstern an den Oberarmen).
  */
-function raiseArm(sx: number, theta: number, o: { phi: number; mode: 'straight' | 'bent'; fwd0?: number; bend?: number; grip: V3 | null }): Arm3 {
+export function raiseArm(sx: number, theta: number, o: { phi: number; mode: 'straight' | 'bent'; fwd0?: number; bend?: number; grip: V3 | null }): Arm3 {
   const t = rad(theta);
   const ph = rad(o.phi);
   // Richtung des Oberarms (x nach außen, y hoch, z vorne); bei θ < 0 (Hand vor dem Körper) bleibt der Arm vorne
@@ -672,7 +673,7 @@ const RAISES: Record<string, (k: number) => P3> = {
 };
 
 /** Außenrotation: Ellenbogen am Körper, Unterarm schwenkt waagerecht nach außen (einseitig, rechts) */
-function extRotation(k: number): P3 {
+export function extRotation(k: number): P3 {
   const base = sideToP3(SIT_STAND, { grip: null, handX: 0.27 });
   // Start: Hand vor dem Bauch (nicht dahinter), Ellenbogen am Körper leicht vorne
   const phi = rad(-40 + 110 * k); // 0 = nach vorne, + = nach außen
@@ -869,6 +870,8 @@ CFG['cable-crunch'] = { handsAt: { space: 'chest', at: [0.07, 0.5, 0.25], pole: 
 CFG['bulgarian-split-squat'] = { ...CFG.lunge, az: 60, adjust: rearFoot({ ankle: [0.47, -0.5], pitch: [165, 165], x: 0.1 }) };
 CFG['russian-twist'] = { handsAt: { space: 'chest', at: [0.05, 0.14, 0.46], pole: [0.7, -1, 0] }, grip: null, fist: 60, share: 1, footX: 0.12, az: 30 };
 
+Object.assign(CFG, moreCfg(CFG));
+
 export interface Spec3D {
   id: string;
   title: string;
@@ -961,10 +964,15 @@ export function spec3D(id: string): Spec3D | undefined {
   const cfg = CFG[id] ?? {};
   // Endlosbewegungen brauchen mehr Stützstellen (Kreisbahnen), k = 1 ist wieder die Startstellung
   const loop = !isFront(m) && !!m.loop;
-  const n = loop ? 49 : RAISES[id] ? 17 : N;
+  const direct = MOVES3D[id] as ((k: number) => P3) | undefined;
+  // lange, mehrstufige Abläufe (Turkish Get-up, Burpee …) feiner auflösen
+  const n = direct && (cfg.period ?? 0) > 4000 ? 193 : loop ? 49 : id in RAISES || direct ? 17 : N;
   const ks = Array.from({ length: n }, (_, i) => i / (n - 1));
   let spec: Spec3D;
-  if (!isFront(m)) {
+  if (direct) {
+    // direkt in 3D beschrieben (moves3d.ts), ohne Umweg über eine 2D-Haltung
+    spec = { id, title: m.title, frames: steadyElbows(ks.map((k) => ({ calmArm: cfg.calmArm, ...direct(k) })), loop), highlight: m.highlight, secondary: m.secondary ?? [], src: m, cfg, loop };
+  } else if (!isFront(m)) {
     const fm = cfg.front ? (BY_ID.get(cfg.front) as FrontMovement | undefined) : undefined;
     const side2d = ks.map((k) => {
       const p = poseAt(m, k);

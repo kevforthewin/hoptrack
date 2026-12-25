@@ -242,3 +242,24 @@ test('Neue Übungen: mit anderem Namen finden, Farmers Walk mit Zeit und Gewicht
   await page.getByRole('button', { name: 'Training beenden' }).click();
   await expect(page.getByText('32 kg · 0:40').first()).toBeVisible();
 });
+
+test('Neue Übungen haben eine eigene 3D-Animation im Tab „Übungen“', async ({ page }) => {
+  await setupNewUser(page);
+  await page.goto('/#/technik');
+  const search = page.getByPlaceholder('Übung oder Muskel suchen');
+  for (const name of ['Burpees', 'Turkish Get-up', 'Farmers Walk']) {
+    await search.fill(name);
+    const tile = page.getByRole('main').getByRole('button', { name, exact: true });
+    // echtes Vorschaubild statt Platzhalter
+    await expect.poll(() => tile.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await tile.click();
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog.getByRole('img', { name: `Bewegung: ${name} – zum Drehen wischen` }).locator('canvas')).toBeVisible();
+    if (process.env.SHOTS) {
+      await page.waitForTimeout(4000);
+      await page.screenshot({ path: `${process.env.SHOTS}/neu-${name.replace(/\W/g, '')}.png` });
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+});

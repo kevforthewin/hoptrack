@@ -33,6 +33,16 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
 1. **Startblickwinkel zeigt die Bewegung.** Bögen in der Waagerechten (Flys) etwas von oben (`el` ≈ 20°), sonst die Standardhöhe.
 2. **Unter der Figur nur das Nötigste.** Die Lizenzangabe der Figur steht kurz in einer Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen.
 
+## Neue Übung anlegen
+
+- **Variante einer vorhandenen Übung:** `like(neueId, vorlage, titel, …)` in `src/domain/moreMovements.ts`, Ansicht/Griff in `moreCfg` (`src/three/moves3d.ts`).
+- **Eigene Bewegung:** `own(…)` für Texte und Gerät, Pose direkt in 3D als `MOVES3D[id] = (k) => P3` (`src/three/moves3d.ts`). Mehrstufige Abläufe über `phases()`.
+- **Neue Geräte:** `src/three/gearMore.ts`.
+- Dazu gehören immer: 2–3 Tipps (`src/domain/exerciseTips.ts`), englische Texte, Vorschaubild (`scripts/render-technik-thumbs.cjs`), wenn sinnvoll Sollwinkel im Biomechanik-Test.
+- **Mehrstufige Abläufe brauchen Zeit** (`period` in ms): Der Qualitätstest misst je Echtzeit-Schritt. Zu schnelle Abläufe rucken auch am Handy.
+- **Hände am Boden und wieder weg:** beide Stellungen in Weltkoordinaten (`toWorld`), sonst springt die Schulter beim Wechsel.
+- Knie auf dem Boden: Zehen gestreckt (`foot` ≈ 170) oder Zehen aufgestellt – nie dazwischen, sonst steckt der Fuß im Boden.
+
 ## Prüfen
 
 - Sollwinkel und Quellen: [biomechanik.md](biomechanik.md), geprüft durch `src/three/biomechanik.test.ts`.
@@ -40,4 +50,5 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
   (größte Längsdrehung je Übung, Knochen und Stelle in der Bewegung).
 - Muskelpunkte statt nur Gelenke: `AUDIT=1 npx vitest run src/three/audit.dbg.test.ts`. Ein `jumpCm` über 10 heißt fast immer: Muskel klappt um.
 - Immer auch von vorne ansehen (`az=0`), nicht nur im Startblickwinkel.
+- **Prüfbögen (schnell):** `/#/dev3d?sheet=1` stellt `window.htSheet(id, [[k, azVersatz, zoom], …])` bereit (`src/dev/DevSheet.tsx`, ein Renderer für viele Übungen).
 - Ansehen: Dev-Server `npx vite --port 5179`, dann `/#/dev3d?id=<übung>&k=<0…1>&az=<Grad>&el=<Grad>&fit=<Zoom>`.
