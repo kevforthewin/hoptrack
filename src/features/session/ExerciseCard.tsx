@@ -6,13 +6,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { loadStep } from '../../domain/loadStep';
 import { ExerciseName } from '../../components/ExerciseName';
 import { applyDeload } from '../../domain/deload';
-import { ArrowLeftRight, Check, ChevronDown, ChevronRight, EyeOff, LineChart, Link2, MoreHorizontal, Rotate3d, StickyNote } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, ChevronRight, EyeOff, LineChart, Link2, MoreHorizontal, Rotate3d } from 'lucide-react';
 import { useTechnik } from '../../components/Technik';
 import { MuscleShot } from '../../components/MuscleShot';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '../../components/ui';
-import { all, db, patch } from '../../local/db';
+import { db, patch } from '../../local/db';
+import { exerciseNoteId } from '../../local/notes';
 import { linkMachines, targetFor, unlinkMachine } from '../../local/queries';
 import { LEVEL_LABEL } from '../../domain/history';
 import { nextAfterTest, type Prescription } from '../../domain/progression';
@@ -22,6 +23,7 @@ import type { Exercise, GymMachine, SetEntry } from '../../model/types';
 import { fmtSet } from './format';
 import { SetBoard, type Saved } from './SetBoard';
 import { SetTable } from './SetTable';
+import { NoteRow } from './NoteRow';
 import { MatchField } from '../gyms/MatchField';
 import { scoreOf } from './setFormat';
 
@@ -54,6 +56,8 @@ interface Props {
   onPickMachine: () => void;
   /** Gerät in diesem Gym anlegen, falls noch keins da ist (Gerät entsteht beim Trainieren) */
   ensureMachine?: () => Promise<GymMachine>;
+  /** Links/Rechts-Paar: Gerät bzw. Übung der anderen Seite – beide teilen sich eine Notiz */
+  pairNoteId?: string;
   /** Links/Rechts-Paar: Machine Matching gilt für beide Seiten (ohne Gym: Match lösen) */
   matchAlso?: (otherGymId: string | undefined) => Promise<void>;
   /** Plan-Übung durch eine andere ersetzen (gibt's hier nicht / nur heute) */
@@ -88,6 +92,7 @@ export function ExerciseCard({
   onClose,
   onPickMachine,
   ensureMachine,
+  pairNoteId,
   matchAlso,
   onReplace,
   onEnd,
@@ -102,8 +107,6 @@ export function ExerciseCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [exercise.id, machine?.id, machine?.weightStepKg, JSON.stringify(prescription), sessionId, side, travel],
   );
-  const noteRow = useLiveQuery(async () => (machine ? (await all('machineNotes')).find((n) => n.machineId === machine.id) : undefined), [machine?.id]);
-  const note = noteRow?.note || undefined;
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState(false);
   const close = () => {
@@ -338,10 +341,13 @@ export function ExerciseCard({
           )}
         </div>
       )}
-      {target && note && (
-        <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug text-slate-300">
-          <StickyNote size={14} className="mt-0.5 shrink-0 text-slate-500" aria-label={tr('Notiz')} /> {note}
-        </p>
+      {/* erst, wenn klar ist, wozu die Notiz gehört: Gerät gewählt oder beim Speichern angelegt */}
+      {target && !needsMachine && (machine || exercise.freeWeight || ensureMachine) && (
+        <NoteRow
+          ids={[...(exercise.freeWeight ? [exerciseNoteId(exercise.id)] : []), ...(machine ? [machine.id] : []), ...(pairNoteId ? [pairNoteId] : [])]}
+          free={exercise.freeWeight}
+          ensureId={ensureMachine && (async () => (await ensureMachine()).id)}
+        />
       )}
 
       {/* Gerät hier noch unbekannt: Ersatz direkt anbieten statt versteckt im Menü – unter den Sets, damit beim ersten Speichern nichts springt */}

@@ -15,8 +15,9 @@ import { muscleSections } from '../../domain/exerciseGroups';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, Field, Modal, PageHeader, StatRow } from '../../components/ui';
-import { all, currentUserId, db, patch, remove, save } from '../../local/db';
+import { all, currentUserId, db, patch, remove } from '../../local/db';
 import { counted, gymMachines, linkMachines, unlinkMachine, type MachineView } from '../../local/queries';
+import { noteFor, saveNote } from '../../local/notes';
 import { MatchField } from './MatchField';
 import { e1rm } from '../../domain/metrics';
 import { fmtNumber } from '../../domain/units';
@@ -184,17 +185,14 @@ export function GymPage() {
 }
 
 function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: boolean; onClose: () => void }) {
-  const note = useLiveQuery(async () => (await all('machineNotes')).find((n) => n.machineId === machine.id), [machine.id]);
+  const note = useLiveQuery(async () => await noteFor([machine.id]), [machine.id]);
   const [text, setText] = useState<string | null>(null);
   const [step, setStep] = useState(String(machine.weightStepKg));
   const [label, setLabel] = useState(machine.label);
   const value = text ?? note?.note ?? '';
 
   const saveAll = async () => {
-    if (text !== null) {
-      if (note) await patch('machineNotes', note.id, { note: text });
-      else if (text.trim()) await save('machineNotes', { machineId: machine.id, note: text });
-    }
+    if (text !== null) await saveNote([machine.id], text);
     const s = Number(step.replace(',', '.'));
     if (mine && s > 0 && s !== machine.weightStepKg) await patch('gymMachines', machine.id, { weightStepKg: s });
     if (mine && label.trim() && label.trim() !== machine.label) await patch('gymMachines', machine.id, { label: label.trim() });
@@ -218,8 +216,8 @@ function MachineModal({ machine, mine, onClose }: { machine: MachineView; mine: 
             onChange={(other) => (other ? linkMachines(machine.id, other.id) : unlinkMachine(machine.id))}
           />
         )}
-        <Field label={tr('Meine Einstellungen (privat)')}>
-          <textarea className="input" rows={2} placeholder="z. B. Sitz 4, Polster 2" value={value} onChange={(e) => setText(e.target.value)} />
+        <Field label={tr('Notiz (nur für dich)')}>
+          <textarea className="input" rows={2} placeholder={tr('z. B. Sitz 4, Polster 2')} value={value} onChange={(e) => setText(e.target.value)} />
         </Field>
         <Field label={tr('Gewichtssprung (kg)')}>
           <input className="input" inputMode="decimal" disabled={!mine} value={step} onChange={(e) => setStep(e.target.value)} />

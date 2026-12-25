@@ -100,7 +100,7 @@ export interface UserGym extends Owned {
   favorite?: boolean;
 }
 
-/** Eigene Notiz zu einem Gerät (Sitz 4, Pins 2 …) */
+/** Eigene Notiz zu einem Gerät (Sitz 4, Pins 2 …); bei Free Weights zur Übung (`machineId` = „ex:…“, src/local/notes.ts) */
 export interface MachineNote extends Owned {
   machineId: string;
   note: string;

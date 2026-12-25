@@ -8,6 +8,7 @@ const CATALOG_IDS = new Set(CATALOG_EXERCISES.map((e) => e.id));
 import { splitSide } from '../domain/exerciseDefaults';
 import type { GymMachine } from '../model/types';
 import { all, patch, remove } from './db';
+import { moveExerciseNote } from './notes';
 import { dedupePlanEntries } from './plans';
 
 const norm = (s: string) =>
@@ -141,6 +142,7 @@ export async function repairExerciseDuplicates(): Promise<number> {
     for (const s of await all('sets')) if (s.exerciseId === e.id) await patch('sets', s.id, { exerciseId: c.id });
     for (const m of await all('gymMachines')) if (m.exerciseId === e.id) await patch('gymMachines', m.id, { exerciseId: c.id });
     for (const p of await all('planDayExercises')) if (p.exerciseId === e.id) await patch('planDayExercises', p.id, { exerciseId: c.id });
+    await moveExerciseNote(e.id, c.id);
     await remove('exercises', e.id);
     n++;
   }
@@ -166,7 +168,10 @@ export async function mergeExercises(fromIds: string[], toId: string, rename?: s
     if (s.exerciseFor && Object.values(s.exerciseFor).some((v) => ids.has(v)))
       await patch('sessions', s.id, { exerciseFor: Object.fromEntries(Object.entries(s.exerciseFor).map(([k, v]) => [k, ids.has(v) ? toId : v])) });
   if (rename) await patch('exercises', toId, { name: rename });
-  for (const id of ids) await remove('exercises', id);
+  for (const id of ids) {
+    await moveExerciseNote(id, toId);
+    await remove('exercises', id);
+  }
   await dedupePlanEntries();
   // gleiche Geräte, die jetzt dieselbe Übung haben, zusammenlegen
   await mergeAllMachineDuplicates();

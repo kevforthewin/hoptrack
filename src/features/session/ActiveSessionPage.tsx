@@ -24,6 +24,7 @@ import { canGoBack, deleteSession } from '../../local/sessions';
 import { reducedMotion, useFlip } from '../../components/motion';
 import { createPortal } from 'react-dom';
 import { lastMachineFor, matchInGym, myGyms, prescriptionOf, travelBaseGym } from '../../local/queries';
+import { exerciseNoteId } from '../../local/notes';
 import { addToDay, dayInGym, removeFromDay } from '../../local/gymPlan';
 import { planDayForGym } from '../../local/dayPlan';
 import { alternativesFor, isCompound } from '../../domain/slots';
@@ -505,6 +506,7 @@ export function ActiveSessionPage() {
     const active = twoSided ? (sidePick?.key === g[0].key ? sidePick.side : auto()) : undefined;
     const u = active ? unitFor(active) : g[0];
     const side = active && own(active);
+    const other = g.length === 2 ? (u === g[0] ? g[1] : g[0]) : undefined;
     const mine = sideSets(u, side);
     const planned = plannedSide(u, side);
     const label = (x: Side) => `${count(x).work}/${count(x).planned}`;
@@ -538,6 +540,7 @@ export function ActiveSessionPage() {
         onClose={focus?.wasDone && groupDone(g) ? closeCard : undefined}
         onPickMachine={() => !travel && setPicking(u)}
         ensureMachine={u.exercise.freeWeight || travel ? undefined : () => createMachine(u)}
+        pairNoteId={other && (other.exercise.freeWeight ? exerciseNoteId(other.exercise.id) : machineOf(other)?.id)}
         matchAlso={
           g.length === 2 && !travel
             ? async (otherGymId) => {

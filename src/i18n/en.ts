@@ -26,8 +26,6 @@ export const en: Record<string, string> = {
   '2 Wochen Training': '2 weeks of training',
   '2–3 Minuten nach großen Übungen wie Beinpresse oder Rudern (Compound), 1–2 Minuten nach kleinen wie Curls (Isolation).':
     '2–3 minutes after big exercises like leg press or rows (compound), 1–2 minutes after small ones like curls (isolation).',
-  'Am Anfang reichen pro Woche 2–3 Trainings und etwa 6 Sets je Muskel, für mehr Muskelaufbau eher 10 oder mehr.':
-    'At the start, 2–3 workouts and about 6 sets per muscle a week are enough; for more muscle growth, rather 10 or more.',
   '3D-Muskelfigur: „Ecorche“ von Galan – CC BY 4.0. Für HopTrack verändert: vereinfacht, an das Skelett der App angepasst, Muskelgruppen eingefärbt.':
     "3D muscle figure: “Ecorche” by Galan – CC BY 4.0. Modified for HopTrack: simplified, fitted to the app's skeleton, muscle groups coloured.",
   '4 Wochen': '4 weeks',
@@ -79,6 +77,8 @@ export const en: Record<string, string> = {
   'Alternativ per E-Mail an': 'Alternatively by email to',
   'Am Anfang normal, aber kein Zeichen für ein gutes Training. Bei stechenden Schmerzen hör auf.':
     'Normal at the start, but not a sign of a good workout. Stop if you feel sharp pain.',
+  'Am Anfang reichen pro Woche 2–3 Trainings und etwa 6 Sets je Muskel, für mehr Muskelaufbau eher 10 oder mehr.':
+    'At the start, 2–3 workouts and about 6 sets per muscle a week are enough; for more muscle growth, rather 10 or more.',
   'Am Ende die Arme nicht ganz durchstrecken – so bleibt die Spannung in der Brust.': "Don't fully lock out your arms at the end – that keeps the tension in your chest.",
   'Am Ende die Hände nach hinten drehen, dann langsam zurück': 'At the end rotate your hands back, then return slowly',
   'Am Ende die Schulterblätter zusammenführen und kurz halten.': 'At the end squeeze your shoulder blades together and hold briefly.',
@@ -343,7 +343,6 @@ export const en: Record<string, string> = {
   'Crunches (Kabel)': 'Cable crunch',
   'Damit der Plan zu dir passt – nicht zu leicht, nicht zu viel.': 'So the plan fits you – not too easy, not too much.',
   'Damit der Rest Timer sichtbar bleibt. Braucht etwas mehr Akku.': 'So the rest timer stays visible. Uses a bit more battery.',
-  'Mach es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.': 'Make it harder bit by bit: first more reps, then more weight.',
   'Damit siehst du Gyms und Geräte, die andere schon eingetragen haben – und deine Trainings sind gesichert.':
     'You’ll see gyms and machines others have already added – and your workouts are backed up.',
   Danach: 'Up next',
@@ -360,7 +359,6 @@ export const en: Record<string, string> = {
   'Das Training erfolgt auf eigene Verantwortung.': 'You train at your own risk.',
   'Das Training und alle Sets werden gelöscht.': 'This workout and all its sets will be deleted.',
   'Das ist kein Plan-Link.': 'That’s not a plan link.',
-  'Nicht jedes Mal geht mehr, das ist normal.': "You won't manage more every time, and that's normal.",
   'Das neue Passwort muss sich vom alten unterscheiden.': 'The new password must be different from the old one.',
   'Das richtige Gewicht': 'The right weight',
   'Das wird dein {0} im {1}: {2}. Deine anderen Gyms bleiben, wie sie sind.': 'This becomes your {0} at {1}: {2}. Your other gyms stay as they are.',
@@ -1134,6 +1132,7 @@ export const en: Record<string, string> = {
   'Lässt Luft für Cardio oder anderen Sport': 'Leaves room for cardio or other sports',
   Löschen: 'Delete',
   'Löschen fehlgeschlagen: {0}': 'Deletion failed: {0}',
+  'Mach es nach und nach schwerer: erst mehr Reps, dann mehr Gewicht.': 'Make it harder bit by bit: first more reps, then more weight.',
   'Mach vor der ersten Übung 1–2 leichte Sets mit etwa der Hälfte deines Gewichts. So übst du gleich die Bewegung.':
     'Before your first exercise, do 1–2 light sets with about half your weight. That also lets you practice the movement.',
   'Machine Matching: dieselbe Maschine wie in …': 'Machine Matching: same machine as in …',
@@ -1147,7 +1146,6 @@ export const en: Record<string, string> = {
   'Matched · anderes Gym': 'Matched · other gym',
   'Matched · {0}': 'Matched · {0}',
   'Mehr Gegengewicht macht es leichter – reduziere es Schritt für Schritt.': 'More counterweight makes it easier – reduce it step by step.',
-  'Mehr kg': 'More kg',
   'Mehr Gewicht als beim Kreuzheben ist möglich – trotzdem sauber bleiben.': 'More weight than in a deadlift is possible – still keep it clean.',
   'Mehr Gewicht: {0}': 'More weight: {0}',
   'Mehr Muskeln, sichtbare Fortschritte': 'More muscle, visible progress',
@@ -1155,13 +1153,13 @@ export const en: Record<string, string> = {
   'Mehr Reps dank Progress {0}': 'More reps thanks to progress {0}',
   'Mehr als eine Stunde': 'More than an hour',
   'Mehr dazu': 'Learn more',
+  'Mehr kg': 'More kg',
   'Mehr Übungen pro Muskel': 'More exercises per muscle',
   'Mehr Übungen und Sets pro Muskel': 'More exercises and sets per muscle',
   'Mehr: Weekly Volume, Teilen': 'More: weekly volume, share',
   'Mehrere Geräte': 'Several machines',
   'Mehrere Gyms': 'Multiple gyms',
   'Mein Plan': 'My plan',
-  'Meine Einstellungen (privat)': 'My settings (private)',
   'Meintest du …?': 'Did you mean …?',
   'Meldung senden': 'Send report',
   'Meldung zu HopTrack': 'Report about HopTrack',
@@ -1270,6 +1268,7 @@ export const en: Record<string, string> = {
   'Neues Passwort (mind. 6 Zeichen)': 'New password (min. 6 characters)',
   'Neues Studio, bekannte Maschine': 'New gym, familiar machine',
   'Nicht an den Griffen festhalten.': "Don't hold on to the handrails.",
+  'Nicht jedes Mal geht mehr, das ist normal.': "You won't manage more every time, and that's normal.",
   'Nicht nach vorne drücken – Bahn bleibt über dem Kopf': 'Don’t press forward – the path stays over your head',
   'Nicht zusammenführen': 'Don’t merge',
   'Nichts gefunden.': 'Nothing found.',
@@ -1294,6 +1293,7 @@ export const en: Record<string, string> = {
   Normal: 'Normal',
   'Normal trainieren': 'Train normally',
   Notiz: 'Note',
+  'Notiz (nur für dich)': 'Note (only for you)',
   'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes, weil sie nur mithelfen. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Ein Synergist kann so auch kräftig werden, wenn er bei vielen Sets mitgearbeitet hat. Bei einseitigen Übungen zählt jede Seite halb.':
     'Working sets only, no warm-ups. The target muscle gets a full set, synergists half, because they only assist. For the bench press that means: chest 1, shoulders and triceps ½ each. So a synergist can turn strong as well if it assisted in many sets. For one-sided exercises each side counts half.',
   'Nur Working Sets, kein Warm-up. Der Zielmuskel bekommt ein ganzes Set, Synergisten ein halbes. Beim Bankdrücken also: Brust 1, Schultern und Trizeps je ½. Mit genug indirekten Sets wird ein Muskel also auch ohne eigene Übung orange. Diese Zählweise passt laut einer großen Auswertung am besten zum echten Muskelwachstum (Pelland et al., 2026), ist aber ein Durchschnitt und kein exakter Wert für jede Übung. Bei einseitigen Übungen zählt jede Seite halb.':
@@ -1745,6 +1745,8 @@ export const en: Record<string, string> = {
   'Starten, Reps antippen, fertig.': 'Start, tap your reps, done.',
   'Starten, Sets speichern, fertig.': 'Start, save sets, done.',
   'Statt {0}': 'Instead of {0}',
+  'Steht an diesem Gerät jedes Mal wieder da.': 'Shows up every time you use this machine.',
+  'Steht bei dieser Übung jedes Mal wieder da, in jedem Gym.': 'Shows up every time you do this exercise, in any gym.',
   'Steht hier genau dieselbe Maschine? Dann gelten dieselben Kilo.': 'Is this the exact same machine? Then the same weights apply.',
   'Steht in der Mail nur ein Link? Tippe darauf und melde dich danach hier mit E-Mail und Passwort an.':
     'Only a link in the email? Tap it, then sign in here with email and password.',
@@ -2079,8 +2081,10 @@ export const en: Record<string, string> = {
   'vor {0} Tagen': '{0} days ago',
   'wie eben': 'same again',
   'wie in anderem Gym': 'as in another gym',
-  'zeigt dir je Übung dein nächstes Ziel.': 'shows you your next target for every exercise.',
+  'z. B. Sitz 4, Polster 2': 'e.g. seat 4, pad 2',
+  'z. B. enger Griff, Bank Stufe 3': 'e.g. close grip, bench level 3',
   'zeigt dir die Bewegung in 3D: aufs Bild tippen.': 'shows you the movement in 3D: tap the picture.',
+  'zeigt dir je Übung dein nächstes Ziel.': 'shows you your next target for every exercise.',
   'zeigt im Plan, ob jeder Muskel genug bekommt.': 'shows in your plan whether every muscle gets enough.',
   'zu wenig': 'too little',
   'zuhause zuletzt {0}': 'at home last {0}',

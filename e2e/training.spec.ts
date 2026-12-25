@@ -605,3 +605,35 @@ test('+ Übung: Muskel-Kacheln und Übungskarten, antippen fügt hinzu, „?“ 
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await expect(page.locator('main h3, section h3').filter({ hasText: 'Hammercurl' })).toHaveCount(1);
 });
+
+test('Notiz auf der Übungskarte: eintragen, bleibt am Gerät, ändern und löschen – Gewicht und Reps rutschen nicht', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  const note = page.getByTestId('note');
+  const weight = page.getByRole('textbox', { name: 'Gewicht' });
+  await expect(note).toContainText('Notiz · z. B. Sitz 4');
+  // erst hinscrollen und warten, bis die Karte fertig eingeblendet ist: Danach darf sich nichts mehr bewegen
+  await note.scrollIntoViewIfNeeded();
+  await note.click({ trial: true });
+  const before = (await weight.boundingBox())!.y;
+
+  await note.click();
+  const sheet = page.getByRole('dialog', { name: 'Notiz' });
+  await sheet.getByRole('textbox', { name: 'Notiz' }).fill('Sitz 4, Polster 2');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(note).toHaveText('Sitz 4, Polster 2');
+  expect((await weight.boundingBox())!.y).toBe(before);
+
+  // Notiz hat das Gerät angelegt: Das erste Set landet am selben, sie bleibt stehen – auch nach Neuladen
+  await saveSet(page);
+  await expect(note).toHaveText('Sitz 4, Polster 2');
+  await page.reload();
+  await expect(note).toHaveText('Sitz 4, Polster 2');
+
+  // leer gespeichert = gelöscht
+  await note.click();
+  await sheet.getByRole('textbox', { name: 'Notiz' }).fill('');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(note).toContainText('Notiz · z. B. Sitz 4');
+});
