@@ -253,6 +253,22 @@ function rubberSleeve(L: Look, len: number) {
   geo.rotateZ(-Math.PI / 2);
   return new THREE.Mesh(geo, L.rubber);
 }
+/** Griff an Maschinen und Kabeln, entlang z und mittig: Gummi mit Wulst, Stahlkappen an den Enden */
+export function rubberGrip(mats: Mats, len = 0.14) {
+  const L = lookOf(mats);
+  const g = new THREE.Group();
+  const s = rubberSleeve(L, len);
+  s.position.x = -len / 2;
+  const caps = new THREE.Mesh(
+    mergeGeometries([-1, 1].map((d) => new THREE.CylinderGeometry(0.0135, 0.0135, 0.006, 20).rotateZ(Math.PI / 2).translate((d * len) / 2, 0, 0))),
+    L.steel,
+  );
+  g.add(s, caps);
+  g.rotation.y = Math.PI / 2;
+  const o = new THREE.Group();
+  o.add(g);
+  return shadow(o);
+}
 /** Latzugstange: ein durchgehendes Rohr, außen weich nach unten gebogen, Gummigriffe an den Enden, Öse in der Mitte */
 export function latBar(mats: Mats) {
   const L = lookOf(mats);

@@ -9,7 +9,8 @@ import type { FrontGear } from '../domain/movementFront';
 import { gripPos, handleGrip, mid, snap, V, W } from './gear3d';
 import type { Body3D } from './human3d';
 import type { Spec3D } from './library3d';
-import { cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tube, type Mats, type Stack } from './parts3d';
+import { cableTo, closeHandle, handOf, hookAt, pullSides, ropeHandle, strapHandle } from './cableEnds';
+import { block, cushion, footRail, hub, padBox, pipe, pulleyWheel, roller, setPipe, shadow, tread, tube, type Mats, type Stack } from './parts3d';
 import { CABLE_EYE, cableBar, weightPlate } from './weights3d';
 
 export interface Api {
@@ -20,6 +21,8 @@ export interface Api {
   add: <T extends THREE.Object3D>(o: T) => T;
   ups: ((k: number) => void)[];
   placeStack: (pos: THREE.Vector3, face: THREE.Vector3, h?: number, drive?: () => number) => Stack;
+  /** Positionen über die Bewegung abtasten (danach wieder Startpose) */
+  sampleK: <T>(f: () => T, ks?: number[]) => T[];
 }
 const UP = new THREE.Vector3(0, 1, 0);
 const disc = (r: number, t: number, mat: THREE.Material) => shadow(new THREE.Mesh(new THREE.CylinderGeometry(r, r, t, 48), mat));
@@ -37,7 +40,7 @@ function flatBench(a: Api, h: number, z: [number, number], x = 0) {
 }
 
 export function moreGear(g: Gear | FrontGear, a: Api) {
-  const { b, spec, mats, s0, add, ups, placeStack } = a;
+  const { b, spec, mats, s0, add, ups, placeStack, sampleK } = a;
   const gripMid = () => mid(gripPos(b, 'R'), gripPos(b, 'L'));
   switch (g.k) {
     case 'pulley': {
@@ -48,21 +51,22 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       // Turm steht hinter der Rolle, vom Körper weg – seitlich oder vor/hinter der Figur
       const rel = p.clone().sub(s0.hipC).setY(0);
       const away = Math.abs(rel.x) > Math.abs(rel.z) ? V(Math.sign(rel.x), 0, 0) : V(0, 0, Math.sign(rel.z) || 1);
-      const wheel = add(disc(0.05, 0.032, mats.chrome));
-      wheel.position.copy(p);
-      if (away.x) wheel.rotation.x = Math.PI / 2;
-      else wheel.rotation.z = Math.PI / 2;
+      add(pulleyWheel(p, away.x ? V(0, 0, 1) : V(1, 0, 0), away, mats, 0.075));
       const len0 = p.distanceTo(target());
       placeStack(p.clone().setY(0).addScaledVector(away, 0.17), away.clone().negate(), Math.max(2.1, p.y + 0.2), () => Math.abs(p.distanceTo(target()) - len0) * 0.5);
-      add(padBox(0.1, 0.13, 0.1, p.clone().addScaledVector(away, 0.07), mats)).material = mats.frame;
-      const geo = new THREE.BufferGeometry().setFromPoints([p, p]);
-      add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xb0b0b8 })));
-      if (end === 'grip') for (const S of g.to === 'both' ? (['R', 'L'] as const) : ([g.to === 'L' ? 'L' : 'R'] as const)) b.grip[S].add(handleGrip(mats));
-      const rods =
-        end === 'rope' || (end === 'grip' && both)
-          ? [0, 1].map(() => add(pipe(end === 'rope' ? 0.012 : 0.008, new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.9 }))))
-          : [];
+      add(block(away.x ? 0.05 : 0.13, 0.15, away.x ? 0.13 : 0.05, p.clone().addScaledVector(away, 0.1), mats.frame));
+      const cable = cableTo(add, mats);
+      const hands = g.to === 'both' ? (['R', 'L'] as const) : ([g.to === 'L' ? 'L' : 'R'] as const);
+      if (end === 'grip') for (const S of hands) b.grip[S].add(handleGrip(mats));
+      const sides = pullSides(
+        sampleK(() => hands.map((S) => handOf(b.grip[S]))),
+        p,
+      );
+      const rope = end === 'rope' ? ropeHandle(add, mats, sides) : null;
+      const close = end === 'grip' && both ? closeHandle(add, mats, sides) : null;
+      const single = end === 'grip' && !both ? strapHandle(add, mats) : null;
       const bar = end === 'bar' ? add(cableBar(mats, gripPos(b, 'R').distanceTo(gripPos(b, 'L')) / 2)) : null;
+      const hook = end === 'cuff' ? hookAt(add, mats) : null;
       let cuff: THREE.Object3D | null = null;
       if (end === 'cuff') {
         cuff = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.07, 24, 1, true), mats.pad)));
@@ -80,18 +84,17 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
           bar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
           e = t.clone().addScaledVector(y, CABLE_EYE);
         }
-        if (rods.length) {
-          e = t.clone().addScaledVector(p.clone().sub(t).normalize(), 0.12);
-          setPipe(rods[0], e, gripPos(b, 'R'));
-          setPipe(rods[1], e, gripPos(b, both ? 'L' : 'R'));
-        }
+        const hs = hands.map((S) => handOf(b.grip[S]));
+        if (rope) e = rope(hs, p);
+        else if (close) e = close([hs[0], hs[1]], p);
+        else if (single) e = single(hs[0], p);
         if (cuff) {
           const an = W(b, 'ankleR');
           cuff.position.copy(t);
           cuff.quaternion.setFromUnitVectors(UP, W(b, 'kneeR').sub(an).normalize());
-          e = t.clone().addScaledVector(p.clone().sub(t).normalize(), 0.055);
+          e = hook!(t.clone().addScaledVector(p.clone().sub(t).normalize(), 0.062), p);
         }
-        geo.setFromPoints([p, e]);
+        cable(p, e);
       });
       break;
     }
@@ -288,7 +291,9 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       add(roller(V(0, kn.y - 0.15, kn.z + 0.1), 0.5, 0.1, mats));
       add(tube(V(0, kn.y - 0.15, kn.z + 0.1), V(0, 0.04, kn.z + 0.1), mats, 0.07));
       for (const dy of [0.1, -0.1]) add(roller(V(0, an.y + dy, an.z + 0.06), 0.42, 0.045, mats));
-      add(padBox(0.44, 0.34, 0.03, V(0, an.y - 0.02, an.z - 0.11), mats)).material = mats.base;
+      const plate = add(tread(0.44, 0.03, 0.34, mats));
+      plate.rotation.x = Math.PI / 2;
+      plate.position.set(0, an.y - 0.02, an.z - 0.11);
       add(tube(V(0, an.y - 0.1, an.z - 0.14), V(0, 0.04, an.z - 0.14), mats, 0.065));
       add(tube(V(0, kn.y - 0.34, kn.z + 0.08), V(0, an.y - 0.22, an.z - 0.12), mats, 0.06));
       add(footRail(V(0, 0, an.z - 0.25), V(0, 0, kn.z + 0.45), mats));

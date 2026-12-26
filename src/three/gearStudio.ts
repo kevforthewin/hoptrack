@@ -3,30 +3,26 @@
  * Mini-Band, Springseil, Battle Ropes, SkiErg, Air Bike, fliegender Ball. Aufbau wie gearMore.ts.
  */
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Gear } from '../domain/movement';
 import type { FrontGear } from '../domain/movementFront';
 import { gripPos, handleGrip, mid, V, W } from './gear3d';
 import type { Api } from './gearMore';
-import { cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tube } from './parts3d';
+import { cableTo, handOf, strapHandle } from './cableEnds';
+import { block, consoleBox, cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tread, tube } from './parts3d';
 import { MEDBALL_R } from './contacts3d';
 import { BALL, PENDULUM, SLAM, WALL_BALL } from './studio3d';
 import { weightPlate } from './weights3d';
 
-interface StudioApi extends Api {
-  /** Positionen über die Bewegung abtasten (danach wieder Startpose) */
-  sampleK: <T>(f: () => T, ks?: number[]) => T[];
-}
 /** schräge Fußplatte unter beiden Füßen */
-function footPlate(a: StudioApi, tilt: number, w = 0.66, d = 0.46) {
-  const plate = a.add(shadow(new THREE.Mesh(new RoundedBoxGeometry(w, 0.035, d, 2, 0.012), a.mats.base)));
+function footPlate(a: Api, tilt: number, w = 0.66, d = 0.46) {
+  const plate = a.add(tread(w, 0.035, d, a.mats));
   plate.rotation.x = THREE.MathUtils.degToRad(tilt);
   plate.position.copy(a.s0.ankleC).add(V(0, -0.093, 0.07).applyAxisAngle(V(1, 0, 0), plate.rotation.x));
   return plate;
 }
 
 /** gibt true zurück, wenn das Teil hier gezeichnet wird */
-export function studioGear(g: Gear | FrontGear, a: StudioApi): boolean {
+export function studioGear(g: Gear | FrontGear, a: Api): boolean {
   const { b, spec, mats, s0, add, ups, placeStack, sampleK } = a;
   switch (g.k) {
     case 'wall': {
@@ -229,7 +225,7 @@ export function studioGear(g: Gear | FrontGear, a: StudioApi): boolean {
       // Wadenmaschine vorgebeugt: Stufe, Unterarmpolster vorne, Polster auf dem unteren Rücken an einem Hebel
       const top = 0.132;
       const z0 = 0.12;
-      add(shadow(new THREE.Mesh(new RoundedBoxGeometry(0.62, top, 0.24, 2, 0.012), mats.base))).position.set(0, top / 2, z0 + 0.12);
+      add(tread(0.62, top, 0.24, mats)).position.set(0, top / 2, z0 + 0.12);
       const el = W(b, 'elbowR');
       const ay = el.y - 0.075;
       add(padBox(0.6, 0.08, 0.34, V(0, ay, el.z + 0.13), mats));
@@ -370,9 +366,9 @@ export function studioGear(g: Gear | FrontGear, a: StudioApi): boolean {
     case 'skiErg': {
       // Säule mit Windrad oben, zwei Zugseile mit Griffen, Standplatte
       const z = s0.hipC.z + 0.72;
-      add(padBox(0.7, 0.03, 1.15, V(0, 0.015, z - 0.45), mats)).material = mats.base;
+      add(tread(0.7, 0.03, 1.15, mats)).position.set(0, 0.015, z - 0.45);
       for (const x of [-0.13, 0.13]) add(tube(V(x, 0.04, z), V(x, 1.75, z), mats, 0.05));
-      add(padBox(0.3, 1.2, 0.05, V(0, 0.95, z), mats)).material = mats.base;
+      add(block(0.3, 1.2, 0.05, V(0, 0.95, z), mats.base));
       const c = V(0, 1.98, z + 0.02);
       const cage = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.16, 48), mats.frame)));
       cage.rotation.x = Math.PI / 2;
@@ -389,15 +385,14 @@ export function studioGear(g: Gear | FrontGear, a: StudioApi): boolean {
         h.rotation.z = (i / 8) * Math.PI * 2;
         fan.add(h);
       }
-      const mon = add(padBox(0.18, 0.12, 0.03, V(0, 1.5, z - 0.06), mats));
-      mon.material = mats.pad;
+      add(consoleBox(V(0, 1.5, z - 0.06), 0.18, 0.13, -1.35, mats, 0.03));
       add(tube(V(-0.22, 1.9, z - 0.13), V(0.22, 1.9, z - 0.13), mats, 0.045));
       const cords = (['R', 'L'] as const).map((S) => {
         b.grip[S].add(handleGrip(mats));
-        return { S, o: add(pipe(0.005, mats.accent)), p: V(S === 'R' ? -0.17 : 0.17, 1.88, z - 0.15) };
+        return { S, cable: cableTo(add, mats), handle: strapHandle(add, mats), p: V(S === 'R' ? -0.17 : 0.17, 1.88, z - 0.15) };
       });
       ups.push((k) => {
-        for (const { S, o, p } of cords) setPipe(o, p, gripPos(b, S));
+        for (const { S, cable, handle, p } of cords) cable(p, handle(handOf(b.grip[S]), p));
         fan.rotation.z = -k * Math.PI * 2;
       });
       break;
