@@ -14,8 +14,9 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Tests und Build laufen gleichzeitig, veröffentlicht wird nur, wenn alles grün ist
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,9 +26,32 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Browser-Tests für echte Abläufe (Einrichtung, Training, Plan bearbeiten)
+
+  # Browser-Tests für echte Abläufe (Einrichtung, Training, Plan bearbeiten), auf vier Rechner verteilt
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
@@ -40,7 +64,7 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    needs: [test, e2e, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
