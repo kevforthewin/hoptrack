@@ -1082,7 +1082,7 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
     },
     'cable-bench-fly': { ...C['db-fly'] },
     'high-cable-fly': { ...C['cable-fly'] },
-    'low-cable-fly': { ...C['cable-fly'], armPole: [1, -0.8, -0.5] },
+    'low-cable-fly': { ...C['cable-fly'] },
     'cable-chest-press': { ...C.press, footX: 0.15, az: 40 },
     'feet-elevated-push-up': { ...C['push-up'], ...pushUp(0.4, [0.55, 0.2], [0.27, 0.03, 0.7], [0.75, 0.4, -0.8]) },
     'hands-elevated-push-up': { ...C['push-up'], ...pushUp(0, [0.94, 0.61], [0.27, 0.45, 0.5], [0.75, 0.4, -0.8]) },

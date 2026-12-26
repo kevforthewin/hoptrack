@@ -166,6 +166,25 @@ it('Fliegende: Schulter bleibt durchgehend auf gleicher Höhe', () => {
   }
 });
 
+it('Fliegende: Ellenbogen bleibt gleich gebeugt, der Arm schwenkt gleichmäßig, Hände enden vor der Brust', () => {
+  const N = 20;
+  for (const id of ['fly', 'cable-fly', 'low-cable-fly', 'high-cable-fly', 'reverse-fly', 'cable-reverse-fly']) {
+    const bend: number[] = [];
+    const dir: THREE.Vector3[] = [];
+    for (let i = 0; i <= N; i++) {
+      pose(id, i / N);
+      const [s, e, w] = [W(b.joints.shoulderL), W(b.joints.elbowL), W(b.joints.wristL)];
+      bend.push(THREE.MathUtils.radToDeg(e.clone().sub(s).angleTo(w.sub(e))));
+      dir.push(e.sub(s));
+    }
+    expect(Math.max(...bend) - Math.min(...bend), id).toBeLessThan(6);
+    const v = dir.slice(1).map((d, i) => d.angleTo(dir[i]));
+    expect(Math.max(...v) / Math.min(...v), id).toBeLessThan(1.5);
+  }
+  pose('fly', 1);
+  expect(W(b.joints.shoulderL).y - W(b.grip.L).y).toBeLessThan(0.12);
+});
+
 it('Schultern ruckeln nicht: das Schlüsselbein bewegt sich gleichmäßig', () => {
   const bad: string[] = [];
   for (const id of TECHNIK_KEYS) {

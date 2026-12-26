@@ -139,7 +139,10 @@ export interface Cfg {
   scap?: number;
   /** Ellenbogenrichtung für Front-Übungen überschreiben (x wird gespiegelt) */
   armPole?: V3;
+  /** Armlänge bei Fliegenden (Anteil), < 1 = Ellenbogen gebeugt */
   reach?: number;
+  /** Fliegende: wie weit vor der Schulter die Hand in der offenen Position ist (m) */
+  open?: number;
   /** Dauer eines Zyklus (ms): Endlosbewegung bzw. hin und zurück (Standard 3400) */
   period?: number;
   /** Handgelenk seitlich abknicken lassen, damit die Knöchel entlang der Stange liegen (Standard: an; false schaltet ab) */
@@ -347,10 +350,10 @@ const CFG: Record<string, Cfg> = {
   // Schulterblattebene: Arme ~25° vor der Körperebene
   'lateral-raise': { base: SIT_STAND, grip: 'neutral', fwd: 0.06, scap: 25, az: 45, el: 24 },
   // Ellenbogen leicht gebeugt und leicht nach unten, Schultern tief, Rücken am Polster; Kamera etwas von oben (Bogen sichtbar)
-  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.94, armPole: [1, -0.6, -0.35], clav: 3, az: 30, el: 22 },
+  fly: { base: { ...SIT_BASE, torso: 186 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.96, clav: 3, az: 30, el: 22 },
   // Ellenbogen zeigen durchgehend nach außen, leicht nach unten/hinten (wie beim Butterfly)
-  'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, armPole: [1, -0.6, -0.35], clav: 4, az: 30 },
-  'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.92, clav: 3, az: 150 },
+  'cable-fly': { base: { ...SIT_STAND, torso: 172 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.95, clav: 4, az: 30 },
+  'reverse-fly': { base: { ...SIT_BASE, torso: 180 }, grip: [0, 1, 0], fwd: 'reach', reach: 0.95, clav: 3, az: 150 },
   shrug: { base: SIT_STAND, grip: 'neutral', fwd: 0.03, az: 160 },
   abductor: { base: SIT_BASE, grip: 'neutral', az: 20 },
   adductor: { base: SIT_BASE, grip: 'neutral', az: 20 },
@@ -559,17 +562,32 @@ export function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k =
 function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
   const base = sideToP3(cfg.base ?? (fm.seated ? SIT_BASE : SIT_STAND), { ...cfg, grip: null }, undefined);
   const fa = frontArm(fp, fm.seated);
+  // Fliegende: Hand auf einem Bogen um die Schulter – gleicher Abstand (Ellenbogenbeugung bleibt fest) und gleichmäßiger Winkel.
+  // Geradlinig von außen nach innen schwenkte der Arm aus der offenen Position ruckartig los.
+  const sweep = (): { hand: V3; pole: V3 } => {
+    const r = L.arm * (cfg.reach ?? 0.9);
+    const at = (p: FrontPose): V3 => {
+      const a = frontArm(p, fm.seated);
+      return unit(a.lat, a.up, Math.sqrt(Math.max((cfg.open ?? 0.09) ** 2, r * r - a.lat * a.lat - a.up * a.up)));
+    };
+    const [a, b] = [at(fm.start), at(fm.end)];
+    const w = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    const [u, v] = [Math.sin((1 - k) * w) / Math.sin(w), Math.sin(k * w) / Math.sin(w)];
+    const d = [0, 1, 2].map((i) => a[i] * u + b[i] * v) as V3;
+    // Ellenbogen zeigt nach hinten-außen und etwas nach unten, immer quer zum Arm
+    return { hand: [d[0] * r, d[1] * r, d[2] * r], pole: unit(d[2], -0.35, -d[0]) };
+  };
   const arm = (s: 'R' | 'L'): Arm3 => {
     const sx = s === 'R' ? -1 : 1;
     const handX = L.shoulderX + fa.lat;
     let fwd = typeof cfg.fwd === 'number' ? cfg.fwd : 0;
-    if (cfg.fwd === 'reach') {
-      const r = L.arm * (cfg.reach ?? 0.9);
-      fwd = Math.sqrt(Math.max(0.0025, r * r - fa.lat * fa.lat - fa.up * fa.up));
-    }
     if (cfg.scap) fwd = Math.max(fwd, Math.max(0, fa.lat) * Math.tan(rad(cfg.scap)));
     let g = gripFor(cfg.grip, 0);
     if (g && s === 'L') g = mirrorX(g);
+    if (cfg.fwd === 'reach') {
+      const { hand, pole } = sweep();
+      return { hand: [sx * (L.shoulderX + hand[0]), hand[1], hand[2]], pole: [sx * pole[0], pole[1], pole[2]], grip: g };
+    }
     // Arme direkt vorgegeben (Schulter-relativ, x nach außen), fester Ellenbogen
     if (cfg.arms) {
       const A = cfg.arms;
@@ -1099,11 +1117,11 @@ export function spec3D(id: string): Spec3D | undefined {
   const view = VIEW[id];
   const cfg: Cfg = { ...CFG[id], ...(view && { az: view[0], el: view[1] ?? 10 }) };
   if (!BOTH.has(id) && (cfg.only || RIGHT.has(id))) cfg.works = 'R';
-  // Endlosbewegungen brauchen mehr Stützstellen (Kreisbahnen), k = 1 ist wieder die Startstellung
+  // Endlosbewegungen und Fliegende brauchen mehr Stützstellen (Kreisbahnen, sonst wird der Arm im Takt schneller und langsamer), k = 1 ist wieder die Startstellung
   const loop = !isFront(m) && !!m.loop;
   const direct = MOVES3D[id] as ((k: number) => P3) | undefined;
   // lange, mehrstufige Abläufe (Turkish Get-up, Burpee …) feiner auflösen
-  const n = direct && (cfg.period ?? 0) > 4000 ? 193 : loop ? 49 : id in RAISES || direct ? 17 : N;
+  const n = direct && (cfg.period ?? 0) > 4000 ? 193 : loop || cfg.fwd === 'reach' || cfg.arc ? 49 : id in RAISES || direct ? 17 : N;
   const ks = Array.from({ length: n }, (_, i) => i / (n - 1));
   let spec: Spec3D;
   if (direct) {
