@@ -50,6 +50,7 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
   im Liegen oder über Kopf „Daumen zum Kopf bzw. Gesicht“ (`THUMB_BACK`). Mit `neutral` schauen die Handflächen dort nach außen (Fehler bei den Fliegenden).
 - **Hängender Arm: Ellenbogen zeigt nach hinten**, nicht zur Seite. Sonst verdreht sich der Oberarm um 90°, der Trizeps wirft Falten.
 - **Hände an der Stange behalten ihre Griffbreite** (`barArm`, `arms.bar`): Handpunkt fest, der Ellenbogen folgt nur einer Richtung.
+- **Arme zittern nicht**: gleichmäßiges Tempo ohne Hin und Her, die ruhende Hand (`only`) bleibt still. Zittert der Oberarm, passt meist die Ellenbogenrichtung nicht oder die Hand liegt außer Reichweite.
 - Steht die Haltung im Namen (sitzend, stehend, liegend), muss das Bild sie zeigen – auch bei eigenen Übungen (`POSTURE` in `exerciseLibrary.ts`).
 
 ## Prüfen

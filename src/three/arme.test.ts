@@ -128,3 +128,29 @@ it('hängende Arme sind nicht in sich verdreht', () => {
   }
   expect(bad).toEqual([]);
 });
+
+it('Arme zittern nicht: gleichmäßiges Tempo, ruhende Hand bleibt still', () => {
+  const N = 60;
+  const bad: string[] = [];
+  for (const id of TECHNIK_KEYS) {
+    const st = spec3D(id)!;
+    // mehrstufige Abläufe wechseln absichtlich das Tempo, die Landmine-Rotation schwingt von Seite zu Seite
+    if (st.loop || (st.cfg.period ?? 0) > 3400 || id === 'landmine-rotation') continue;
+    const Q: Record<string, THREE.Quaternion[]> = {};
+    for (let i = 0; i <= N; i++) {
+      pose(id, i / N);
+      for (const s of ['R', 'L'] as const)
+        for (const n of ['shoulder', 'elbow', 'wrist'] as const) (Q[n + s] ??= []).push(b.joints[`${n}${s}`].getWorldQuaternion(new THREE.Quaternion()));
+    }
+    for (const [n, q] of Object.entries(Q)) {
+      // Grad je Sekunde; einmal beschleunigen und bremsen ist normal, jedes weitere Auf und Ab zählt als Zittern
+      const v = q.slice(1).map((x, i) => (THREE.MathUtils.radToDeg(x.angleTo(q[i])) * N) / 1.7);
+      const change = v.slice(1).reduce((a, x, i) => a + Math.abs(x - v[i]), 0);
+      const shake = change - 2 * Math.max(...v) + v[0] + v[v.length - 1];
+      if (shake > 380) bad.push(`${id} ${n}: ${shake.toFixed(0)}`);
+    }
+    const p = st.frames;
+    if (st.cfg.only && p.some((f) => JSON.stringify(f.L.arm.grip) !== JSON.stringify(p[0].L.arm.grip))) bad.push(`${id}: ruhende Hand dreht sich mit`);
+  }
+  expect(bad).toEqual([]);
+});

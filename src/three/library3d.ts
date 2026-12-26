@@ -318,7 +318,7 @@ const CFG: Record<string, Cfg> = {
   },
   'leg-press': { handX: 0.27, elbowOut: 0.2, grip: 'neutral', footX: 0.15, toeOut: 10, foot: -128, az: 70 },
   'hack-squat': { handX: 0.24, elbowOut: 0.2, grip: 'over', footX: 0.17, toeOut: 12, foot: -12, raise: 0.03, az: 55, adjust: sled([0.83, -0.32], 38, 0.4) },
-  'belt-squat': { grip: 'over', footX: 0.21, toeOut: 18, az: 40, adjust: handsFixed([0.2, 0.98, 0.42], [0.4, -1, -0.4]) },
+  'belt-squat': { grip: 'over', footX: 0.21, toeOut: 18, az: 40, adjust: handsFixed([0.2, 0.98, 0.38], [0.4, -1, -0.4]) },
   'leg-extension': { handX: 0.26, grip: 'neutral', footX: 0.12, az: 60 },
   'leg-curl-seated': { handX: 0.26, grip: 'neutral', footX: 0.12, raise: 0.07, az: 60 },
   'leg-curl-lying': { handX: 0.2, elbowOut: 0.4, grip: 'neutral', footX: 0.1, az: 60 },
@@ -488,7 +488,7 @@ export function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k =
     }
     if (cfg.only && s !== cfg.only.side) {
       const r = cfg.only.rest;
-      arm = { hand: [sx * r.hand[0], r.hand[1], r.hand[2]], pole: r.pole, grip: r.grip ?? g };
+      arm = { hand: [sx * r.hand[0], r.hand[1], r.hand[2]], pole: r.pole, grip: r.grip ?? [0, 0, 1] };
     }
     // Bein
     const footX = (cfg.footX ?? 0.12) + (fa ? fa.spread * 0.5 : 0);
@@ -581,7 +581,7 @@ function frontToP3(fm: FrontMovement, fp: FrontPose, cfg: Cfg, k = 0): P3 {
       return {
         hand: [sx * Math.abs(r.hand[0]), r.hand[1], r.hand[2]],
         pole: unit(sx * Math.abs(r.pole[0]), r.pole[1], r.pole[2]),
-        grip: r.grip ?? g,
+        grip: r.grip ?? [0, 0, 1],
         elbow: r.elbow ? [sx * Math.abs(r.elbow[0]), r.elbow[1], r.elbow[2]] : undefined,
         space: r.space,
       };
@@ -947,6 +947,11 @@ function steadyElbows(frames: P3[], loop = false): P3[] {
     });
     // Arm bleibt die ganze Zeit fast gestreckt (z. B. Kettlebell Swing): keine verlässliche Beugerichtung – unverändert lassen
     if (Math.max(...src.map((x) => x.w)) < 0.3) continue;
+    // Ellenbogen weicht durchgehend zur selben Seite aus: dann gilt genau diese Richtung. Die grobe Vorgabe (zur Seite) zöge den
+    // Oberarm sonst beim Beugen erst hin und dann zurück (Zittern beim Cross Body Hammer Curl)
+    const bent = src.filter((x) => x.w > 0.1);
+    const mean = unit(...([0, 1, 2].map((c) => bent.reduce((a, x) => a + x.pole[c], 0)) as V3));
+    const sure = bent.every((x) => x.pole[0] * mean[0] + x.pole[1] * mean[1] + x.pole[2] * mean[2] > 0.5);
     const poles = arms.map((_, i) => {
       const acc: V3 = [0, 0, 0];
       let sum = 0;
@@ -962,7 +967,7 @@ function steadyElbows(frames: P3[], loop = false): P3[] {
       // gebeugte Bilder behalten ihre eigene Richtung (gewollte Wechsel, z. B. Aufrechtes Rudern), fast gestreckte übernehmen die Umgebung
       const sm = unit(...acc);
       const own = src[i].w;
-      return unit(...([0, 1, 2].map((c) => own * arms[i].pole[c] + (1 - own) * sm[c]) as V3));
+      return unit(...([0, 1, 2].map((c) => own * (sure ? src[i] : arms[i]).pole[c] + (1 - own) * sm[c]) as V3));
     });
     out = out.map((f, i) => ({ ...f, [s]: { ...f[s], arm: { ...f[s].arm, pole: poles[i] } } }));
   }
