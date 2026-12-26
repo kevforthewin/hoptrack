@@ -594,6 +594,23 @@ function halfTurn(q: THREE.Quaternion, armDir: THREE.Vector3, side: Side, out: T
   return out.set(q.x * f, q.y * f, q.z * f, q.w * f + 1).normalize();
 }
 
+/** Halbe Hebung des Oberarms auf dem kürzesten Weg, also seitlich hoch und ohne Eindrehen */
+function sideways(q: THREE.Quaternion, armDir: THREE.Vector3, out: THREE.Quaternion) {
+  const from = armDir.clone().normalize();
+  const to = from.clone().applyQuaternion(q);
+  return out.setFromUnitVectors(from, to.add(from).normalize());
+}
+const half = new THREE.Quaternion();
+
+/** Arm über Kopf: 0 = höchstens waagerecht zum Brustkorb, 1 = klar darüber */
+export function overhead(chest: THREE.Object3D, shoulder: THREE.Object3D, elbow: THREE.Object3D) {
+  const arm = elbowAt.setFromMatrixPosition(elbow.matrixWorld).sub(shoulderAt.setFromMatrixPosition(shoulder.matrixWorld)).normalize();
+  const down = shoulderAt.set(0, -1, 0).transformDirection(chest.matrixWorld);
+  return THREE.MathUtils.smoothstep(THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(arm.dot(down), -1, 1))), 90, 140);
+}
+const elbowAt = new THREE.Vector3();
+const shoulderAt = new THREE.Vector3();
+
 /** Arme per IK auf die Ziele der Pose stellen (Schlüsselbeine müssen schon stehen) */
 function solveArms(b: Body3D, p: P3) {
   const J = b.joints;
@@ -634,6 +651,11 @@ function solveArms(b: Body3D, p: P3) {
     const h = b.delt?.[side];
     if (h) {
       halfTurn(J[`shoulder${side}`].quaternion, J[`elbow${side}`].position, side, h.quaternion);
+      // über Kopf: seitlich hoch statt nach vorn durch, und die gestreckte Schulter liegt enger an
+      const up = overhead(J.chest, J[`shoulder${side}`], J[`elbow${side}`]);
+      sideways(J[`shoulder${side}`].quaternion, J[`elbow${side}`].position, half);
+      h.quaternion.slerp(half, up);
+      h.scale.setScalar(1 - 0.35 * up);
       h.updateMatrixWorld(true);
     }
   }

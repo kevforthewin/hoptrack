@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { Highlight } from '../domain/movement';
 import { loadFile } from './loadFile';
+import { overhead } from './rig';
 
 interface Meta {
   /** Hände sind Teil der Figur (sonst kommen sie von der Hautfigur) */
@@ -67,17 +68,24 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
 
   const f = (c: THREE.Color) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
-  const lift = { value: new THREE.Vector2() };
+  const rig = armUniforms(skeleton);
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.armLift = lift;
+    Object.assign(sh.uniforms, rig.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec2 role;\nattribute float tendon;\nattribute float tenHl;\nattribute float skinPart;\nattribute vec3 stretch;\nuniform vec2 armLift;\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;',
+        '#include <common>\nattribute vec2 role;\nattribute float tendon;\nattribute float tenHl;\nattribute float skinPart;\nattribute vec4 armpit;\nuniform vec4 pitR;\nuniform vec4 pitL;\nuniform vec2 armBone;\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;',
       )
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRole = role; vTen = tendon; vTenHl = tenHl; vSkin = skinPart;')
       .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvRole = role; vTen = tendon; vTenHl = tenHl; vSkin = skinPart;\ntransformed += stretch * (position.x < 0.0 ? armLift.x : armLift.y);',
+        '#include <skinning_vertex>',
+        `#include <skinning_vertex>
+if (armpit.w >= 0.0) {
+  bool isR = position.x < 0.0;
+  vec4 pit = isR ? pitR : pitL;
+  vec4 onArm = bindMatrixInverse * getBoneMatrix(isR ? armBone.x : armBone.y) * bindMatrix * vec4(position + armpit.xyz + pit.xyz * armpit.w, 1.0);
+  transformed = mix(transformed, onArm.xyz, pit.w);
+}`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;')
@@ -94,9 +102,9 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   // Skelett, Griffe und Bewegungen bleiben, Kopf/Hände/Füße unverändert. ?slim=1 zeigt die Originalmasse.
   const slim = (globalThis as { HT_SLIM?: number }).HT_SLIM ?? SLIM;
   if (slim !== 1) slimToBones(g, skeleton, slim);
-  g.setAttribute('stretch', new THREE.BufferAttribute(stretchedArm(g, skeleton, region, regions), 3));
+  g.setAttribute('armpit', new THREE.BufferAttribute(tricepsTop(g, skeleton, region, regions), 4));
   const mesh = new THREE.SkinnedMesh(g, mat);
-  mesh.onBeforeRender = () => lift.value.set(armLift(skeleton, 'R'), armLift(skeleton, 'L'));
+  mesh.onBeforeRender = rig.update;
   mesh.castShadow = true;
   // keine Eigenschatten: überlappende Muskelschichten warfen fleckige Streifen aufeinander
   mesh.receiveShadow = false;
@@ -190,50 +198,79 @@ function tuckArmMuscles(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, regio
 }
 const TUCK = [-0.02, 0.1];
 
-/**
- * Arm über Kopf: der Trizeps ist am Schulterblatt fest und wird gedehnt, also flacher – oben am meisten, am Ellenbogen gar nicht.
- * Ohne das behält sein oberes Ende den vollen Abstand zum Knochen und hängt als Beule unter der Achsel.
- * Ergebnis: Verschiebung je Ecke (Bindpose) bei ganz gehobenem Arm.
- */
-function stretchedArm(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, region: Uint8Array, regions: string[]) {
+/** Achselhöhle vom Schultergelenk aus, im Brustkorb gemessen: [zur Körpermitte, hoch, vor] */
+const PIT = [0.01, -0.1, 0];
+/** Mitte des oberen Trizepsendes in der Bindpose, vom Schultergelenk aus: [zur Körpermitte, hoch, vor] */
+const TOP = [0.045, -0.038, -0.076];
+/** Abschnitt des Oberarms, über den der Trizeps zur Achsel einbiegt (Anteil der Länge) */
+const BEND = [0, 0.6];
+/** die spitz auslaufende Sehne oberhalb davon wird eingezogen, sonst sticht sie unter der Schulter heraus */
+const END = 0.24;
+
+/** Trizeps bei gehobenem Arm, je Ecke: xyz = Sehne einziehen, w = wie weit sie der Achsel folgt (1 = ganz, 0 = bleibt am Oberarm, −1 = kein Trizeps) */
+function tricepsTop(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, region: Uint8Array, regions: string[]) {
   const pos = g.attributes.position.array as Float32Array;
-  const out = new Float32Array(pos.length);
+  const out = new Float32Array(region.length * 4).fill(-1);
   const triceps = regions.indexOf('triceps');
   const p = new THREE.Vector3();
   for (const S of ['R', 'L']) {
-    const [o, e] = ['shoulder', 'elbow'].map((n) =>
-      new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.findIndex((b) => b.name === n + S)].clone().invert()),
-    );
+    const [o, e] = ['shoulder', 'elbow'].map((n) => bindAt(skeleton, n + S));
     const len = o.distanceTo(e);
     const axis = e.sub(o).normalize();
+    const top = new THREE.Vector3(TOP[0] * -Math.sign(o.x), TOP[1], TOP[2]);
     for (let v = 0; v < region.length; v++) {
       if (region[v] !== triceps) continue;
       p.fromArray(pos, v * 3);
       if (Math.sign(p.x) !== Math.sign(o.x)) continue;
-      const t = p.sub(o).dot(axis);
-      const flat = FLAT * (1 - THREE.MathUtils.smoothstep(t / len, 0, 0.75));
-      p.addScaledVector(axis, -t)
-        .multiplyScalar(-flat)
-        .toArray(out, v * 3);
+      const t = p.sub(o).dot(axis) / len;
+      // Abstand zur Mitte des oberen Endes, quer zum Arm
+      p.sub(top).addScaledVector(axis, -p.dot(axis));
+      p.multiplyScalar(-0.7 * (1 - THREE.MathUtils.smoothstep(t, 0, END + 0.1)))
+        .addScaledVector(axis, Math.max(0, END - t) * len * 0.9)
+        .toArray(out, v * 4);
+      out[v * 4 + 3] = 1 - THREE.MathUtils.smoothstep(t, BEND[0], BEND[1]);
     }
   }
   return out;
 }
-const FLAT = 0.45;
+const bindAt = (skeleton: THREE.Skeleton, n: string) =>
+  new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.findIndex((b) => b.name === n)].clone().invert());
 
-/** wie weit der Oberarm gegenüber dem Brustkorb gehoben ist: 0 = hängt bis schräg nach vorn, 1 = über Kopf */
-function armLift(skeleton: THREE.Skeleton, S: 'R' | 'L') {
-  const bone = (n: string) => skeleton.getBoneByName(n)!;
-  const at = (n: string, to: THREE.Vector3) => to.setFromMatrixPosition(bone(n).matrixWorld);
-  const arm = at(`elbow${S}`, tmpA)
-    .sub(at(`shoulder${S}`, tmpB))
-    .normalize();
-  const up = tmpB.set(0, 1, 0).transformDirection(bone('chest').matrixWorld);
-  return THREE.MathUtils.smoothstep(THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-arm.dot(up), -1, 1))), 50, 150);
+/**
+ * Arm über Kopf: der lange Kopf des Trizeps entspringt unter dem Schultergelenk und läuft aus der Achsel zum Ellenbogen.
+ * Je höher der Arm, desto mehr folgt das obere Ende der Achsel – sonst steht es als spitze Beule außen am Arm.
+ */
+function armUniforms(skeleton: THREE.Skeleton) {
+  const sides = (['R', 'L'] as const).map((S) => {
+    const bone = (n: string) => skeleton.bones.find((b) => b.name === n)!;
+    const m = S === 'R' ? 1 : -1;
+    const shoulder = bone(`shoulder${S}`);
+    return {
+      shoulder,
+      elbow: bone(`elbow${S}`),
+      chest: bone('chest'),
+      inverse: skeleton.boneInverses[skeleton.bones.indexOf(shoulder)],
+      top: bindAt(skeleton, `shoulder${S}`).add(new THREE.Vector3(TOP[0] * m, TOP[1], TOP[2])),
+      pit: new THREE.Vector3(PIT[0] * m, PIT[1], PIT[2]),
+      out: new THREE.Vector4(),
+    };
+  });
+  const to = new THREE.Vector3(),
+    at = new THREE.Vector3(),
+    q = new THREE.Quaternion(),
+    toBind = new THREE.Matrix4();
+  const update = () => {
+    for (const s of sides) {
+      at.setFromMatrixPosition(s.shoulder.matrixWorld);
+      at.add(to.copy(s.pit).applyQuaternion(s.chest.getWorldQuaternion(q)));
+      // in die Bindpose des Oberarms zurückrechnen: dort wird verschoben
+      at.applyMatrix4(toBind.multiplyMatrices(s.shoulder.matrixWorld, s.inverse).invert()).sub(s.top);
+      s.out.set(at.x, at.y, at.z, overhead(s.chest, s.shoulder, s.elbow));
+    }
+  };
+  const index = (S: string) => skeleton.bones.findIndex((b) => b.name === `shoulder${S}`);
+  return { update, uniforms: { pitR: { value: sides[0].out }, pitL: { value: sides[1].out }, armBone: { value: new THREE.Vector2(index('R'), index('L')) } } };
 }
-const tmpA = new THREE.Vector3();
-const tmpB = new THREE.Vector3();
-
 /** Muskelmasse um den Faktor k (z. B. 0,85) zu den Knochenachsen ziehen */
 function slimToBones(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, k: number) {
   const bones = skeleton.bones;
