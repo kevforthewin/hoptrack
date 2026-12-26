@@ -67,13 +67,18 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
 
   const f = (c: THREE.Color) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.0, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+  const lift = { value: new THREE.Vector2() };
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.armLift = lift;
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec2 role;\nattribute float tendon;\nattribute float tenHl;\nattribute float skinPart;\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;',
+        '#include <common>\nattribute vec2 role;\nattribute float tendon;\nattribute float tenHl;\nattribute float skinPart;\nattribute vec3 stretch;\nuniform vec2 armLift;\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRole = role; vTen = tendon; vTenHl = tenHl; vSkin = skinPart;');
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvRole = role; vTen = tendon; vTenHl = tenHl; vSkin = skinPart;\ntransformed += stretch * (position.x < 0.0 ? armLift.x : armLift.y);',
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vRole;\nvarying float vTen;\nvarying float vTenHl;\nvarying float vSkin;')
       .replace(
@@ -89,7 +94,9 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   // Skelett, Griffe und Bewegungen bleiben, Kopf/Hände/Füße unverändert. ?slim=1 zeigt die Originalmasse.
   const slim = (globalThis as { HT_SLIM?: number }).HT_SLIM ?? SLIM;
   if (slim !== 1) slimToBones(g, skeleton, slim);
+  g.setAttribute('stretch', new THREE.BufferAttribute(stretchedArm(g, skeleton, region, regions), 3));
   const mesh = new THREE.SkinnedMesh(g, mat);
+  mesh.onBeforeRender = () => lift.value.set(armLift(skeleton, 'R'), armLift(skeleton, 'L'));
   mesh.castShadow = true;
   // keine Eigenschatten: überlappende Muskelschichten warfen fleckige Streifen aufeinander
   mesh.receiveShadow = false;
@@ -182,6 +189,50 @@ function tuckArmMuscles(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, regio
   }
 }
 const TUCK = [-0.02, 0.1];
+
+/**
+ * Arm über Kopf: der Trizeps ist am Schulterblatt fest und wird gedehnt, also flacher – oben am meisten, am Ellenbogen gar nicht.
+ * Ohne das behält sein oberes Ende den vollen Abstand zum Knochen und hängt als Beule unter der Achsel.
+ * Ergebnis: Verschiebung je Ecke (Bindpose) bei ganz gehobenem Arm.
+ */
+function stretchedArm(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, region: Uint8Array, regions: string[]) {
+  const pos = g.attributes.position.array as Float32Array;
+  const out = new Float32Array(pos.length);
+  const triceps = regions.indexOf('triceps');
+  const p = new THREE.Vector3();
+  for (const S of ['R', 'L']) {
+    const [o, e] = ['shoulder', 'elbow'].map((n) =>
+      new THREE.Vector3().setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.findIndex((b) => b.name === n + S)].clone().invert()),
+    );
+    const len = o.distanceTo(e);
+    const axis = e.sub(o).normalize();
+    for (let v = 0; v < region.length; v++) {
+      if (region[v] !== triceps) continue;
+      p.fromArray(pos, v * 3);
+      if (Math.sign(p.x) !== Math.sign(o.x)) continue;
+      const t = p.sub(o).dot(axis);
+      const flat = FLAT * (1 - THREE.MathUtils.smoothstep(t / len, 0, 0.75));
+      p.addScaledVector(axis, -t)
+        .multiplyScalar(-flat)
+        .toArray(out, v * 3);
+    }
+  }
+  return out;
+}
+const FLAT = 0.45;
+
+/** wie weit der Oberarm gegenüber dem Brustkorb gehoben ist: 0 = hängt bis schräg nach vorn, 1 = über Kopf */
+function armLift(skeleton: THREE.Skeleton, S: 'R' | 'L') {
+  const bone = (n: string) => skeleton.getBoneByName(n)!;
+  const at = (n: string, to: THREE.Vector3) => to.setFromMatrixPosition(bone(n).matrixWorld);
+  const arm = at(`elbow${S}`, tmpA)
+    .sub(at(`shoulder${S}`, tmpB))
+    .normalize();
+  const up = tmpB.set(0, 1, 0).transformDirection(bone('chest').matrixWorld);
+  return THREE.MathUtils.smoothstep(THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-arm.dot(up), -1, 1))), 50, 150);
+}
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
 
 /** Muskelmasse um den Faktor k (z. B. 0,85) zu den Knochenachsen ziehen */
 function slimToBones(g: THREE.BufferGeometry, skeleton: THREE.Skeleton, k: number) {
