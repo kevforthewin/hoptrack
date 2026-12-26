@@ -148,6 +148,78 @@ export function phases(k: number, ks: [number, P3][]): P3 {
   const t = Math.min(1, Math.max(0, (k - ks[i][0]) / (ks[i + 1][0] - ks[i][0])));
   return { ...blendPose(ks[i][1], ks[i + 1][1], mix(t, smooth(t), 0.75)), wristDev: false };
 }
+/**
+ * Wie `phases`, aber in einem Zug: läuft mit Schwung durch die Stellungen, statt an jeder abzubremsen (Sprünge, Burpee).
+ * Je Zahl eine monotone Kurve, also kein Überschwingen (Füße bleiben am Boden). Arme aller Stellungen im selben System angeben.
+ */
+export function flow(k: number, ks: [number, P3][]): P3 {
+  const T = ks.map((x) => x[0]);
+  const near = T.reduce((n, t, i) => (Math.abs(t - k) < Math.abs(T[n] - k) ? i : n), 0);
+  const run = (vs: unknown[], key = ''): unknown => {
+    if (['toe', 'wristExt'].includes(key)) vs = vs.map((x) => x ?? 0);
+    if (vs.every((x) => typeof x === 'number')) return curve(k, T, vs as number[]);
+    const v = vs[near];
+    if (!v || typeof v !== 'object' || vs.some((x) => !x || typeof x !== 'object')) return v;
+    if (Array.isArray(v)) return v.map((_, c) => run(vs.map((x) => (x as unknown[])[c])));
+    const keys = new Set(vs.flatMap((x) => Object.keys(x as object)));
+    return Object.fromEntries(
+      [...keys].map((c) => [
+        c,
+        run(
+          vs.map((x) => (x as Record<string, unknown>)[c]),
+          c,
+        ),
+      ]),
+    );
+  };
+  return { ...(run(ks.map((x) => x[1])) as P3), wristDev: false };
+}
+/** monotone Kurve (PCHIP) durch die Werte y zu den Zeiten T, Anfang und Ende in Ruhe */
+function curve(k: number, T: number[], y: number[]): number {
+  let i = 0;
+  while (i < T.length - 2 && k > T[i + 1]) i++;
+  const h = T[i + 1] - T[i];
+  const t = Math.min(1, Math.max(0, (k - T[i]) / h));
+  const slope = (j: number) => {
+    if (j === 0 || j === y.length - 1) return 0;
+    const [ha, hb] = [T[j] - T[j - 1], T[j + 1] - T[j]];
+    const [a, b] = [(y[j] - y[j - 1]) / ha, (y[j + 1] - y[j]) / hb];
+    return a * b <= 0 ? 0 : (3 * (ha + hb)) / ((2 * hb + ha) / a + (hb + 2 * ha) / b);
+  };
+  const [t2, t3] = [t * t, t * t * t];
+  return (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h * slope(i) + (3 * t2 - 2 * t3) * y[i + 1] + (t3 - t2) * h * slope(i + 1);
+}
+/** Beinwinkel [Oberschenkel, Unterschenkel] einer Pose (0 = unten, 90 = vorne), Knie nach vorn */
+function legAngles(p: P3, s: S): [number, number] {
+  const { hip } = trunk(p);
+  const [dy, dz] = [p[s].leg.ankle[1] - hip[0], p[s].leg.ankle[2] - hip[1]];
+  const d = Math.min(Math.hypot(dy, dz), (L.thigh + L.shin) * 0.9999);
+  const th = (Math.atan2(dz, -dy) + Math.acos((L.thigh ** 2 + d * d - L.shin ** 2) / (2 * L.thigh * d))) * (180 / Math.PI);
+  const kn = go(hip, th, L.thigh);
+  return [th, Math.atan2(p[s].leg.ankle[2] - kn[1], kn[0] - p[s].leg.ankle[1]) * (180 / Math.PI)];
+}
+/** Beine in der Luft: Knie und Hüfte strecken sich gleichmäßig über ihre Winkel (über die Fußlage schnappt das Knie beim Durchstrecken).
+ *  from, to: nur zwischen diesen Phasen, davor und danach führt der Fuß (Abdruck und Landung) */
+function swingLegs(p: P3, k: number, ks: [number, P3][], from = -1, to = 2): P3 {
+  if (k <= ks[0][0] || k >= ks[ks.length - 1][0]) return p;
+  const T = ks.map((x) => x[0]);
+  const { hip } = trunk(p);
+  const leg = (s: S): Leg3 => {
+    const a = ks.map((x) => legAngles(x[1], s));
+    const [th, sh] = [0, 1].map((c) =>
+      curve(
+        k,
+        T,
+        a.map((x) => x[c]),
+      ),
+    );
+    const an = go(go(hip, th, L.thigh), sh, L.shin);
+    const w = smooth(Math.min(1, Math.max(0, Math.min(k - from, to - k) / 0.03)));
+    const [x, y, z] = p[s].leg.ankle;
+    return { ...p[s].leg, ankle: [x, mix(y, an[0], w), mix(z, an[1], w)] };
+  };
+  return { ...p, R: { ...p.R, leg: leg('R') }, L: { ...p.L, leg: leg('L') } };
+}
 /** freier Arm relativ zur Schulter, Ellenbogen über die Beugerichtung */
 export const freeArm = (s: S, hand: V3, pole: V3, grip: V3 = [0, 0, 1]): Arm3 => ({ hand: [sg(s) * (L.shoulderX + hand[0]), hand[1], hand[2]], pole: at(s, pole), grip });
 /** Hände am Boden (Liegestütz) */
@@ -859,7 +931,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     for (const s of ['R', 'L'] as const) heels[s] = { ...heels[s], leg: onToes(s, 0.14, 0.13, 38) };
     const fly = shift(stance(178, 196, 172), 0.02, 0);
     for (const s of ['R', 'L'] as const) fly[s] = { ...fly[s], leg: onToes(s, 0.16, 0.13, 14) };
-    return phases(k, [
+    return flow(k, [
       [0, hung(stance(114, 249, 164), 0.13)],
       [0.16, hung(stance(128, 208, 174), 0.15)],
       [0.25, { ...hung(heels, 0.165), shrug: 12 }],
@@ -923,41 +995,56 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
   },
   burpee: (k) => {
     const back: V3 = [0.6, 0.2, -1];
-    const low = (p: P3): P3 => ({ ...withArms(p, (s) => palm(s, 0.27, 0.46, back)), fist: 10 });
+    const low = (p: P3): P3 => ({ ...withArms(p, (s) => palm(s, 0.28, 0.44, back)), fist: 10 });
     const free =
       (h: V3, pole: V3, grip: V3 = [0, 0, 1]) =>
       (p: P3) =>
         toWorld({ ...withArms(p, (s) => freeArm(s, h, pole, grip)), fist: 15 });
-    const tall = free([0.05, -0.61, 0.08], back)(stance(180, 180, 180, 0.13));
-    // tief zum Boden greifen: Knie zwischen den Armen, Brust darüber
-    const squat = body({ hip: [0.42, -0.13], pitch: 66, spine: 4, arm: noArm, leg: (s) => onToes(s, 0.12, 0.1, 30, [0, 0, 1]) });
+    const tall = free([0.05, -0.61, 0.08], back)(stance(180, 180, 180, 0.115));
+    // Hocke: Hände kurz vor den Füßen, Knie an der Brust. Hierhin springen die Füße auch zurück
+    const crouch = low(body({ hip: [0.54, -0.13], pitch: 80, spine: 8, arm: noArm, leg: (s) => onToes(s, 0.115, 0.13, 24, [0, 0, 1]) }));
     const plank = (y: number) => {
-      const p = shift(plankPose(-0.7, y), 0, -0.22);
-      return { ...p, pelvis: [0, p.pelvis[1] + 0.055, p.pelvis[2] + 0.035] as V3 };
+      const p = shift(plankPose(-0.7, y), 0, -0.24);
+      return low({ ...p, pelvis: [0, p.pelvis[1] + 0.055, p.pelvis[2] + 0.035] });
     };
-    // Beine springen fast gestreckt zurück und vor, Hüfte oben, Knie bleiben deutlich über dem Boden
-    const hop = body({ hip: [0.7, -0.17], pitch: 102, spine: 4, arm: noArm, leg: (s) => ({ ankle: [sg(s) * 0.11, 0.2, -0.68], pole: [0, -0.4, 1], foot: 58, yaw: 0, toe: 30 }) });
-    const dip = free([0.09, -0.5, 0.16], back)(stance(154, 226, 156, 0.13));
-    const air = free([0.05, 0.57, 0.18], [0.9, 0, 0.3], [0, 0, -1])(shift(stance(180, 180, 180, 0.12), 0.24, 0));
-    for (const s of ['R', 'L'] as const) air[s] = { ...air[s], leg: { ...air[s].leg, foot: 50, ankle: [sg(s) * 0.12, 0.33, -0.01] } };
-    const swing = free([0.07, -0.1, 0.5], [0.8, -0.4, 0], [0, 1, 0])(stance(176, 190, 174, 0.13));
-    // Landung: Arme sinken vorne wieder herunter
-    const down = free([0.09, -0.1, 0.5], [0.8, -0.4, 0], [0, 1, 0])(stance(170, 200, 168, 0.13));
-    return phases(k, [
+    // beide Füße in der Luft, Hüfte oben, Hände tragen; Beine fast gestreckt, sonst sieht es nach Krabbeln aus
+    const flight = (hip: YZ, pitch: number, y: number, z: number, foot: number) =>
+      low(body({ hip, pitch, spine: 6, arm: noArm, leg: (s) => ({ ankle: [sg(s) * 0.11, y, z], pole: [0, 0, 1], foot, yaw: 0, toe: 20 }) }));
+    const kick = flight([0.74, -0.12], 106, 0.2, -0.74, 50);
+    const tuck = flight([0.8, -0.05], 114, 0.2, -0.33, 34);
+    const rise = free([0.06, -0.5, 0.32], back)(stance(146, 246, 146, 0.115));
+    // Hände drehen beim Abheben erst halb, sonst schnappt der Unterarm um
+    for (const s of ['R', 'L'] as const) rise[s] = { ...rise[s], arm: { ...rise[s].arm, grip: at(s, [-0.7, 0, 0.7]) } };
+    const toes = (p: P3, y: number, foot: number): P3 => {
+      const q = shift(p, y, 0);
+      const leg = (s: S): Leg3 => ({ ...q[s].leg, ...onToes(s, 0.115, 0.13, foot), yaw: q[s].leg.yaw });
+      return { ...q, R: { ...q.R, leg: leg('R') }, L: { ...q.L, leg: leg('L') } };
+    };
+    const off = free([0.06, 0.3, 0.46], [0.8, -0.6, -0.3], [0, 0.6, -0.8])(toes(stance(170, 194, 173, 0.115), 0.075, 42));
+    const air = free([0.05, 0.57, 0.18], [0.9, 0, 0.3], [0, 0, -1])(shift(stance(180, 180, 180, 0.115), 0.24, 0));
+    for (const s of ['R', 'L'] as const) air[s] = { ...air[s], leg: { ...air[s].leg, foot: 50, ankle: [sg(s) * 0.115, 0.33, -0.01] } };
+    const land = free([0.07, 0.2, 0.5], [0.8, -0.4, 0.1], [0, 0.6, -0.8])(toes(stance(174, 192, 174, 0.115), 0.06, 34));
+    const soft = free([0.09, -0.3, 0.42], [0.8, -0.4, 0], [0, 1, 0])(stance(160, 218, 160, 0.115));
+    const ks: [number, P3][] = [
       [0, tall],
-      [0.14, low(squat)],
-      [0.22, low(hop)],
-      [0.345, low(plank(0.5))],
-      [0.42, low(plank(0.22))],
-      [0.5, low(plank(0.5))],
-      [0.605, low(hop)],
-      [0.675, low(squat)],
-      [0.745, dip],
-      [0.805, swing],
-      [0.875, air],
-      [0.945, down],
+      [0.14, crouch],
+      [0.195, kick],
+      [0.24, plank(0.5)],
+      [0.335, plank(0.2)],
+      [0.425, plank(0.5)],
+      [0.485, tuck],
+      [0.54, crouch],
+      [0.602, rise],
+      [0.685, off],
+      [0.725, air],
+      [0.77, land],
+      [0.825, soft],
+      [0.91, tall],
       [1, tall],
-    ]);
+    ];
+    // in der Luft: Sprung nach hinten, wieder nach vorn und nach oben
+    const p = swingLegs(swingLegs(flow(k, ks), k, ks.slice(1, 4), 0.175), k, ks.slice(5, 8));
+    return swingLegs(p, k, ks.slice(8, 13), 0.668, 0.785);
   },
   'box-jump': (k) => {
     const free = (h: V3, pole: V3, grip?: V3) => (p: P3) => ({ ...withArms(p, (s) => freeArm(s, h, pole, grip)), fist: 25 });
@@ -969,7 +1056,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     const tall = free(down, back)(stance(180, 180, 180, 0.13));
     const dip = free([0.08, -0.54, -0.25], back)(stance(142, 238, 154, 0.13));
     const off = free([0.05, -0.12, 0.58], fwd, [0, 1, 0])(shift(stance(172, 186, 176, 0.13), 0.075, 0.06));
-    for (const s of ['R', 'L'] as const) off[s] = { ...off[s], leg: onToes(s, 0.13, 0.13, 45) };
+    for (const s of ['R', 'L'] as const) off[s] = { ...off[s], leg: onToes(s, 0.13, 0.13, 43) };
     // Flug: Knie angezogen, Füße gehen über die Kante
     const fly = free(
       [0.05, 0.0, 0.6],
@@ -986,7 +1073,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
     const lift = hangs(
       body({ hip: [0.93, 0.0], pitch: 8, arm: noArm, leg: (s) => (s === 'L' ? flat('L', 0.13, 0, 8) : { ankle: [-0.13, 0.6, 0.12], pole: [0, 0, 1], foot: 20, yaw: 6 }) }),
     );
-    return phases(k, [
+    return flow(k, [
       [0, tall],
       [0.12, dip],
       [0.2, off],
@@ -1271,11 +1358,11 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
     'bird-dog': { az: -70 },
     'landmine-rotation': { az: 40, el: 14 },
     // Ganzkörper
-    'power-clean': { az: 55, period: 7000 },
+    'power-clean': { az: 55, period: 5000 },
     thruster: { az: 40 },
     'turkish-get-up': { ...only(), az: 60, period: 16000 },
-    burpee: { az: 65, period: 8800 },
-    'box-jump': { az: 65, period: 6500 },
+    burpee: { az: 65, period: 4850 },
+    'box-jump': { az: 65, period: 4800 },
     'sled-push': { az: 115, period: 1100 },
   };
 }
