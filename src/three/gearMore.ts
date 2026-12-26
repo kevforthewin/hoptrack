@@ -12,13 +12,13 @@ import type { Spec3D } from './library3d';
 import { cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tube, type Mats, type Stack } from './parts3d';
 import { weightPlate } from './weights3d';
 
-interface Api {
+export interface Api {
   b: Body3D;
   spec: Spec3D;
   mats: Mats;
   s0: ReturnType<typeof snap>;
   add: <T extends THREE.Object3D>(o: T) => T;
-  ups: (() => void)[];
+  ups: ((k: number) => void)[];
   placeStack: (pos: THREE.Vector3, face: THREE.Vector3, h?: number, drive?: () => number) => Stack;
 }
 const UP = new THREE.Vector3(0, 1, 0);

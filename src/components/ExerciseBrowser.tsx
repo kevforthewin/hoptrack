@@ -2,13 +2,15 @@ import { tr, trName } from '../i18n';
 /**
  * Übungsauswahl zum Durchblättern – überall gleich (Training „+ Übung“, Plan, Übung tauschen, Gerät anlegen):
  *  oben Muskel-Kacheln zum Wischen (die zum Trainingstag passenden zuerst), darunter große Karten mit der 3D-Figur.
+ *  Chips darunter: nur Langhantel, Kurzhantel, Maschine … (`GearChips`, auch im Tab „Übungen“).
  *  Antippen = auswählen, „?“ = Technik ansehen. Varianten („Maschine · Kabel · KH“) als Chips unter dem Namen.
  * Mit Suchbegriff: alle Treffer als Karten.
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, HelpCircle } from 'lucide-react';
 import type { Exercise, Split } from '../model/types';
-import { muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
+import { type ExerciseGear, GEAR_FILTERS, gearOf, gearsIn } from '../domain/exerciseGear';
+import { browseGroup, muscleSections, variantGroups, type VariantGroup } from '../domain/exerciseGroups';
 import { matchesExercise } from '../domain/exerciseSearch';
 import { technikFor } from '../domain/technik';
 import { SearchField } from './MuscleAccordion';
@@ -52,14 +54,18 @@ export function ExerciseBrowser({
 }) {
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
+  const [gear, setGear] = useState<ExerciseGear | null>(null);
   const sections = useMemo(() => {
-    const all = muscleSections(exercises);
+    const all = muscleSections(gear ? exercises.filter((e) => gearOf(e) === gear) : exercises);
     // passend zum Trainingstag zuerst
     return prefer ? [...all.filter((s) => s.split === prefer), ...all.filter((s) => s.split !== prefer)] : all;
-  }, [exercises, prefer]);
+  }, [exercises, prefer, gear]);
   const [muscle, setMuscle] = useState<string | null>(null);
   const current = sections.find((s) => s.muscle === muscle) ?? sections[0];
-  const hits = useMemo(() => (t ? variantGroups(exercises.filter((e) => matchesExercise(e, t, searchText?.(e)))) : []), [exercises, t, searchText]);
+  const found = useMemo(() => (t ? exercises.filter((e) => matchesExercise(e, t, searchText?.(e))) : []), [exercises, t, searchText]);
+  const hits = useMemo(() => variantGroups(gear ? found.filter((e) => gearOf(e) === gear) : found), [found, gear]);
+  // zur Auswahl steht nur, was es hier gibt – so ist nach dem Antippen nie alles leer
+  const inView = t ? found : exercises.filter((e) => browseGroup(e.muscleGroup ?? '') === current?.muscle);
   const picked = (groups: VariantGroup<Exercise>[]) => groups.reduce((n, g) => n + g.variants.filter((v) => isOn(v.exercise.id)).length, 0);
   const grid = (groups: VariantGroup<Exercise>[]) => (
     <ul className="grid grid-cols-2 gap-3">
@@ -74,6 +80,7 @@ export function ExerciseBrowser({
       <SearchField value={q} onChange={setQ} placeholder={placeholder ?? tr('Übung suchen, z. B. „Latzug“')} />
       {t ? (
         <>
+          <GearChips list={inView} value={gear} onChange={setGear} />
           {hits.length ? grid(hits) : !create && <p className="mb-3 text-sm text-slate-500">{tr('Keine Übung gefunden.')}</p>}
           {create && (
             <div className="mt-3">
@@ -99,6 +106,7 @@ export function ExerciseBrowser({
             onPick={setMuscle}
             extraTile={extraTile}
           />
+          <GearChips list={inView} value={gear} onChange={setGear} />
           {current && (
             <div key={current.muscle} className="animate-fade-in">
               <h3 className="mb-2 text-sm font-semibold text-slate-300">
@@ -114,6 +122,33 @@ export function ExerciseBrowser({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Geräte-Filter zum Wischen: „Alle · Langhantel · Kurzhantel …“ – nur, was in `list` vorkommt; bei nur einer Gruppe nichts */
+export function GearChips({ list, value, onChange }: { list: Exercise[]; value: ExerciseGear | null; onChange: (g: ExerciseGear | null) => void }) {
+  // der gewählte Filter bleibt sichtbar, auch wenn die Suche dafür nichts findet
+  const gears = useMemo(() => {
+    const has = gearsIn(list);
+    return GEAR_FILTERS.filter((g) => g.id === value || has.includes(g));
+  }, [list, value]);
+  if (gears.length < 2 && !value) return null;
+  return (
+    <div className="-mx-5 mb-4 overflow-x-auto overscroll-x-contain px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={tr('Gerät')}>
+      <div className="flex w-max gap-1.5">
+        {[{ id: null, label: tr('Alle') }, ...gears].map((g) => (
+          <button
+            key={g.id ?? 'alle'}
+            type="button"
+            aria-pressed={value === g.id}
+            onClick={() => onChange(g.id)}
+            className={`chip shrink-0 whitespace-nowrap px-3 py-1.5 text-sm ${value === g.id ? 'bg-white text-black' : 'bg-slate-800 text-slate-300'}`}
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

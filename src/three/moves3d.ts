@@ -11,20 +11,20 @@ import type { Arm3, Leg3, P3, V3 } from './rig';
 
 type YZ = [number, number];
 type S = 'R' | 'L';
-const sg = (s: S) => (s === 'R' ? -1 : 1);
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const smooth = (x: number) => {
+export const sg = (s: S) => (s === 'R' ? -1 : 1);
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
 /** Teilabschnitt a…b der Bewegung als 0…1 mit weichem Anfang und Ende */
-const part = (k: number, a: number, b: number) => smooth((k - a) / (b - a));
+export const part = (k: number, a: number, b: number) => smooth((k - a) / (b - a));
 /** x spiegeln: rechte Seite negativ */
-const at = (s: S, a: V3): V3 => [sg(s) * a[0], a[1], a[2]];
+export const at = (s: S, a: V3): V3 => [sg(s) * a[0], a[1], a[2]];
 const both = <T>(f: (s: S) => T) => ({ R: f('R'), L: f('L') });
 
 /** Grundgerüst: Hüfte [y, z], Neigung, Beugung; Arme hängen, Beine stehen – wird überschrieben */
-function body(o: { hip: YZ; pitch: number; spine?: number; arm: (s: S) => Arm3; leg: (s: S) => Leg3; fist?: number; more?: Partial<P3> }): P3 {
+export function body(o: { hip: YZ; pitch: number; spine?: number; arm: (s: S) => Arm3; leg: (s: S) => Leg3; fist?: number; more?: Partial<P3> }): P3 {
   return {
     pelvis: pelvisPos(o.hip, o.pitch),
     pitch: o.pitch,
@@ -37,9 +37,9 @@ function body(o: { hip: YZ; pitch: number; spine?: number; arm: (s: S) => Arm3; 
   };
 }
 /** Fuß flach am Boden */
-const flat = (s: S, x: number, z: number, toeOut = 8, pole: V3 = [0.1, 0, 1]): Leg3 => ({ ankle: [sg(s) * x, ANKLE_Y + 0.003, z], pole: at(s, pole), foot: 0, yaw: toeOut });
+export const flat = (s: S, x: number, z: number, toeOut = 8, pole: V3 = [0.1, 0, 1]): Leg3 => ({ ankle: [sg(s) * x, ANKLE_Y + 0.003, z], pole: at(s, pole), foot: 0, yaw: toeOut });
 /** auf dem Zehenballen */
-const onToes = (s: S, x: number, z: number, foot: number, pole: V3 = [0.05, 0, 1]): Leg3 => {
+export const onToes = (s: S, x: number, z: number, foot: number, pole: V3 = [0.05, 0, 1]): Leg3 => {
   const b = tilt([-ANKLE_Y, 0.13], foot);
   return { ankle: [sg(s) * x, 0.004 - b[0], z - b[1]], pole: at(s, pole), foot, yaw: 0, toe: Math.min(65, foot) };
 };
@@ -52,7 +52,7 @@ const fromTrunk = (p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>, v: YZ): Y
 
 /** Bauchlage auf der Schrägbank, Zehen am Boden */
 const PRONE_HIP: YZ = [0.74, -0.2];
-function prone(pitch: number, arm: (s: S, p: P3) => Arm3, hip: YZ = PRONE_HIP): P3 {
+export function prone(pitch: number, arm: (s: S, p: P3) => Arm3, hip: YZ = PRONE_HIP): P3 {
   const p = body({
     hip,
     pitch,
@@ -63,40 +63,46 @@ function prone(pitch: number, arm: (s: S, p: P3) => Arm3, hip: YZ = PRONE_HIP): 
 }
 
 /** aufrecht stehen; Hände an der Hüfte bzw. Arme frei */
-const HIP_Y = 0.945;
-const HAND_ON_HIP = (s: S): Arm3 => ({ hand: [sg(s) * 0.152, 0.072, 0.075], space: 'pelvis', pole: at(s, [1, 0, -0.8]), grip: at(s, [-0.4, 1, 0.3]) });
+export const HIP_Y = 0.945;
+export const HAND_ON_HIP = (s: S): Arm3 => ({ hand: [sg(s) * 0.152, 0.072, 0.075], space: 'pelvis', pole: at(s, [1, 0, -0.8]), grip: at(s, [-0.4, 1, 0.3]) });
 /** Arme vor der Brust verschränkt (wie beim Rückenstrecker) */
-const CROSSED = (s: S): Arm3 => ({ hand: s === 'R' ? [0.1, 0.3, 0.215] : [-0.12, 0.23, 0.27], space: 'chest', pole: at(s, [0.5, -1, 0.3]), poleInSpace: true, grip: null });
+export const CROSSED = (s: S): Arm3 => ({ hand: s === 'R' ? [0.1, 0.3, 0.215] : [-0.12, 0.23, 0.27], space: 'chest', pole: at(s, [0.5, -1, 0.3]), poleInSpace: true, grip: null });
 /** Hantel hängt senkrecht unter der Schulter */
-const hang = (s: S, p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>, x = 0.23, dz = 0): Arm3 => {
+export const hang = (s: S, p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>, x = 0.23, dz = 0): Arm3 => {
   const { shoulder } = trunk(p);
   const r = L.arm * 0.99;
   return { hand: [sg(s) * x, shoulder[0] - Math.sqrt(r * r - (x - L.shoulderX) ** 2 - dz * dz), shoulder[1] + dz], space: 'world', pole: at(s, [0.2, 0, -1]), grip: [0, 0, 1] };
 };
 /** Stange im Nacken (wie Kniebeuge) */
-const BAR_BACK = (s: S): Arm3 => ({ hand: [sg(s) * 0.38, 0.325, -0.068], space: 'chest', pole: at(s, [0.8, -1, -0.7]), grip: at(s, [-1, 0, 0]) });
+export const BAR_BACK = (s: S): Arm3 => ({ hand: [sg(s) * 0.38, 0.325, -0.068], space: 'chest', pole: at(s, [0.8, -1, -0.7]), grip: at(s, [-1, 0, 0]) });
 /** Punkt ab `o` in Richtung Winkel a (0 = unten, 90 = vorne, 180 = oben), Länge r → [y, z] */
-const go = (o: YZ, a: number, r: number): YZ => [o[0] - Math.cos(rad(a)) * r, o[1] + Math.sin(rad(a)) * r];
+export const go = (o: YZ, a: number, r: number): YZ => [o[0] - Math.cos(rad(a)) * r, o[1] + Math.sin(rad(a)) * r];
 /** Bein aus Winkeln: Oberschenkel `th`, Unterschenkel `sh` (0 = unten, 90 = vorne, 180 = oben), Fuß `plantar` gestreckt */
-function legAt(s: S, hip: YZ, th: number, sh: number, x = 0.1, plantar = 25): Leg3 {
+export function legAt(s: S, hip: YZ, th: number, sh: number, x = 0.1, plantar = 25): Leg3 {
   const an = go(go(hip, th, L.thigh), sh, L.shin);
   const m = rad((th + sh) / 2);
   return { ankle: [sg(s) * x, an[0], an[1]], pole: [0, Math.sin(m), Math.cos(m)], foot: plantar - sh, yaw: 0 };
 }
 /** Arm in Weltwinkeln ab Schulter, fast gestreckt */
-const armAt = (s: S, p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>, a: number, x = 0.2, r = 0.994): Arm3 => {
+export const armAt = (s: S, p: Pick<P3, 'pelvis' | 'pitch' | 'spine' | 'curl'>, a: number, x = 0.2, r = 0.994): Arm3 => {
   const h = go(trunk(p).shoulder, a, L.arm * r);
   const e = rad(a - 90);
   return { hand: [sg(s) * x, h[0], h[1]], space: 'world', pole: [sg(s), -Math.cos(e) * 0.25, Math.sin(e) * 0.25], grip: null };
 };
-const withArms = (p: P3, f: (s: S, p: P3) => Arm3): P3 => ({ ...p, R: { ...p.R, arm: f('R', p) }, L: { ...p.L, arm: f('L', p) } });
+export const withArms = (p: P3, f: (s: S, p: P3) => Arm3): P3 => ({ ...p, R: { ...p.R, arm: f('R', p) }, L: { ...p.L, arm: f('L', p) } });
 /** Rückenlage auf der Matte */
-const LYING: YZ = [0.105, 0.14];
-const noArm = (): Arm3 => ({ hand: [0, 0, 0], pole: [0, 0, -1], grip: null });
+export const LYING: YZ = [0.105, 0.14];
+export const noArm = (): Arm3 => ({ hand: [0, 0, 0], pole: [0, 0, -1], grip: null });
 /** Füße flach auf der Matte, Knie gebeugt */
-const crookLeg = (s: S): Leg3 => ({ ankle: [sg(s) * 0.12, ANKLE_Y + 0.02, 0.6], pole: [0, 1, 0.2], foot: 0, yaw: 4 });
+export const crookLeg = (s: S): Leg3 => ({ ankle: [sg(s) * 0.12, ANKLE_Y + 0.02, 0.6], pole: [0, 1, 0.2], foot: 0, yaw: 4 });
 /** Hände seitlich am Kopf (Crunch) */
-const AT_HEAD = (s: S): Arm3 => ({ hand: [sg(s) * (L.shoulderX + 0.11 - L.shoulderX), 0.4, 0.05], space: 'chest', pole: at(s, [1, 0.2, 0.2]), poleInSpace: true, grip: null });
+export const AT_HEAD = (s: S): Arm3 => ({
+  hand: [sg(s) * (L.shoulderX + 0.11 - L.shoulderX), 0.4, 0.05],
+  space: 'chest',
+  pole: at(s, [1, 0.2, 0.2]),
+  poleInSpace: true,
+  grip: null,
+});
 
 /** Zwei Posen mischen: Zahlen linear, alles andere vom näheren Ende */
 function blend<T>(a: T, b: T, k: number): T {
@@ -122,7 +128,7 @@ const toShoulder = (p: P3, a: Arm3): Arm3 => {
   return { ...a, space: undefined, hand: f(a.hand), elbow: a.elbow && f(a.elbow) };
 };
 /** Arm in Weltkoordinaten – für Abläufe, in denen die Hände den Boden berühren */
-const toWorld = (p: P3): P3 => {
+export const toWorld = (p: P3): P3 => {
   const { shoulder } = trunk(p);
   const f = (a: Arm3): Arm3 => (a.space === 'world' ? a : { ...a, space: 'world', hand: [a.hand[0], a.hand[1] + shoulder[0], a.hand[2] + shoulder[1]] });
   return { ...p, R: { ...p.R, arm: f(p.R.arm) }, L: { ...p.L, arm: f(p.L.arm) } };
@@ -136,16 +142,16 @@ function blendPose(a: P3, b: P3, k: number): P3 {
   return { ...m, R: { ...m.R, arm: arm('R') }, L: { ...m.L, arm: arm('L') } };
 }
 /** Ablauf aus mehreren Stellungen mit Zeitpunkten 0…1 */
-function phases(k: number, ks: [number, P3][]): P3 {
+export function phases(k: number, ks: [number, P3][]): P3 {
   let i = 0;
   while (i < ks.length - 2 && k > ks[i + 1][0]) i++;
   const t = Math.min(1, Math.max(0, (k - ks[i][0]) / (ks[i + 1][0] - ks[i][0])));
   return { ...blendPose(ks[i][1], ks[i + 1][1], mix(t, smooth(t), 0.75)), wristDev: false };
 }
 /** freier Arm relativ zur Schulter, Ellenbogen über die Beugerichtung */
-const freeArm = (s: S, hand: V3, pole: V3, grip: V3 = [0, 0, 1]): Arm3 => ({ hand: [sg(s) * (L.shoulderX + hand[0]), hand[1], hand[2]], pole: at(s, pole), grip });
+export const freeArm = (s: S, hand: V3, pole: V3, grip: V3 = [0, 0, 1]): Arm3 => ({ hand: [sg(s) * (L.shoulderX + hand[0]), hand[1], hand[2]], pole: at(s, pole), grip });
 /** Hände am Boden (Liegestütz) */
-const palm = (s: S, x: number, z: number, pole: V3 = [0.75, 0.4, -0.8]): Arm3 => ({
+export const palm = (s: S, x: number, z: number, pole: V3 = [0.75, 0.4, -0.8]): Arm3 => ({
   hand: [sg(s) * x, 0.03, z],
   space: 'world',
   pole: at(s, pole),
@@ -153,13 +159,13 @@ const palm = (s: S, x: number, z: number, pole: V3 = [0.75, 0.4, -0.8]): Arm3 =>
   wristExt: 105,
 });
 /** Liegestützhaltung, Ballen bei z = ball, Schulterhöhe y */
-const plankPose = (ball: number, y: number): P3 =>
+export const plankPose = (ball: number, y: number): P3 =>
   bodyLine({ ball, shoulder: [y, y], x: 0.1 })(body({ hip: [0.4, 0], pitch: 80, fist: 10, arm: noArm, leg: (s) => flat(s, 0.1, 0) }), 0);
 /** Standhaltung aus Beinwinkeln (2D: Rumpf, Oberschenkel, Unterschenkel), Füße flach bei z */
-const stance = (torso: number, thigh: number, shin: number, footX = 0.14, toeOut = 10): P3 =>
+export const stance = (torso: number, thigh: number, shin: number, footX = 0.14, toeOut = 10): P3 =>
   sideToP3({ ...SIT_STAND, torso, thigh, shin }, { grip: null, footX, toeOut, share: 0.85 });
 /** ganze Pose verschieben (y, z) – Schulter-/Brustarme wandern von selbst mit, Weltarme auch */
-function shift(p: P3, dy: number, dz: number): P3 {
+export function shift(p: P3, dy: number, dz: number): P3 {
   const m = (a: V3): V3 => [a[0], a[1] + dy, a[2] + dz];
   const side = (s: S) => ({ arm: p[s].arm.space === 'world' ? { ...p[s].arm, hand: m(p[s].arm.hand) } : p[s].arm, leg: { ...p[s].leg, ankle: m(p[s].leg.ankle) } });
   return { ...p, pelvis: m(p.pelvis), R: side('R'), L: side('L') };
@@ -207,7 +213,7 @@ const unit2 = (a: YZ): YZ => {
   return [a[0] / l, a[1] / l];
 };
 /** Kniend/hängend an den Knien: Oberschenkel und Rumpf als gerade Linie, `a` = Neigung nach vorne (0 aufrecht, 90 waagerecht) */
-function fromKnee(knee: YZ, a: number, ankle: YZ, foot: number, arm: (s: S) => Arm3): P3 {
+export function fromKnee(knee: YZ, a: number, ankle: YZ, foot: number, arm: (s: S) => Arm3): P3 {
   const hip: YZ = [knee[0] + Math.cos(rad(a)) * L.thigh, knee[1] + Math.sin(rad(a)) * L.thigh];
   return body({ hip, pitch: a, arm, fist: 30, leg: (s) => ({ ankle: [sg(s) * 0.1, ankle[0], ankle[1]], pole: [0, -1, 0.6], foot }) });
 }
@@ -1019,7 +1025,7 @@ export const MOVES3D: Record<string, (k: number) => P3> = {
 };
 
 /** Armbahn beim Schulterdrücken mit der Langhantel (wie `overhead-press` in library3d.ts) */
-const OHP: Cfg = {
+export const OHP: Cfg = {
   grip: 'over',
   footX: 0.14,
   toeOut: 12,
@@ -1032,7 +1038,7 @@ const OHP: Cfg = {
 };
 /** nur der rechte Arm arbeitet, die linke Hand liegt auf dem Oberschenkel */
 const REST: Arm3 = { hand: [0.24, -0.5, 0.06], pole: [0.4, 0, -1], grip: null };
-const only = (rest: Arm3 = REST): Pick<Cfg, 'only'> => ({ only: { side: 'R', rest } });
+export const only = (rest: Arm3 = REST): Pick<Cfg, 'only'> => ({ only: { side: 'R', rest } });
 
 /** Rudern mit senkrechter Stange (Multipresse): z bleibt gleich */
 const rowStraight =
@@ -1046,7 +1052,7 @@ const rowStraight =
   };
 
 /** Stange auf dem Rücken läuft senkrecht (Multipresse): Becken so verschieben, dass die Schultern auf `z` bleiben */
-const barColumn =
+export const barColumn =
   (z: number): Adjust =>
   (p) => ({ ...p, pelvis: [p.pelvis[0], p.pelvis[1], p.pelvis[2] + z - trunk(p).shoulder[1]] });
 /** Pull Through: Hände vor dem Becken → zwischen den Beinen hindurch nach hinten, Arme lang */

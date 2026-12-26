@@ -268,7 +268,20 @@ export type Gear =
   | { k: 'legRoller' }
   | { k: 'standCurl' }
   | { k: 'slantBoard' }
-  | { k: 'footRoll'; at: [number, number, number]; stand?: boolean };
+  | { k: 'footRoll'; at: [number, number, number]; stand?: boolean }
+  // gearStudio.ts
+  | { k: 'lowerBackMachine' }
+  | { k: 'pendulum' }
+  | { k: 'gymBall' }
+  | { k: 'wall'; /** Vorderseite (z) */ z: number; /** Zielkreis für Wall Balls */ target?: number }
+  | { k: 'hipThrustMachine' }
+  | { k: 'donkeyCalf' }
+  | { k: 'miniBand' }
+  | { k: 'jumpRope' }
+  | { k: 'battleRopes' }
+  | { k: 'skiErg' }
+  | { k: 'airBike' }
+  | { k: 'slamBall'; /** Flugbahn: k → Mittelpunkt; sonst in den Händen */ path: 'slam' | 'wall' };
 
 export interface Movement {
   id: string;

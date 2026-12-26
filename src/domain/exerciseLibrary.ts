@@ -8,6 +8,7 @@ import { matchCatalog } from '../import/legacyBackup';
 import { splitSide } from './exerciseDefaults';
 import type { AnyMovement, Movement, Pose } from './movement';
 import { matchList, moreMovements } from './moreMovements';
+import { studioMovements } from './studioMovements';
 import type { FrontMovement } from './movementFront';
 
 type V = [number, number];
@@ -1611,8 +1612,13 @@ SIDE.push(
   },
 );
 
-const more = moreMovements((id) => [...SIDE, ...FRONT].find((m) => m.id === id)!, { sit, stand });
-for (const m of more) (m.view === 'front' || m.view === 'back' ? FRONT : SIDE).push(m as never);
+const byId = (id: string) => [...SIDE, ...FRONT].find((m) => m.id === id)!;
+const more: AnyMovement[] = [];
+for (const build of [moreMovements, studioMovements])
+  for (const m of build(byId, { sit, stand })) {
+    more.push(m);
+    (m.view === 'front' || m.view === 'back' ? FRONT : SIDE).push(m as never);
+  }
 
 const ALL = new Map<string, AnyMovement>([...SIDE, ...FRONT].map((m) => [m.id, m]));
 export const ALL_MOVEMENTS: AnyMovement[] = [...SIDE, ...FRONT];
@@ -1663,7 +1669,6 @@ const BY_EXERCISE: Record<string, string[]> = {
   'external-rotation': ['ext-rotation'],
   'leg-press': ['leg-press'],
   'hack-squat': ['hack-squat'],
-  'pendulum-squat': ['hack-squat'],
   'belt-squat': ['belt-squat'],
   squat: ['squat', 'squat-front'],
   'smith-squat': ['smith-squat'],
@@ -1676,8 +1681,6 @@ const BY_EXERCISE: Record<string, string[]> = {
   'close-grip-bench-press': ['close-grip-bench'],
   'chin-up': ['chin-up'],
   'barbell-curl': ['barbell-curl'],
-  'smith-bench-press': ['bench'],
-  'smith-incline-press': ['incline-bench'],
   deadlift: ['deadlift'],
   'hip-thrust': ['hip-thrust'],
   'glute-machine': ['glute-kickback'],
@@ -1726,8 +1729,6 @@ const BY_EXERCISE: Record<string, string[]> = {
   'kettlebell-swing': ['kettlebell-swing'],
   'single-arm-pushdown': ['pushdown-single'],
   'iso-row': ['row-machine'],
-  'reverse-lunge': ['lunge'],
-  'walking-lunge': ['lunge'],
   'push-up': ['push-up'],
   'captains-chair': ['captains-chair'],
   'cable-crunch': ['cable-crunch'],

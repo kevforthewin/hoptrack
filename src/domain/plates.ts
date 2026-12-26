@@ -14,6 +14,7 @@ const BARBELL_IDS = new Set([
   'power-clean',
   'drag-curl',
   'jm-press',
+  'behind-back-wrist-curl',
 ]);
 
 /** Langhantel-Übung? (Name oder bekannte Katalog-IDs) */

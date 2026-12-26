@@ -246,12 +246,69 @@ const EXERCISES: Ex[] = [
   ['burpee', 'Burpees', 'bodyweight', 'Beine', 'other', true],
   ['box-jump', 'Box Jumps', 'bodyweight', 'Beine', 'other', true],
   ['sled-push', 'Schlitten schieben', 'time_distance', 'Beine', 'other'],
+  // Erweiterung 2026-12 (4): 48 weitere, jede mit eigener 3D-Bewegung – Waden, Nacken, Unterarme, Adduktoren, Abduktoren, Unterer Rücken und Studio-Klassiker
+  ['incline-cable-fly', 'Schrägbank-Fliegende (Kabel)', 'weight_reps', 'Brust', 'push'],
+  ['db-squeeze-press', 'Squeeze Press (Kurzhantel)', 'weight_reps', 'Brust', 'push', true],
+  ['knee-push-up', 'Liegestütze auf Knien', 'bodyweight', 'Brust', 'push', true],
+  ['assisted-dip', 'Dips (unterstützt)', 'weight_reps', 'Brust', 'push'],
+  // Rücken
+  ['db-bent-over-row', 'Vorgebeugtes Rudern (Kurzhantel)', 'weight_reps', 'Rücken', 'pull', true],
+  ['renegade-row', 'Renegade Rows', 'weight_reps', 'Rücken', 'pull', true],
+  ['superman', 'Superman', 'bodyweight', 'Unterer Rücken', 'pull', true],
+  ['back-extension-machine', 'Rückenstrecker (Maschine)', 'weight_reps', 'Unterer Rücken', 'pull'],
+  // Schultern und Nacken
+  ['single-arm-db-press', 'Schulterdrücken einarmig (Kurzhantel)', 'weight_reps', 'Schultern', 'push', true],
+  ['pike-push-up', 'Pike Push-ups', 'bodyweight', 'Schultern', 'push', true],
+  ['battle-ropes', 'Battle Ropes', 'time_distance', 'Schultern', 'other'],
+  ['incline-reverse-fly', 'Reverse Flys auf der Schrägbank', 'weight_reps', 'Hintere Schulter', 'pull', true],
+  ['barbell-shrug', 'Shrugs (Langhantel)', 'weight_reps', 'Nacken', 'pull', true],
+  ['smith-shrug', 'Shrugs (Multipresse)', 'weight_reps', 'Nacken', 'pull'],
+  ['trap-bar-shrug', 'Shrugs (Trap Bar)', 'weight_reps', 'Nacken', 'pull', true],
+  // Arme
+  ['cross-cable-triceps', 'Trizepsdrücken über Kreuz (Kabel)', 'weight_reps', 'Trizeps', 'push'],
+  ['cable-reverse-curl', 'Reverse Curls (Kabel)', 'weight_reps', 'Bizeps', 'pull'],
+  ['behind-back-wrist-curl', 'Handgelenk-Curls hinter dem Rücken', 'weight_reps', 'Unterarme', 'pull', true],
+  // Beine
+  ['sumo-squat', 'Sumo-Kniebeuge (Kurzhantel)', 'weight_reps', 'Beine', 'legs', true],
+  ['pistol-squat', 'Pistol Squats', 'bodyweight', 'Beine', 'legs', true],
+  ['jump-squat', 'Sprungkniebeugen', 'bodyweight', 'Beine', 'legs', true],
+  ['wall-sit', 'Wandsitz', 'time_distance', 'Quadrizeps', 'legs', true],
+  ['reverse-nordic', 'Reverse Nordics', 'bodyweight', 'Quadrizeps', 'legs', true],
+  ['ball-leg-curl', 'Beinbeuger mit Gymnastikball', 'bodyweight', 'Beinbeuger', 'legs', true],
+  ['cossack-squat', 'Cossack Squats', 'bodyweight', 'Adduktoren', 'legs', true],
+  ['copenhagen-plank', 'Copenhagen Plank', 'bodyweight', 'Adduktoren', 'legs', true],
+  // Gesäß und Abduktoren
+  ['kettlebell-deadlift', 'Kreuzheben (Kettlebell)', 'weight_reps', 'Gesäß', 'legs', true],
+  ['curtsy-lunge', 'Curtsy Lunges', 'weight_reps', 'Gesäß', 'legs', true],
+  ['hip-thrust-machine', 'Hip Thrust (Maschine)', 'weight_reps', 'Gesäß', 'legs'],
+  ['single-leg-glute-bridge', 'Glute Bridge einbeinig', 'bodyweight', 'Gesäß', 'legs', true],
+  ['donkey-kick', 'Donkey Kicks', 'bodyweight', 'Gesäß', 'legs', true],
+  ['fire-hydrant', 'Fire Hydrants', 'bodyweight', 'Abduktoren', 'legs', true],
+  ['band-walk', 'Seitliche Schritte mit Band', 'bodyweight', 'Abduktoren', 'legs', true],
+  // Waden
+  ['donkey-calf-raise', 'Wadenheben vorgebeugt (Maschine)', 'weight_reps', 'Waden', 'legs'],
+  ['db-calf-raise', 'Wadenheben (Kurzhantel)', 'weight_reps', 'Waden', 'legs', true],
+  // Bauch
+  ['flutter-kicks', 'Flutter Kicks', 'bodyweight', 'Bauch', 'other', true],
+  ['heel-taps', 'Heel Taps', 'bodyweight', 'Bauch', 'other', true],
+  ['plank-shoulder-tap', 'Shoulder Taps', 'bodyweight', 'Bauch', 'other', true],
+  ['bench-knee-tuck', 'Knieanziehen auf der Bank', 'bodyweight', 'Bauch', 'other', true],
+  ['low-woodchopper', 'Holzhacker von unten (Kabel)', 'weight_reps', 'Bauch', 'other'],
+  ['suitcase-carry', 'Suitcase Carry', 'time_distance', 'Bauch', 'other', true],
+  // Ganzkörper
+  ['medball-slam', 'Medball Slams', 'weight_reps', 'Bauch', 'other', true],
+  ['wall-ball', 'Wall Balls', 'weight_reps', 'Beine', 'other', true],
+  ['high-knees', 'Kniehebelauf', 'bodyweight', 'Quadrizeps', 'other', true],
+  ['jumping-jacks', 'Hampelmänner', 'bodyweight', 'Waden', 'other', true],
   // Cardio
   ['treadmill', 'Laufband', 'time_distance', 'Cardio', 'other'],
   ['bike', 'Ergometer', 'time_distance', 'Cardio', 'other'],
   ['cross-trainer', 'Crosstrainer', 'time_distance', 'Cardio', 'other'],
   ['rower', 'Rudergerät', 'time_distance', 'Cardio', 'other'],
   ['stair-climber', 'Stepper / Treppe', 'time_distance', 'Cardio', 'other'],
+  ['air-bike', 'Air Bike', 'time_distance', 'Cardio', 'other'],
+  ['ski-erg', 'SkiErg', 'time_distance', 'Cardio', 'other'],
+  ['jump-rope', 'Seilspringen', 'time_distance', 'Cardio', 'other'],
 ];
 
 export const CATALOG_EXERCISES: Exercise[] = EXERCISES.map(([id, name, type, muscleGroup, split, free]) => ({

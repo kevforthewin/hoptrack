@@ -14,6 +14,7 @@ import { SAME_AS } from '../domain/technik';
 import { ballTwist, bodyLine, chain, handOnThigh, handsFixed, hangingBar, kickback, pelvisStays, rearFoot, rowTo, shoulderPivot, sled } from './contacts3d';
 import { ANKLE_Y, ballOffset, dist, L, pelvisPos, rad, SH_IN_CHEST, unit, THUMB_BACK } from './dims3d';
 import { moreCfg, MOVES3D } from './moves3d';
+import { studioCfg, STUDIO3D } from './studio3d';
 import type { Arm3, Leg3, P3, V3 } from './rig';
 
 // ---------------- Maßstab 2D → 3D ----------------
@@ -145,6 +146,10 @@ export interface Cfg {
   open?: number;
   /** Dauer eines Zyklus (ms): Endlosbewegung bzw. hin und zurück (Standard 3400) */
   period?: number;
+  /** Kamera auf den ganzen Ablauf ausrichten (Sprung, Aufstehen), nicht nur auf Anfang, Mitte und Ende */
+  track?: boolean;
+  /** zusätzlicher Platz über dem Kopf im Bild (m): Seil, fliegender Ball */
+  headroom?: number;
   /** Handgelenk seitlich abknicken lassen, damit die Knöchel entlang der Stange liegen (Standard: an; false schaltet ab) */
   wristDev?: boolean;
   /** ruhender Oberarm: dreht beim Strecken nicht um die eigene Achse */
@@ -916,6 +921,7 @@ CFG['curl-seated'] = { ...CFG.curl, handX: 0.25, footX: 0.14 };
 CFG['hammer-curl-seated'] = { ...CFG['hammer-curl'], handX: 0.25, footX: 0.14 };
 
 Object.assign(CFG, moreCfg(CFG));
+Object.assign(CFG, studioCfg(CFG));
 
 export interface Spec3D {
   id: string;
@@ -1012,6 +1018,12 @@ const VIEW: Record<string, [number, number?]> = {
   'db-bench': [148, 16],
   'decline-bench': [148, 16],
   'db-decline-press': [148, 16],
+  'smith-bench-press': [165, 16],
+  'smith-incline-press': [20, 16],
+  'kettlebell-deadlift': [115, 10],
+  superman: [125, 24],
+  'back-extension-machine': [112, 12],
+  'assisted-dip': [62, 10],
   'db-fly': [148, 16],
   'cable-bench-fly': [148, 16],
   'floor-press': [145, 18],
@@ -1082,7 +1094,7 @@ const RIGHT = new Set(
   (
     'glute-kickback cable-kickback cable-adduction cable-abduction standing-leg-curl single-leg-extension single-leg-curl single-leg-hip-thrust single-leg-press single-leg-rdl ' +
     'single-leg-calf-raise step-up lunge db-split-squat bulgarian-split-squat smith-split-squat smith-lunge db-incline-lateral-raise internal-rotation ext-rotation cable-lateral-raise ' +
-    'landmine-press pushdown-single'
+    'landmine-press pushdown-single single-leg-glute-bridge donkey-kick fire-hydrant pistol-squat reverse-lunge curtsy-lunge'
   ).split(' '),
 );
 /** beide Hände fest an einer Stange, die am Körper liegt: Griff besonders genau rechnen, sonst wandern sie auf der Stange */
@@ -1096,13 +1108,13 @@ const PRESS: Record<string, number> = {
     (
       'overhead-press push-press thruster seated-overhead-press smith-shoulder-press shoulder-press-side db-standing-shoulder-press shoulder-press-machine arnold-press ' +
       'bench incline-bench decline-bench close-grip-bench floor-press db-bench db-incline-bench db-decline-press press incline-press decline-press cable-chest-press turkish-get-up ' +
-      'dips seated-dip'
+      'dips seated-dip assisted-dip smith-bench-press smith-incline-press db-squeeze-press single-arm-db-press'
     )
       .split(' ')
       .map((id) => [id, 32]),
   ),
 };
-const BOTH = new Set(['turkish-get-up', 'db-side-bend']);
+const BOTH = new Set(['turkish-get-up', 'db-side-bend', 'renegade-row', 'suitcase-carry']);
 
 const N = 9;
 const BY_ID = new Map(ALL_MOVEMENTS.map((m) => [m.id, m]));
@@ -1119,7 +1131,7 @@ export function spec3D(id: string): Spec3D | undefined {
   if (!BOTH.has(id) && (cfg.only || RIGHT.has(id))) cfg.works = 'R';
   // Endlosbewegungen und Fliegende brauchen mehr Stützstellen (Kreisbahnen, sonst wird der Arm im Takt schneller und langsamer), k = 1 ist wieder die Startstellung
   const loop = !isFront(m) && !!m.loop;
-  const direct = MOVES3D[id] as ((k: number) => P3) | undefined;
+  const direct = (MOVES3D[id] ?? STUDIO3D[id]) as ((k: number) => P3) | undefined;
   // lange, mehrstufige Abläufe (Turkish Get-up, Burpee …) feiner auflösen
   const n = direct && (cfg.period ?? 0) > 4000 ? 193 : loop || cfg.fwd === 'reach' || cfg.arc ? 49 : id in RAISES || direct ? 17 : N;
   const ks = Array.from({ length: n }, (_, i) => i / (n - 1));
@@ -1196,6 +1208,9 @@ export function spec3D(id: string): Spec3D | undefined {
   cache.set(id, spec);
   return spec;
 }
+
+/** Zeitpunkte, die ins Bild passen müssen: bei langen Abläufen und Sprüngen auch die Zwischenstellungen */
+export const framingKs = (spec: Spec3D) => (spec.cfg.track || (spec.cfg.period ?? 0) > 4000 ? [0, 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.87, 1] : [0, 0.5, 1]);
 
 /** Erste Ansicht mit 3D-Fassung; Seitenansicht bevorzugt (dort steckt die meiste Bewegung) */
 export function spec3DFor(ids: string[]): Spec3D | undefined {

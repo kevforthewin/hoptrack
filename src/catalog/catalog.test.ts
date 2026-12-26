@@ -6,16 +6,19 @@ import { exerciseForProduct } from './mapModels';
 import { db, resetDb, setMeta, seedCatalog } from '../local/db';
 
 describe('Übungskatalog', () => {
-  it('IDs und Namen eindeutig, 216 Kraftübungen', () => {
+  it('IDs und Namen eindeutig, 261 Kraftübungen', () => {
     const strength = CATALOG_EXERCISES.filter((e) => e.muscleGroup !== 'Cardio');
-    expect(strength).toHaveLength(216);
+    expect(strength).toHaveLength(261);
     expect(new Set(CATALOG_EXERCISES.map((e) => e.id)).size).toBe(CATALOG_EXERCISES.length);
     expect(new Set(CATALOG_EXERCISES.map((e) => e.name.toLowerCase())).size).toBe(CATALOG_EXERCISES.length);
   });
-  it('SQL für das Konto enthält genau die Namen aus der App', () => {
-    const sql = readFileSync('supabase/migrations/0026_80_exercises.sql', 'utf8');
+  it.each([
+    ['0026_80_exercises.sql', 80],
+    ['0027_48_exercises.sql', 48],
+  ])('SQL für das Konto enthält genau die Namen aus der App: %s', (file, count) => {
+    const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
     const rows = [...sql.matchAll(/^ {2}\('([^']+)', '([^']+)', '([^']+)', '([^']+)', '([^']+)', (true|null), 0\)/gm)];
-    expect(rows).toHaveLength(80);
+    expect(rows).toHaveLength(count);
     for (const [, id, name, type, muscleGroup, split, free] of rows)
       expect(CATALOG_EXERCISES.find((e) => e.id === id)).toMatchObject({ name, type, muscleGroup, split, freeWeight: free === 'true' || undefined });
   });

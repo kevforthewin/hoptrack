@@ -51,6 +51,9 @@ const ISOLATION_IDS = new Set([
   'plate-front-raise',
   'internal-rotation',
   'reverse-grip-pushdown',
+  'back-extension-machine',
+  'superman',
+  'cross-cable-triceps',
 ]);
 const LOWER_IDS = new Set([
   'leg-press',
@@ -90,6 +93,10 @@ const LOWER_IDS = new Set([
   'power-clean',
   'thruster',
   'sled-push',
+  'sumo-squat',
+  'kettlebell-deadlift',
+  'curtsy-lunge',
+  'hip-thrust-machine',
 ]);
 
 const ISOLATION_RE =

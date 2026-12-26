@@ -11,6 +11,7 @@ import type { Body3D, JointName } from './human3d';
 import { MEDBALL_R } from './contacts3d';
 import { FRONT_RACK, yz, type Spec3D } from './library3d';
 import { moreGear } from './gearMore';
+import { studioGear } from './gearStudio';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
 import { barbell, dumbbell, ezBar, sleeveWithPlates, weightPlate } from './weights3d';
 
@@ -81,7 +82,7 @@ interface Ctx {
   /** Pose der Figur bei k setzen (für Startpositionen fester Teile) */
   pose: (k: number) => void;
 }
-type Updater = () => void;
+type Updater = (k: number) => void;
 
 /** Bezugspunkte der Figur in der aktuellen Pose */
 export function snap(b: Body3D) {
@@ -201,7 +202,8 @@ const STACK_MACHINES = new Set([
   'lateral-raise-machine',
 ]);
 
-export function buildGear(ctx: Ctx): { update: Updater } {
+/** `update(k)`: bewegte Teile an die aktuelle Haltung setzen; k (0…1) brauchen nur Teile, die nicht am Körper hängen (Seil, fliegender Ball) */
+export function buildGear(ctx: Ctx): { update: (k?: number) => void } {
   const { scene, b, spec } = ctx;
   const ups: Updater[] = [];
   const kinds: (Gear | FrontGear)[] = spec.src.gear;
@@ -1139,16 +1141,17 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       case 'assistPad': {
         // Klimmzug-Assistent: Griffe oben, Kniepolster auf einem Hebel, der von unten mitschiebt
         const gm = mid(s0.grips.R, s0.grips.L);
-        const zF = gm.z + 0.14;
-        const H = gm.y + 0.2;
+        // Dips: die Griffe bringt die Dip-Station mit, der Hebel steht vor den Knien
+        const dip = has('dipBars');
+        const zF = dip ? s0.kneeC.z + 0.42 : gm.z + 0.14;
+        const H = dip ? 1.0 : gm.y + 0.2;
         for (const x of [-0.46, 0.46]) {
           add(tube(V(x, 0.04, zF), V(x, H, zF), mats, 0.075));
-          add(tube(V(x, gm.y + 0.04, zF), V(Math.sign(x) * 0.5, gm.y + 0.04, gm.z), mats, 0.05));
+          if (!dip) add(tube(V(x, gm.y + 0.04, zF), V(Math.sign(x) * 0.5, gm.y + 0.04, gm.z), mats, 0.05));
           add(footRail(V(x, 0, zF - 0.6), V(x, 0, zF + 0.5), mats));
         }
         add(tube(V(-0.5, H, zF), V(0.5, H, zF), mats, 0.07));
-        const bar = add(pipe(0.016, mats.chrome));
-        setPipe(bar, V(-0.56, gm.y, gm.z), V(0.56, gm.y, gm.z));
+        if (!dip) setPipe(add(pipe(0.016, mats.chrome)), V(-0.56, gm.y, gm.z), V(0.56, gm.y, gm.z));
         // Trittstufen seitlich
         for (const x of [-0.36, 0.36]) add(padBox(0.16, 0.04, 0.26, V(x, 0.42, zF - 0.32), mats)).material = mats.base;
         const padAt = () => {
@@ -1449,10 +1452,13 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           }
         });
         // Schwungrad-Verkleidung vorne
+        const air = has('airBike'); // Air Bike: Windrad und Hebel kommen aus gearStudio.ts
         const fw = c.clone().add(V(0, 0.1, 0.4));
-        const wheel = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 48), mats.frame)));
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.copy(fw);
+        if (!air) {
+          const wheel = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 48), mats.frame)));
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.copy(fw);
+        }
         // Sattel unter dem Becken, Sattelstütze zum Tretlager
         // Sattel unter den Sitzbeinhöckern, Nase kurz (Oberschenkel bewegen sich frei)
         const saddle = s0.hipC.clone().add(V(0, -0.16, -0.05));
@@ -1462,10 +1468,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const gm = mid(s0.grips.R, s0.grips.L);
         const stem = V(0, gm.y - 0.06, gm.z + 0.04);
         add(tube(c.clone().add(V(0, 0.04, 0.06)), V(0, fw.y + 0.15, fw.z - 0.05), mats, 0.07));
-        add(tube(V(0, fw.y + 0.15, fw.z - 0.05), stem, mats, 0.06));
-        const bar = add(pipe(0.016, mats.pad));
-        setPipe(bar, gm.clone().setX(-0.3), gm.clone().setX(0.3));
-        add(tube(stem, gm.clone().setX(0), mats, 0.045));
+        if (!air) {
+          add(tube(V(0, fw.y + 0.15, fw.z - 0.05), stem, mats, 0.06));
+          setPipe(add(pipe(0.016, mats.pad)), gm.clone().setX(-0.3), gm.clone().setX(0.3));
+          add(tube(stem, gm.clone().setX(0), mats, 0.045));
+        }
         // Fußgestell vorne und hinten
         const zr = saddle.z - 0.25;
         add(tube(V(0, 0.06, zr), V(0, 0.06, fw.z + 0.2), mats, 0.07));
@@ -1598,7 +1605,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         break;
       }
       default:
-        moreGear(g, { b, spec, mats, s0, add, ups, placeStack });
+        if (!studioGear(g, { b, spec, mats, s0, add, ups, placeStack, sampleK: (f, ks) => sampleK(ctx, f, ks) })) moreGear(g, { b, spec, mats, s0, add, ups, placeStack });
         break;
     }
   }
@@ -1622,8 +1629,8 @@ export function buildGear(ctx: Ctx): { update: Updater } {
     add(footRail(V(-0.55, 0, z), V(0, 0, z), mats));
   }
   return {
-    update: () => {
-      ups.forEach((u) => u());
+    update: (k = 0) => {
+      ups.forEach((u) => u(k));
       for (const { st, drive } of stacks) st.lift(drive());
     },
   };

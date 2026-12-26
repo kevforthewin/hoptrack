@@ -195,7 +195,8 @@ it('Schultern ruckeln nicht: das Schlüsselbein bewegt sich gleichmäßig', () =
       h.push(b.joints.chest.worldToLocal(W(b.joints.shoulderR)).y);
     }
     const step = Math.max(...h.slice(1).map((v, i) => Math.abs(v - h[i])));
-    if (step > 0.008) bad.push(`${id}: ${(step * 1000).toFixed(1)} mm je Schritt`);
+    // Sprünge, Würfe und Ganzkörperzüge heben und senken die Schultern in einer Runde: dort geht es doppelt so schnell
+    if (step > (spec3D(id)!.cfg.track ? 0.016 : 0.008)) bad.push(`${id}: ${(step * 1000).toFixed(1)} mm je Schritt`);
   }
   expect(bad).toEqual([]);
 });
@@ -237,7 +238,7 @@ it('Curls und Trizeps: der Oberarm steht still, nur der Ellenbogen arbeitet', ()
 it('Drücken: das Gewicht liegt über dem Unterarm auf dem Handballen, nicht vor den Fingern', () => {
   const bad: string[] = [];
   const press = /(^|-)(press|bench|dips|dip)(-|$)|thruster/;
-  const other = /landmine|pallof|leg-press|jm-press|bench-dips|bench-fly/; // Handflächen seitlich, Beine oder Unterarme schräg zum Gewicht
+  const other = /landmine|pallof|leg-press|jm-press|bench-dips|bench-fly|bench-knee/; // Handflächen seitlich, nur aufgestützt, Beine oder Unterarme schräg zum Gewicht
   for (const id of TECHNIK_KEYS) {
     if (!press.test(id) || other.test(id)) continue;
     for (const k of [0, 0.5, 1]) {

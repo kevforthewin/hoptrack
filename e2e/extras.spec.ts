@@ -247,7 +247,7 @@ test('Neue Übungen haben eine eigene 3D-Animation im Tab „Übungen“', async
   await setupNewUser(page);
   await page.goto('/#/technik');
   const search = page.getByPlaceholder('Übung oder Muskel suchen');
-  for (const name of ['Burpees', 'Turkish Get-up', 'Farmers Walk']) {
+  for (const name of ['Burpees', 'Turkish Get-up', 'Farmers Walk', 'Wall Balls', 'Copenhagen Plank', 'Seilspringen']) {
     await search.fill(name);
     const tile = page.getByRole('main').getByRole('button', { name, exact: true });
     // echtes Vorschaubild statt Platzhalter
@@ -296,4 +296,60 @@ test('Vorschaubild kommt bei schlechtem Netz von selbst nach (vorher blieb die M
   await expect(img).toHaveAttribute('src', /muskeln\//);
   await page.unroute('**/technik/rack-pull.webp');
   await expect(img).toHaveAttribute('src', /technik\/rack-pull/, { timeout: 15_000 });
+});
+
+test('Geräte-Filter im Tab „Übungen“: Kacheln, Muskelgruppe und Suche zeigen nur das gewählte Gerät', async ({ page }) => {
+  await setupNewUser(page);
+  await page.goto('/#/technik');
+  const main = page.getByRole('main');
+  const filter = main.getByRole('group', { name: 'Gerät' });
+  const chest = main.getByRole('button', { name: /^Brust \d+ Übungen$/ });
+  const count = async () => Number((await chest.getAttribute('aria-label'))?.match(/\d+/)?.[0] ?? (await chest.innerText()).match(/\d+/)![0]);
+  const all = await count();
+  await expect(filter.getByRole('button', { name: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
+  await filter.getByRole('button', { name: 'Kurzhantel' }).click();
+  await expect.poll(count).toBeLessThan(all);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/filter-kacheln.png` });
+  // Filter gilt weiter in der Muskelgruppe
+  await chest.click();
+  await expect(main.getByRole('button', { name: 'Bankdrücken Kurzhantel', exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Brustpresse', exact: true })).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/filter-brust.png` });
+  await filter.getByRole('button', { name: 'Maschine' }).click();
+  await expect(main.getByRole('button', { name: 'Brustpresse', exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Bankdrücken Kurzhantel', exact: true })).toHaveCount(0);
+  await filter.getByRole('button', { name: 'Alle' }).click();
+  await expect(main.getByRole('button', { name: 'Bankdrücken Kurzhantel', exact: true })).toBeVisible();
+  // zusammen mit der Suche; findet das Gerät nichts, bleibt „Alle“ erreichbar
+  await page.goBack();
+  const search = page.getByPlaceholder('Übung oder Muskel suchen');
+  await search.fill('kreuzheben');
+  await filter.getByRole('button', { name: 'Kettlebell & Co.' }).click();
+  await expect(main.getByRole('button', { name: 'Kreuzheben Kettlebell', exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Kreuzheben', exact: true })).toHaveCount(0);
+  await search.fill('latzug');
+  await expect(main.getByRole('button', { name: 'Latzug', exact: true })).toHaveCount(0);
+  await filter.getByRole('button', { name: 'Alle' }).click();
+  await expect(main.getByRole('button', { name: 'Latzug', exact: true })).toBeVisible();
+});
+
+test('Geräte-Filter beim Aussuchen: „+ Übung“ im Training, nur vorhandene Gruppen, gefilterte Übung landet im Training', async ({ page }) => {
+  await setupNewUser(page);
+  await startTraining(page);
+  await page.getByRole('button', { name: '+ Übung', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Übung hinzufügen' });
+  const filter = sheet.getByRole('group', { name: 'Gerät' });
+  await sheet.getByRole('tab', { name: 'Trizeps' }).click();
+  await expect(filter.getByRole('button', { name: 'Kettlebell & Co.' })).toHaveCount(0);
+  await filter.getByRole('button', { name: 'Kabelzug' }).click();
+  if (process.env.SHOTS) {
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${process.env.SHOTS}/filter-training.png` });
+  }
+  await expect(sheet.getByRole('button', { name: 'Trizepsdrücken am Seil', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /French Press/ })).toHaveCount(0);
+  // Muskelleiste zeigt nur Gruppen, für die es etwas am Kabelzug gibt
+  await expect(sheet.getByRole('tab', { name: 'Waden' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Trizepsdrücken am Seil', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Trizepsdrücken am Seil' })).toBeVisible();
 });

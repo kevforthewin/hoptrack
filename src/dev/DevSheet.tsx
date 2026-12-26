@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildGear } from '../three/gear3d';
 import { loadHuman } from '../three/human3d';
-import { spec3D } from '../three/library3d';
+import { framingKs, spec3D } from '../three/library3d';
 import { applyP3, sampleP3 } from '../three/rig';
 
 export default function DevSheet() {
@@ -39,20 +39,20 @@ export default function DevSheet() {
         const pose = (k: number) => applyP3(body, sampleP3(spec.frames, k));
         const gear = buildGear({ scene: g as unknown as THREE.Scene, b: body, spec, pose });
         const box = new THREE.Box3();
-        for (const k of (spec.cfg.period ?? 0) > 4000 ? [0, 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.87, 1] : [0, 0.5, 1]) {
+        for (const k of framingKs(spec)) {
           pose(k);
           for (const n of ['head', 'pelvis', 'kneeR', 'kneeL', 'ankleR', 'ankleL', 'elbowR', 'elbowL'] as const) box.expandByPoint(w(body.joints[n]));
           box.expandByPoint(w(body.grip.R));
           box.expandByPoint(w(body.grip.L));
         }
-        box.max.y += 0.14;
+        box.max.y += 0.14 + (spec.cfg.headroom ?? 0);
         box.min.y = Math.max(0, box.min.y - 0.1);
         const c = box.getCenter(new THREE.Vector3());
         const s = box.getSize(new THREE.Vector3());
         const rad = 0.5 * Math.max(s.y, Math.hypot(s.x, s.z)) + 0.15;
         const out = shots.map(([k, daz, zoom, elev]) => {
           pose(k);
-          gear.update();
+          gear.update(k);
           const base = spec.cfg.az ?? 35;
           const az = THREE.MathUtils.degToRad(Array.isArray(daz) ? daz[0] : base + daz);
           const el = THREE.MathUtils.degToRad(elev ?? spec.cfg.el ?? 10);

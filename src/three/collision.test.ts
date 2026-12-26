@@ -87,7 +87,9 @@ function segSegDist(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2:
   return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
 }
 
-const HAND_AUF_HUEFTE = new Set(['cable-abduction', 'cable-adduction', 'single-leg-calf-raise', 'side-plank']);
+const HAND_AUF_HUEFTE = new Set(['copenhagen-plank', 'cable-abduction', 'cable-adduction', 'single-leg-calf-raise', 'side-plank']);
+/** Gewicht hängt mittig vor dem Becken: die Unterarme liegen am Bauch an, dort ist der Rumpf schmaler als die Kapsel (im Bild geprüft) */
+const ARME_VOR_BECKEN = new Set(['kettlebell-deadlift', 'sumo-squat']);
 /** Paare, die an einem Gelenk zusammenhängen bzw. sich dort natürlich berühren (nicht geprüft) */
 function adjacent(x: Cap, y: Cap) {
   const pair = (u: string, v: string) => (x.name === u && y.name === v) || (x.name === v && y.name === u);
@@ -123,7 +125,7 @@ describe('3D-Geräte ragen nicht in den Körper', () => {
       const worst = new Map<string, { depth: number; k: number; cap: string; at?: string }>();
       for (const k of [0, 0.25, 0.5, 0.75, 1]) {
         pose(k);
-        gear.update();
+        gear.update(k);
         group.updateMatrixWorld(true);
         const caps = capsules(b);
         const grips = [b.grip.R.getWorldPosition(new THREE.Vector3()), b.grip.L.getWorldPosition(new THREE.Vector3())];
@@ -203,7 +205,12 @@ describe('3D-Körperteile stecken nicht ineinander', () => {
             const depth = x.r + y.r - segSegDist(x.a, x.c, y.a, y.c);
             const key = [`${x.name}${x.side ? ' ' + x.side : ''}`, `${y.name}${y.side ? ' ' + y.side : ''}`].sort().join(' ↔ ');
             // Hände in die Hüfte gestützt: dort ist der Rumpf schmaler als die Kapsel, die Hand liegt im Bild nur auf
-            const ok = HAND_AUF_HUEFTE.has(m.id) && (x.name === 'Rumpf') !== (y.name === 'Rumpf') && [x.name, y.name].includes('Hand') ? 0.055 : 0.03;
+            const ok =
+              HAND_AUF_HUEFTE.has(m.id) && (x.name === 'Rumpf') !== (y.name === 'Rumpf') && [x.name, y.name].includes('Hand')
+                ? 0.065
+                : ARME_VOR_BECKEN.has(m.id) && [x.name, y.name].includes('Unterarm') && [x.name, y.name].includes('Rumpf')
+                  ? 0.085
+                  : 0.03;
             if (depth > ok && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
           }
       }

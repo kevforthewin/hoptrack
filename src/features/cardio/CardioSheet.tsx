@@ -17,6 +17,8 @@ const CATALOG_IDS = new Map([
   ['cross-trainer', 'cross-trainer'],
   ['rower', 'rower'],
   ['stairs', 'stair-climber'],
+  ['skierg', 'ski-erg'],
+  ['jump-rope', 'jump-rope'],
 ]);
 
 export function CardioSheet({

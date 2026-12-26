@@ -210,13 +210,64 @@ describe('Zuordnung', () => {
     ['Plank', 'plank'],
     ['Chest Dip', 'dips'],
     ['Push Up', 'push-up'],
+    ['Incline Chest Fly (Cable)', 'incline-cable-fly'],
+    ['Squeeze Press (Dumbbell)', 'db-squeeze-press'],
+    ['Knee Push Up', 'knee-push-up'],
+    ['Pike Pushup', 'pike-push-up'],
+    ['Chest Dip (Assisted)', 'assisted-dip'],
+    ['Bent Over Row (Dumbbell)', 'db-bent-over-row'],
+    ['Renegade Row (Dumbbell)', 'renegade-row'],
+    ['Superman', 'superman'],
+    ['Back Extension (Machine)', 'back-extension-machine'],
+    ['Back Extension (Hyperextension)', 'back-extension'],
+    ['Single Arm Shoulder Press (Dumbbell)', 'single-arm-db-press'],
+    ['Battle Ropes', 'battle-ropes'],
+    ['Incline Reverse Fly (Dumbbell)', 'incline-reverse-fly'],
+    ['Shrug (Barbell)', 'barbell-shrug'],
+    ['Shrug (Smith Machine)', 'smith-shrug'],
+    ['Shrug (Trap Bar)', 'trap-bar-shrug'],
+    ['Shrug (Dumbbell)', 'shrug'],
+    ['Shrug (Machine)', 'shrug-machine'],
+    ['Cross Cable Triceps Extension', 'cross-cable-triceps'],
+    ['Reverse Curl (Cable)', 'cable-reverse-curl'],
+    ['Reverse Curl (Barbell)', 'reverse-curl'],
+    ['Behind the Back Barbell Wrist Curl', 'behind-back-wrist-curl'],
+    ['Sumo Squat (Dumbbell)', 'sumo-squat'],
+    ['Pistol Squat', 'pistol-squat'],
+    ['Jump Squat', 'jump-squat'],
+    ['Wall Sit', 'wall-sit'],
+    ['Reverse Nordic Curl', 'reverse-nordic'],
+    ['Stability Ball Leg Curl', 'ball-leg-curl'],
+    ['Cossack Squat', 'cossack-squat'],
+    ['Copenhagen Plank', 'copenhagen-plank'],
+    ['Deadlift (Kettlebell)', 'kettlebell-deadlift'],
+    ['Curtsy Lunge (Dumbbell)', 'curtsy-lunge'],
+    ['Hip Thrust (Machine)', 'hip-thrust-machine'],
+    ['Glute Bridge', 'glute-bridge'],
+    ['Single Leg Glute Bridge', 'single-leg-glute-bridge'],
+    ['Donkey Kick', 'donkey-kick'],
+    ['Fire Hydrants', 'fire-hydrant'],
+    ['Lateral Band Walks', 'band-walk'],
+    ['Donkey Calf Raise', 'donkey-calf-raise'],
+    ['Standing Calf Raise (Dumbbell)', 'db-calf-raise'],
+    ['Flutter Kicks', 'flutter-kicks'],
+    ['Heel Taps', 'heel-taps'],
+    ['Plank Shoulder Taps', 'plank-shoulder-tap'],
+    ['Seated Knee Tuck', 'bench-knee-tuck'],
+    ['Low to High Wood Chop (Cable)', 'low-woodchopper'],
+    ['Wood Chop (Cable)', 'woodchopper'],
+    ['Suitcase Carry', 'suitcase-carry'],
+    ['Ball Slams', 'medball-slam'],
+    ['Wall Ball', 'wall-ball'],
+    ['High Knees', 'high-knees'],
+    ['Jumping Jack', 'jumping-jacks'],
   ])('%s → %s', (name, id) => {
     expect(matchExternal(name)).toBe(id);
     expect(ids.has(id)).toBe(true);
   });
   it('Unbekanntes bleibt eigene Übung', () => {
     expect(matchExternal('Reverse Plank March')).toBe('plank');
-    expect(matchExternal('Battle Ropes')).toBeUndefined();
+    expect(matchExternal('Rope Climb')).toBeUndefined();
   });
   it('Cardio wird erkannt', () => {
     expect(cardioKindOf('Treadmill')).toBe('treadmill');
@@ -225,6 +276,7 @@ describe('Zuordnung', () => {
     expect(cardioKindOf('Ski Erg')).toBe('skierg');
     expect(cardioKindOf('Jump Rope')).toBe('jump-rope');
     expect(cardioKindOf('Walking Lunge (Dumbbell)')).toBeUndefined();
+    expect(cardioKindOf('Lateral Band Walks')).toBeUndefined();
     expect(cardioKindOf('Bench Press (Barbell)')).toBeUndefined();
   });
 });

@@ -12,10 +12,11 @@ import { useTechnik } from '../../components/Technik';
 import { useBrokenImage } from '../../components/imageLoading';
 import { MuscleFigure } from '../../components/MuscleIcon';
 import { hasPortrait, MusclePortrait } from '../../components/MuscleMap';
-import { MuscleStrip } from '../../components/ExerciseBrowser';
+import { GearChips, MuscleStrip } from '../../components/ExerciseBrowser';
 import { splitName } from '../../components/ExerciseName';
 import { all } from '../../local/db';
 import { splitSide } from '../../domain/exerciseDefaults';
+import { type ExerciseGear, gearOf } from '../../domain/exerciseGear';
 import { browseGroup } from '../../domain/exerciseGroups';
 import { matchesExercise } from '../../domain/exerciseSearch';
 import { technikFor } from '../../domain/technik';
@@ -100,23 +101,28 @@ export function TechnikPage() {
   const [params, setParams] = useSearchParams();
   const muscle = params.get('m');
   const [q, setQ] = useState('');
-  const groups = useMemo(() => {
+  const [gear, setGear] = useState<ExerciseGear | null>(null);
+  const found = useMemo(() => {
     const seen = new Set<string>();
-    const out = new Map<string, Exercise[]>();
-    for (const e of exercises ?? []) {
-      if (!technikFor(e)) continue;
+    return (exercises ?? []).filter((e) => {
+      if (!technikFor(e)) return false;
       const base = splitSide(e.name).base.toLowerCase();
-      if (seen.has(base)) continue; // links/rechts nur einmal
-      const mg = e.muscleGroup ?? 'Sonstiges';
-      if (!matchesExercise(e, q)) continue;
+      if (seen.has(base) || !matchesExercise(e, q)) return false; // links/rechts nur einmal
       seen.add(base);
-      const g = browseGroup(mg);
+      return true;
+    });
+  }, [exercises, q]);
+  const groups = useMemo(() => {
+    const out = new Map<string, Exercise[]>();
+    for (const e of found) {
+      if (gear && gearOf(e) !== gear) continue;
+      const g = browseGroup(e.muscleGroup ?? 'Sonstiges');
       out.set(g, [...(out.get(g) ?? []), e]);
     }
     // Cardio-Geräte ans Ende
     const rank = (g: string) => (g === 'Cardio' ? 100 : ORDER.includes(g) ? ORDER.indexOf(g) : 99);
     return [...out].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([g, list]) => [g, list.sort((a, b) => a.name.localeCompare(b.name))] as const);
-  }, [exercises, q]);
+  }, [found, gear]);
   const open = groups.find(([g]) => g === muscle);
   // neue Muskelgruppe: oben anfangen, damit Titel und Leiste sichtbar sind
   useEffect(() => {
@@ -141,10 +147,12 @@ export function TechnikPage() {
           />
         </label>
       )}
+      {!open && <GearChips list={found} value={gear} onChange={setGear} />}
       {open ? (
         <>
           {/* andere Muskelgruppen direkt von hier wählen – ersetzt den Eintrag, „Zurück“ führt zu den Kacheln */}
           <MuscleStrip items={groups.map(([g]) => ({ muscle: g }))} current={open[0]} onPick={(g) => setParams({ m: g }, { replace: true })} />
+          <GearChips list={found.filter((e) => browseGroup(e.muscleGroup ?? 'Sonstiges') === open[0])} value={gear} onChange={setGear} />
           <div key={open[0]} className="animate-fade-in">
             {grid(open[1])}
           </div>

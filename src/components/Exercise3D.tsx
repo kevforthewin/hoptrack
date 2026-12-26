@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { cycle } from '../domain/movement';
 import { loadHuman } from '../three/human3d';
 import { buildGear } from '../three/gear3d';
-import { spec3DFor } from '../three/library3d';
+import { framingKs, spec3DFor } from '../three/library3d';
 import { applyP3, sampleP3 } from '../three/rig';
 
 const PERIOD = 3400;
@@ -132,14 +132,14 @@ export default function Exercise3D({
         // Kamera auf den Bewegungsraum der Figur ausrichten
         const box = new THREE.Box3();
         // Abläufe mit Sprung/Aufstehen: auch die Zwischenstellungen müssen ins Bild passen
-        for (const k of (spec.cfg.period ?? 0) > 4000 ? [0, 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.87, 1] : [0, 0.5, 1]) {
+        for (const k of framingKs(spec)) {
           pose(k);
           for (const n of ['head', 'pelvis', 'kneeR', 'kneeL', 'ankleR', 'ankleL', 'elbowR', 'elbowL'] as const)
             box.expandByPoint(body.joints[n].getWorldPosition(new THREE.Vector3()));
           box.expandByPoint(body.grip.R.getWorldPosition(new THREE.Vector3()));
           box.expandByPoint(body.grip.L.getWorldPosition(new THREE.Vector3()));
         }
-        box.max.y += 0.14;
+        box.max.y += 0.14 + (spec.cfg.headroom ?? 0);
         box.min.y = Math.max(0, box.min.y - 0.1);
         pose(progress ?? 0);
         const center = focus && focus in body.joints ? body.joints[focus as keyof typeof body.joints].getWorldPosition(new THREE.Vector3()) : box.getCenter(new THREE.Vector3());
@@ -158,7 +158,7 @@ export default function Exercise3D({
           // Endlosbewegung (Cardio) läuft im Kreis, sonst hin und zurück
           const k = progress ?? (spec.loop ? ((t - t0) / (spec.cfg.period ?? 1500)) % 1 : cycle((t - t0) / (spec.cfg.period ?? PERIOD)));
           pose(k);
-          gear.update();
+          gear.update(k);
           controls.update();
           renderer.render(scene, camera);
           if (!shown) on.current.onReady?.();

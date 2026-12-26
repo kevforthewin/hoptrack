@@ -7,7 +7,7 @@ import type { AnyMovement, Highlight, Movement, Pose } from './movement';
 import { secondaryOf } from './muscles';
 
 type V = [number, number];
-interface Tools {
+export interface MovementTools {
   sit: (torso: number, hand: V, elbow?: Pose['elbow'], legs?: Partial<Pose>) => Pose;
   stand: (torso: number, thigh: number, shin: number, arms?: Partial<Pose>, root?: V) => Pose;
 }
@@ -49,7 +49,7 @@ export function matchList<T extends AnyMovement>(m: T, exerciseId = m.id): T {
   };
 }
 
-export function moreMovements(get: (id: string) => AnyMovement, { sit, stand }: Tools): AnyMovement[] {
+export function moreMovements(get: (id: string) => AnyMovement, { sit, stand }: MovementTools): AnyMovement[] {
   const like = (id: string, from: string, title: string, over: Partial<Omit<Movement, 'gear'>> & { gear?: AnyMovement['gear'] }): AnyMovement =>
     ({ ...get(from), id, title, ...over }) as AnyMovement;
   const NEUTRAL = stand(180, 180, 180);
