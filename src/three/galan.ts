@@ -80,11 +80,11 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
       .replace(
         '#include <skinning_vertex>',
         `#include <skinning_vertex>
-if (armpit.w >= 0.0) {
+if (armpit.w > 0.0) {
   bool isR = position.x < 0.0;
   vec4 pit = isR ? pitR : pitL;
   vec4 onArm = bindMatrixInverse * getBoneMatrix(isR ? armBone.x : armBone.y) * bindMatrix * vec4(position + armpit.xyz + pit.xyz * armpit.w, 1.0);
-  transformed = mix(transformed, onArm.xyz, pit.w);
+  transformed = mix(transformed, onArm.xyz, pit.w * min(1.0, armpit.w * 6.0));
 }`,
       );
     sh.fragmentShader = sh.fragmentShader
