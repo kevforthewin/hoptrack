@@ -13,7 +13,7 @@ import { FRONT_RACK, yz, type Spec3D } from './library3d';
 import { moreGear } from './gearMore';
 import { studioGear } from './gearStudio';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
-import { barbell, dumbbell, ezBar, sleeveWithPlates, weightPlate } from './weights3d';
+import { barbell, CABLE_EYE, cableBar, dumbbell, ezBar, latBar, sleeveWithPlates, weightPlate } from './weights3d';
 
 export const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
 export const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
@@ -764,20 +764,7 @@ export function buildGear(ctx: Ctx): { update: (k?: number) => void } {
         const vRods = vgrip ? [add(pipe(0.014, mats.chrome)), add(pipe(0.014, mats.chrome))] : [];
         if (vgrip) for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip(mats));
         if (g.bar && !vgrip) {
-          const wide = spec.id === 'pulldown' || !!g.wide;
-          bar = add(new THREE.Group());
-          const straight = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wide ? 0.9 : 0.54, 14), mats.chrome);
-          straight.rotation.z = Math.PI / 2;
-          bar.add(straight);
-          if (wide) {
-            for (const s of [-1, 1]) {
-              const end = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 12), mats.chrome);
-              end.rotation.z = Math.PI / 2 + s * 0.35;
-              end.position.set(s * 0.55, -0.045, 0);
-              bar.add(end);
-            }
-          }
-          shadow(bar);
+          bar = add(spec.id === 'pulldown' || g.wide ? latBar(mats) : cableBar(mats, Math.abs(gripPos(b, 'R').x)));
         }
         const ropeMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.9 });
         const ropes = g.rope ? [add(pipe(0.012, ropeMat)), add(pipe(0.012, ropeMat))] : [];
@@ -786,7 +773,13 @@ export function buildGear(ctx: Ctx): { update: (k?: number) => void } {
           const gL = gripPos(b, 'L');
           const gm = gripMid();
           let end = gm;
-          if (bar) bar.position.copy(gm);
+          if (bar) {
+            // Öse zeigt zur Rolle, das Kabel hängt genau darin
+            bar.position.copy(gm);
+            const d = pulley.clone().sub(gm).normalize();
+            bar.rotation.x = Math.atan2(d.z, d.y);
+            end = gm.clone().addScaledVector(d, CABLE_EYE);
+          }
           if (vRods.length) {
             end = gm.clone().addScaledVector(pulley.clone().sub(gm).normalize(), 0.11);
             setPipe(vRods[0], end, gR);

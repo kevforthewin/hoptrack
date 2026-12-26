@@ -10,7 +10,7 @@ import { gripPos, handleGrip, mid, snap, V, W } from './gear3d';
 import type { Body3D } from './human3d';
 import type { Spec3D } from './library3d';
 import { cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tube, type Mats, type Stack } from './parts3d';
-import { weightPlate } from './weights3d';
+import { CABLE_EYE, cableBar, weightPlate } from './weights3d';
 
 export interface Api {
   b: Body3D;
@@ -62,7 +62,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
         end === 'rope' || (end === 'grip' && both)
           ? [0, 1].map(() => add(pipe(end === 'rope' ? 0.012 : 0.008, new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.9 }))))
           : [];
-      const bar = end === 'bar' ? add(pipe(0.014, mats.chrome)) : null;
+      const bar = end === 'bar' ? add(cableBar(mats, gripPos(b, 'R').distanceTo(gripPos(b, 'L')) / 2)) : null;
       let cuff: THREE.Object3D | null = null;
       if (end === 'cuff') {
         cuff = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.07, 24, 1, true), mats.pad)));
@@ -72,9 +72,13 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
         const t = target();
         let e = t;
         if (bar) {
-          const [r, l] = [gripPos(b, 'R'), gripPos(b, 'L')];
-          const d = r.clone().sub(l).normalize().multiplyScalar(0.09);
-          setPipe(bar, r.clone().add(d), l.clone().sub(d));
+          // liegt in beiden Händen, Öse zeigt zur Rolle
+          const x = gripPos(b, 'L').sub(gripPos(b, 'R')).normalize();
+          const y = p.clone().sub(t).normalize();
+          y.addScaledVector(x, -y.dot(x)).normalize();
+          bar.position.copy(t);
+          bar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+          e = t.clone().addScaledVector(y, CABLE_EYE);
         }
         if (rods.length) {
           e = t.clone().addScaledVector(p.clone().sub(t).normalize(), 0.12);

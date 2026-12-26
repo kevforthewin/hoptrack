@@ -1182,7 +1182,7 @@ export function moreCfg(C: Record<string, Cfg>): Record<string, Cfg> {
     'cable-preacher-curl': { ...C['preacher-curl'], az: 60 },
     'single-arm-cable-curl': { ...C['cable-curl'], ...only(), az: -65 },
     'high-cable-curl': { az: 15 },
-    'incline-hammer-curl': { ...C['incline-db-curl'], grip: 'hammer', calmArm: true },
+    'incline-hammer-curl': { ...C['incline-db-curl'], supinate: undefined, grip: 'hammer' },
     'db-zottman-curl': { az: 30, period: 7000, calmArm: true },
     'drag-curl': { az: 55 },
     'bayesian-curl': { ...only(), az: -70 },

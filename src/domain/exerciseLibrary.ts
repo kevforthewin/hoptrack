@@ -323,8 +323,8 @@ const SIDE: Movement[] = [
     highlight: ['biceps'],
     secondary: ['forearm'],
     gear: [{ k: 'dumbbell' }],
-    setup: 'Aufrecht stehen, Gewicht vor den Oberschenkeln, Handflächen nach vorne.',
-    steps: ['Ellenbogen bleiben eng am Körper', 'Gewicht bis zur Schulter beugen', 'Langsam und vollständig ablassen'],
+    setup: 'Aufrecht stehen, Hanteln neben dem Körper, Handflächen zueinander.',
+    steps: ['Ellenbogen bleiben eng am Körper', 'Beim Hochgehen die Handflächen nach oben drehen', 'Langsam und vollständig ablassen'],
     mistake: 'Schwung aus dem Rücken holen oder die Ellenbogen nach vorne wandern lassen.',
   },
   {
@@ -731,10 +731,15 @@ const variant = (id: string, from: string, title: string, gear: Movement['gear']
 SIDE.push(
   variant('db-bench', 'bench', 'Bankdrücken (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
   variant('db-incline-bench', 'incline-bench', 'Schrägbankdrücken (Kurzhantel)', [{ k: 'bench' }, { k: 'dumbbell' }]),
-  variant('ez-curl', 'curl', 'SZ-Curl', [{ k: 'barbell' }]),
+  {
+    ...variant('ez-curl', 'curl', 'SZ-Curl', [{ k: 'barbell' }]),
+    setup: 'Aufrecht stehen, Gewicht vor den Oberschenkeln, Handflächen nach vorne.',
+    steps: ['Ellenbogen bleiben eng am Körper', 'Gewicht bis zur Schulter beugen', 'Langsam und vollständig ablassen'],
+  },
   {
     ...variant('barbell-curl', 'curl', 'Bizepscurl (Langhantel)', [{ k: 'barbell' }]),
     setup: 'Aufrecht stehen, Langhantel schulterbreit im Untergriff vor den Oberschenkeln.',
+    steps: ['Ellenbogen bleiben eng am Körper', 'Gewicht bis zur Schulter beugen', 'Langsam und vollständig ablassen'],
   },
   {
     ...variant('barbell-row', 't-bar-row', 'Langhantelrudern', [{ k: 'barbell' }]),
@@ -777,7 +782,7 @@ SIDE.push(
     ...variant('curl-seated', 'curl', 'Bizepscurl sitzend', [{ k: 'flatBench', h: 0.47, z: [-0.55, 0.12] }, { k: 'dumbbell' }]),
     start: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 4, forearm: 6 }),
     end: sit(180, [0, 0], 'down', { hand: undefined, upperArm: 8, forearm: 158 }),
-    setup: 'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen nach vorne.',
+    setup: 'Aufrecht auf die Bank setzen, Arme hängen neben dem Körper, Handflächen zueinander.',
   },
   {
     ...variant('hammer-curl-seated', 'hammer-curl', 'Hammercurls sitzend', [{ k: 'flatBench', h: 0.47, z: [-0.55, 0.12] }, { k: 'dumbbell' }]),
@@ -1279,8 +1284,8 @@ SIDE.push(
     highlight: ['biceps'],
     secondary: ['forearm'],
     gear: [{ k: 'bench' }, { k: 'dumbbell' }],
-    setup: 'Bank auf etwa 45–60° stellen, Rücken anlehnen, Arme hängen gerade nach unten.',
-    steps: ['Hanteln Richtung Schultern beugen', 'Oberarme bleiben senkrecht hängen', 'Langsam ganz ablassen, bis die Arme gestreckt sind'],
+    setup: 'Bank auf etwa 45–60° stellen, Rücken anlehnen, Arme hängen neben der Bank, Handflächen zueinander.',
+    steps: ['Beim Hochgehen die Handflächen nach oben drehen', 'Oberarme bleiben senkrecht hängen', 'Langsam ganz ablassen, bis die Arme gestreckt sind'],
     mistake: 'Die Schultern nach vorne ziehen, damit es leichter wird.',
   },
   {

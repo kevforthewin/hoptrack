@@ -170,6 +170,8 @@ export interface Cfg {
   adjust?: (p: P3, k: number) => P3;
   /** Griff dreht sich während der Bewegung (z. B. Arnold Press): Stützstellen von k = 0 bis 1, gleichmäßig verteilt */
   gripPath?: V3[];
+  /** Kurzhantel-Curl: Handflächen unten zueinander, dreht zwischen diesen Phasen nach oben – so läuft die Hantel an Hüfte und Bank vorbei */
+  supinate?: [number, number];
   /** Seitenansicht: Hand (Griff) um so viel nach vorne versetzen (m) – z. B. damit der Griff am Bauch endet, nicht der Unterarm im Rumpf */
   handFwd?: number;
 }
@@ -180,6 +182,13 @@ function gripFor(g: Grip | undefined, forearmAngle2d: number): V3 | null {
   if (g === undefined || g === null) return null;
   if (g === 'hammer') return [0, Math.sin(rad(forearmAngle2d)), Math.cos(rad(forearmAngle2d))];
   return typeof g === 'string' ? GRIP_R[g] : g;
+}
+
+function supinated([from, to]: [number, number], fore: number, k: number): V3 {
+  const t = Math.min(1, Math.max(0, (k - from) / (to - from)));
+  const a = (t * t * (3 - 2 * t) * Math.PI) / 2;
+  const h = gripFor('hammer', fore)!;
+  return [-Math.sin(a), h[1] * Math.cos(a), h[2] * Math.cos(a)];
 }
 
 /** Griffrichtung entlang mehrerer Stützstellen (normiert gemischt) */
@@ -446,7 +455,7 @@ export function sideToP3(p: Pose, cfg: Cfg, fp?: FrontPose, fSeated = false, k =
     const out = fa ? Math.max(0, fa.eLat) * 6 : (cfg.elbowOut ?? 0.15);
     pole = cfg.armPole ? unit(sx * cfg.armPole[0], cfg.armPole[1], cfg.armPole[2]) : unit(sx * out, pole[1], pole[2]);
     const fore = ang2(J.elbow, J.hand);
-    let g = cfg.gripPath ? gripAlong(cfg.gripPath, k) : gripFor(cfg.grip, fore);
+    let g = cfg.gripPath ? gripAlong(cfg.gripPath, k) : cfg.supinate ? supinated(cfg.supinate, fore, k) : gripFor(cfg.grip, fore);
     if (g && s === 'L') g = mirrorX(g);
     let arm: Arm3 = cfg.handsAt
       ? {
@@ -768,6 +777,8 @@ CFG['cable-lateral-raise'] = {
   only: { side: 'R', rest: { hand: [0.24, -0.48, 0.06], pole: [0.4, 0, -1], grip: null } },
 };
 CFG['db-incline-bench'] = { ...CFG['incline-bench'] };
+/** Kurzhanteln drehen beim Curl mit (Stangen nicht) */
+const DB_CURL: Partial<Cfg> = { handX: 0.25, supinate: [0.3, 0.85], calmArm: true };
 CFG['ez-curl'] = { ...CFG.curl };
 // die Stange startet vor den Oberschenkeln, nicht darin
 const barInFront = (p: P3, k: number): P3 => {
@@ -781,7 +792,7 @@ CFG['db-rdl'] = { ...CFG.rdl, grip: [1, 0, 0.35], adjust: hangingBar({ x: 0.2, z
 CFG['chin-up'] = { ...CFG.pullup, grip: 'under', fixedHandX: 0.22 };
 CFG['preacher-curl'] = { ...CFG.preacher };
 CFG['decline-bench'] = { ...CFG.bench, foot: 'shin' };
-CFG['incline-db-curl'] = { ...CFG.curl, az: 50 };
+CFG['incline-db-curl'] = { ...CFG.curl, ...DB_CURL, handX: 0.28, az: 50 };
 // Fliegende: Ellenbogenwinkel bleibt gleich (~25°), nur das Schultergelenk bewegt sich – weiter Bogen
 CFG['db-fly'] = { ...CFG.bench, grip: THUMB_BACK, arms: undefined, arc: { bend: 25, from: 84, to: -5, up: -0.03 } };
 // Hantel vor der Brust: Hände dicht beieinander unter dem Kinn
@@ -917,7 +928,8 @@ CFG['cable-crunch'] = { handsAt: { space: 'chest', at: [0.07, 0.5, 0.25], pole: 
 CFG['bulgarian-split-squat'] = { ...CFG.lunge, az: 60, adjust: rearFoot({ ankle: [0.47, -0.5], pitch: [165, 165], x: 0.1 }) };
 CFG['russian-twist'] = { grip: null, fist: 30, share: 1, footX: 0.12, az: 30, wristDev: false, adjust: (p, k) => ({ ...ballTwist(p, k), clav: 8 }) };
 CFG['face-pull-seated'] = { ...CFG['face-pull'], footX: 0.16 };
-CFG['curl-seated'] = { ...CFG.curl, handX: 0.25, footX: 0.14 };
+CFG['curl-seated'] = { ...CFG.curl, ...DB_CURL, handX: 0.3, footX: 0.14 };
+CFG.curl = { ...CFG.curl, ...DB_CURL };
 CFG['hammer-curl-seated'] = { ...CFG['hammer-curl'], handX: 0.25, footX: 0.14 };
 
 Object.assign(CFG, moreCfg(CFG));

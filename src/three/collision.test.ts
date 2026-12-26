@@ -220,3 +220,91 @@ describe('3D-Körperteile stecken nicht ineinander', () => {
     expect(problems).toEqual([]);
   }, 300000);
 });
+
+const DIRS = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+].map((d) => new THREE.Vector3(...d));
+/** Gewichte, die mit den Händen bewegt werden (Hanteln hängen direkt an der Hand, der Rest steht in der Szene) */
+const HELD = new Set(['barbell', 'trapBar', 'kettlebell', 'goblet', 'plateHeld', 'medball']);
+
+describe('Gewichte in der Hand gehen nicht durch Körper oder Bank', () => {
+  it('alle Übungen, alle Phasen', async () => {
+    const b = await loadHuman(buf('src/assets/human.bin'), buf('src/assets/muscles.bin'));
+    const problems: string[] = [];
+    const ray = new THREE.Raycaster();
+    const ids = process.env.IDS?.split(',');
+    for (const m of ALL_MOVEMENTS) {
+      if (ids && !ids.includes(m.id)) continue;
+      const spec = spec3D(m.id)!;
+      const group = new THREE.Group();
+      const pose = (k: number) => applyP3(b, sampleP3(spec.frames, k));
+      for (const S of ['R', 'L'] as const) b.grip[S].clear();
+      const gear = buildGear({ scene: group as unknown as THREE.Scene, b, spec, pose });
+      const held: { mesh: THREE.Mesh; pts: THREE.Vector3[]; name: string }[] = [];
+      const still: { mesh: THREE.Mesh; kind: string; box: THREE.Box3 }[] = [];
+      const addHeld = (o: THREE.Object3D, name: string) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        let seed = 12345;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const sampler = (new MeshSurfaceSampler(mesh) as unknown as { setRandomGenerator(f: () => number): MeshSurfaceSampler }).setRandomGenerator(rnd).build();
+        const pts = Array.from({ length: 80 }, () => new THREE.Vector3());
+        for (const q of pts) sampler.sample(q);
+        held.push({ mesh, name, pts });
+      };
+      if (m.gear.some((g) => g.k.startsWith('dumbbell'))) for (const S of ['R', 'L'] as const) b.grip[S].traverse((o) => addHeld(o, 'Hantel'));
+      group.traverse((o) => {
+        const kind = (o.userData.kind as string) ?? o.parent?.userData.kind ?? '?';
+        // Heberplattform gehört zur Langhantel, wird aber nicht bewegt
+        if ((o as THREE.Mesh).geometry?.type === 'BoxGeometry' && kind === 'barbell') return;
+        if (HELD.has(kind)) addHeld(o, kind);
+        else if ((o as THREE.Mesh).isMesh) {
+          const mesh = o as THREE.Mesh;
+          // von innen gesehen sonst unsichtbar für den Strahl
+          for (const mat of [mesh.material].flat()) mat.side = THREE.DoubleSide;
+          still.push({ mesh, kind, box: new THREE.Box3() });
+        }
+      });
+      const worst = new Map<string, { depth: number; k: number }>();
+      const p = new THREE.Vector3();
+      for (const k of held.length ? [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1] : []) {
+        pose(k);
+        gear.update(k);
+        group.updateMatrixWorld(true);
+        for (const S of ['R', 'L'] as const) b.grip[S].updateWorldMatrix(true, true);
+        for (const s of still) s.box.setFromObject(s.mesh);
+        const caps = capsules(b);
+        for (const h of held)
+          for (const q of h.pts) {
+            p.copy(q).applyMatrix4(h.mesh.matrixWorld);
+            for (const cap of caps) {
+              if (cap.name === 'Unterarm') continue;
+              const depth = cap.r - segDist(p, cap.a, cap.c);
+              const key = `${h.name} im ${cap.name}`;
+              if (depth > 0.03 && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
+            }
+            for (const s of still) {
+              if (!s.box.containsPoint(p)) continue;
+              // Tiefe: kürzester Weg nach draußen in sechs Richtungen; innen nur, wenn jede Richtung auf eine Wand trifft
+              let depth = Infinity;
+              for (const d of DIRS) {
+                ray.set(p, d);
+                const hit = ray.intersectObject(s.mesh, false)[0];
+                depth = Math.min(depth, hit ? hit.distance : 0);
+              }
+              const key = `${h.name} in ${s.kind}`;
+              if (depth > 0.01 && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
+            }
+          }
+      }
+      for (const [key, w] of worst) problems.push(`${m.id}: ${key} ${(w.depth * 100).toFixed(1)} cm (Phase ${w.k})`);
+    }
+    console.log('GEWICHTE\n' + (problems.join('\n') || 'keine'));
+    expect(problems).toEqual([]);
+  }, 300000);
+});

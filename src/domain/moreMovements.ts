@@ -393,6 +393,7 @@ export function moreMovements(get: (id: string) => AnyMovement, { sit, stand }: 
       highlight: ['biceps', 'forearm'],
       secondary: undefined,
       setup: 'Auf die Schrägbank zurücklehnen, Arme hängen neben der Bank, Handflächen zeigen zueinander.',
+      steps: ['Hanteln Richtung Schultern beugen', 'Oberarme bleiben senkrecht hängen', 'Langsam ganz ablassen, bis die Arme gestreckt sind'],
     }),
     own({
       id: 'db-zottman-curl',
