@@ -10,6 +10,7 @@ import { gripPos, handleGrip, mid, snap, V, W } from './gear3d';
 import type { Body3D } from './human3d';
 import type { Spec3D } from './library3d';
 import { cushion, footRail, hub, padBox, pipe, roller, setPipe, shadow, tube, type Mats, type Stack } from './parts3d';
+import { weightPlate } from './weights3d';
 
 interface Api {
   b: Body3D;
@@ -143,7 +144,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
     case 'plateHeld': {
       // Hantelscheibe wie ein Lenkrad in beiden Händen
       const r = gripPos(b, 'R').distanceTo(gripPos(b, 'L')) / 2 + 0.012;
-      const pl = add(disc(r, 0.035, mats.plate));
+      const pl = add(weightPlate(r, 0.035, mats));
       const hole = disc(0.026, 0.038, mats.chrome);
       pl.add(hole);
       ups.push(() => {
@@ -173,7 +174,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       joint.position.copy(anchor);
       const bar = add(pipe(0.015, mats.chrome));
       const sleeve = add(pipe(0.024, mats.chrome));
-      const plate = add(disc(0.17, 0.045, mats.plate));
+      const plate = add(weightPlate(0.17, 0.045, mats));
       const plateAt = g.plateAt ?? 0.16;
       const one = !!spec.cfg.only;
       ups.push(() => {
@@ -234,7 +235,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       const pv = V(0, 0.12, s0.hipC.z - 0.55);
       add(hub(pv, mats, 0.05, 0.1));
       const bar = add(pipe(0.024, mats.frame));
-      const plate = add(disc(0.15, 0.06, mats.plate));
+      const plate = add(weightPlate(0.15, 0.06, mats));
       const posts = [-1, 1].map(() => add(pipe(0.02, mats.frame)));
       const low2 = add(pipe(0.022, mats.frame));
       for (const S of ['R', 'L'] as const) b.grip[S].add(handleGrip(mats));
@@ -268,7 +269,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       parts.push(tube(V(-x, 0.09, 0.1), V(x, 0.09, 0.1), mats, 0.06), tube(V(-x, 0.09, 0.8), V(x, 0.09, 0.8), mats, 0.06));
       parts.push(tube(V(0, 0.09, 0.1), V(0, 0.09, 0.8), mats, 0.06), tube(V(0, 0.09, 0.45), V(0, 0.5, 0.45), mats, 0.05, mats.chrome));
       for (let i = 0; i < 3; i++) {
-        const p = disc(0.21, 0.045, mats.plate);
+        const p = weightPlate(0.21, 0.045, mats);
         p.position.set(0, 0.15 + i * 0.05, 0.45);
         parts.push(p);
       }
@@ -308,7 +309,7 @@ export function moreGear(g: Gear | FrontGear, a: Api) {
       const pv = V(0, top - 0.13, z0 + 0.14);
       const arm = add(pipe(0.022, mats.frame));
       const rl = add(roller(V(0, 0, 0), 0.4, 0.045, mats));
-      const plate = add(disc(0.17, 0.05, mats.plate));
+      const plate = add(weightPlate(0.17, 0.05, mats));
       ups.push(() => {
         const an = mid(W(b, 'ankleR'), W(b, 'ankleL'));
         const d = an.clone().sub(pv).normalize();

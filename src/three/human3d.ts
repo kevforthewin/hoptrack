@@ -54,7 +54,7 @@ export interface Body3D {
   toes?: Record<Side, THREE.Bone>;
   /** Fingerglieder (Daumen = 1, Zeige- bis kleiner Finger = 2–5; Glied 1–3) mit Beugeachse – werden in applyP3 aus `fist` gebeugt */
   phalanges?: Record<Side, { bone: THREE.Bone; axis: THREE.Vector3; finger: number; k: number }[]>;
-  setRoles: (primary: Highlight[], secondary: Highlight[]) => void;
+  setRoles: (primary: Highlight[], secondary: Highlight[], side?: 'R' | 'L') => void;
 }
 
 /** Höhe (m, Bindpose), unter der nur noch der Hautfuß gezeigt wird – knapp über dem Knöchel */
@@ -970,7 +970,7 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     length[`hip${S}`] = bindPos[`hip${S}`].distanceTo(bindPos[`knee${S}`]);
     length[`knee${S}`] = bindPos[`knee${S}`].distanceTo(bindPos[`ankle${S}`]);
   }
-  let roleFn = setRoles;
+  let roleFn: Body3D['setRoles'] = setRoles;
   // Hände bleiben von der Hautfigur (greifen sauber um Stange/Griff)
   const showOnlyHands = () => {
     const hands = (['R', 'L'] as const).map((S) => {
@@ -1014,9 +1014,9 @@ export async function loadHuman(buffer?: ArrayBuffer, muscleBuffer?: ArrayBuffer
     });
     if (gal.hands) mesh.visible = false;
     else showOnlyHands();
-    roleFn = (pr, se) => {
+    roleFn = (pr, se, side) => {
       setRoles([], []); // Hände der Hautfigur bleiben neutral
-      gal.setRoles(pr, se);
+      gal.setRoles(pr, se, side);
     };
   }
   return { root, joints, grip, knuckleAxis, rest, parentOf, length, bindPos, bind: { ankleY: y('ankleR'), hipY: y('hipR') }, setRoles: roleFn, delt, toes, phalanges };

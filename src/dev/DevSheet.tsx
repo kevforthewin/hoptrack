@@ -30,9 +30,9 @@ export default function DevSheet() {
       scene.add(floor);
       const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
       const w = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
-      (window as unknown as { htSheet: unknown }).htSheet = (id: string, shots: [number, number, number][]) => {
+      (window as unknown as { htSheet: unknown }).htSheet = (id: string, shots: [number, number | [number], number, number?][]) => {
         const spec = spec3D(id)!;
-        body.setRoles(spec.highlight, spec.secondary);
+        body.setRoles(spec.highlight, spec.secondary, spec.cfg.works);
         for (const S of ['R', 'L'] as const) body.grip[S].clear();
         const g = new THREE.Group();
         scene.add(g);
@@ -50,12 +50,12 @@ export default function DevSheet() {
         const c = box.getCenter(new THREE.Vector3());
         const s = box.getSize(new THREE.Vector3());
         const rad = 0.5 * Math.max(s.y, Math.hypot(s.x, s.z)) + 0.15;
-        const out = shots.map(([k, daz, zoom]) => {
+        const out = shots.map(([k, daz, zoom, elev]) => {
           pose(k);
           gear.update();
           const base = spec.cfg.az ?? 35;
-          const az = THREE.MathUtils.degToRad(base + daz);
-          const el = THREE.MathUtils.degToRad(spec.cfg.el ?? 10);
+          const az = THREE.MathUtils.degToRad(Array.isArray(daz) ? daz[0] : base + daz);
+          const el = THREE.MathUtils.degToRad(elev ?? spec.cfg.el ?? 10);
           const d = Math.max(1.6, (rad / Math.tan(THREE.MathUtils.degToRad(16))) * zoom);
           cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
           cam.lookAt(c);
@@ -64,6 +64,27 @@ export default function DevSheet() {
         });
         scene.remove(g);
         return out;
+      };
+      // Muskelfigur (für Messungen an der Oberfläche)
+      let gm: THREE.SkinnedMesh | null = null;
+      body.root.traverse((o) => {
+        const m = o as THREE.SkinnedMesh;
+        if (m.isSkinnedMesh && m.geometry.attributes.tendon) gm = m;
+      });
+      const P = gm!.geometry.attributes.position;
+      // Abstand Stange (Linie entlang x durch die Griffmitte) zur Körperoberfläche in der Mitte, in cm ab Stangenachse
+      (window as unknown as { htBar: unknown }).htBar = (id: string, k: number, half = 0.12) => {
+        applyP3(body, sampleP3(spec3D(id)!.frames, k));
+        body.root.updateMatrixWorld(true);
+        const v = new THREE.Vector3();
+        const g = w(body.grip.R).add(w(body.grip.L)).multiplyScalar(0.5);
+        let d = 9;
+        for (let i = 0; i < P.count; i += 2) {
+          gm!.localToWorld(gm!.getVertexPosition(i, v));
+          if (Math.abs(v.x) < half) d = Math.min(d, Math.hypot(v.y - g.y, v.z - g.z));
+        }
+        const l = body.joints.chest.worldToLocal(g.clone());
+        return [d * 100, l.y * 100, l.z * 100].map((x) => +x.toFixed(1));
       };
       document.body.dataset.sheet = '1';
     });

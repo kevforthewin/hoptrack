@@ -32,8 +32,16 @@ function capsules(b: Body3D): Cap[] {
   for (const s of [-1, 1])
     caps.push({
       name: 'Rumpf',
-      a: hipC.clone().addScaledVector(side, s * 0.06).addScaledVector(fwd, 0.03).addScaledVector(up, 0.04),
-      c: neck.clone().addScaledVector(side, s * 0.06).addScaledVector(fwd, 0.03).addScaledVector(up, -0.08),
+      a: hipC
+        .clone()
+        .addScaledVector(side, s * 0.06)
+        .addScaledVector(fwd, 0.03)
+        .addScaledVector(up, 0.04),
+      c: neck
+        .clone()
+        .addScaledVector(side, s * 0.06)
+        .addScaledVector(fwd, 0.03)
+        .addScaledVector(up, -0.08),
       r: 0.1,
     });
   const head = W(b, 'head').addScaledVector(up, 0.08);
@@ -79,12 +87,13 @@ function segSegDist(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2:
   return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
 }
 
+const HAND_AUF_HUEFTE = new Set(['cable-abduction', 'cable-adduction', 'single-leg-calf-raise', 'side-plank']);
 /** Paare, die an einem Gelenk zusammenhängen bzw. sich dort natürlich berühren (nicht geprüft) */
 function adjacent(x: Cap, y: Cap) {
   const pair = (u: string, v: string) => (x.name === u && y.name === v) || (x.name === v && y.name === u);
   const same = x.side === y.side;
   return (
-    x.name === y.name && x.name === 'Rumpf' ||
+    (x.name === y.name && x.name === 'Rumpf') ||
     pair('Rumpf', 'Oberarm') ||
     pair('Rumpf', 'Oberschenkel') ||
     pair('Rumpf', 'Kopf') ||
@@ -129,7 +138,7 @@ describe('3D-Geräte ragen nicht in den Körper', () => {
           } else if ((o as THREE.Mesh).isMesh) {
             // deterministische Stichprobe (gleiches Ergebnis bei jedem Lauf)
             let seed = 12345;
-            const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
             const base = new MeshSurfaceSampler(o as THREE.Mesh) as unknown as { setRandomGenerator(f: () => number): MeshSurfaceSampler };
             const sampler = base.setRandomGenerator(rnd).build();
             const p = new THREE.Vector3();
@@ -145,7 +154,22 @@ describe('3D-Geräte ragen nicht in den Körper', () => {
           for (const cap of caps) {
             const depth = cap.r - segDist(p, cap.a, cap.c);
             const key = kind;
-            if (depth > 0.03 && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k, cap: cap.name, at: p.toArray().map((x) => x.toFixed(2)).join('/') + ' grip ' + grips[0].toArray().map((x) => x.toFixed(2)).join('/') });
+            if (depth > 0.03 && depth > (worst.get(key)?.depth ?? 0))
+              worst.set(key, {
+                depth,
+                k,
+                cap: cap.name,
+                at:
+                  p
+                    .toArray()
+                    .map((x) => x.toFixed(2))
+                    .join('/') +
+                  ' grip ' +
+                  grips[0]
+                    .toArray()
+                    .map((x) => x.toFixed(2))
+                    .join('/'),
+              });
           }
         }
       }
@@ -178,7 +202,9 @@ describe('3D-Körperteile stecken nicht ineinander', () => {
             if (adjacent(x, y)) continue;
             const depth = x.r + y.r - segSegDist(x.a, x.c, y.a, y.c);
             const key = [`${x.name}${x.side ? ' ' + x.side : ''}`, `${y.name}${y.side ? ' ' + y.side : ''}`].sort().join(' ↔ ');
-            if (depth > 0.03 && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
+            // Hände in die Hüfte gestützt: dort ist der Rumpf schmaler als die Kapsel, die Hand liegt im Bild nur auf
+            const ok = HAND_AUF_HUEFTE.has(m.id) && (x.name === 'Rumpf') !== (y.name === 'Rumpf') && [x.name, y.name].includes('Hand') ? 0.055 : 0.03;
+            if (depth > ok && depth > (worst.get(key)?.depth ?? 0)) worst.set(key, { depth, k });
           }
       }
       for (const [key, w] of worst) problems.push(`${m.id}: ${key} ${(w.depth * 100).toFixed(0)} cm (Phase ${w.k})`);

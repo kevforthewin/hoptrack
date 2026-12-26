@@ -97,12 +97,16 @@ export async function loadGalan(skeleton: THREE.Skeleton, parent: THREE.Object3D
   parent.add(mesh);
   mesh.bind(skeleton);
 
-  const setRoles = (primary: Highlight[], secondary: Highlight[]) => {
+  const bindPos = g.attributes.position.array;
+  /** `side`: nur diese Körperseite einfärben (einarmige/einbeinige Übungen); Bauch und unterer Rücken arbeiten immer beidseitig */
+  const setRoles = (primary: Highlight[], secondary: Highlight[], side?: 'R' | 'L') => {
+    const trunk = new Set(['abs', 'lowerBack'].map((h) => regions.indexOf(h)));
     const pr = new Set(primary.map((h) => regions.indexOf(h)));
     const se = new Set(secondary.map((h) => regions.indexOf(h)));
     for (let i = 0; i < n; i++) {
-      role[i * 2] = pr.has(region[i]) ? 1 : 0;
-      role[i * 2 + 1] = se.has(region[i]) ? 1 : 0;
+      const on = !side || trunk.has(region[i]) || bindPos[i * 3] < 0 === (side === 'R');
+      role[i * 2] = on && pr.has(region[i]) ? 1 : 0;
+      role[i * 2 + 1] = on && se.has(region[i]) ? 1 : 0;
     }
     g.attributes.role.needsUpdate = true;
   };

@@ -123,7 +123,7 @@ export default function Exercise3D({
       (body) => {
         if (disposed) return;
         scene.add(body.root);
-        body.setRoles(spec.highlight, spec.secondary);
+        body.setRoles(spec.highlight, spec.secondary, spec.cfg.works);
         const pose = (k: number) => applyP3(body, sampleP3(spec.frames, k));
         const gearGroup = new THREE.Group();
         scene.add(gearGroup);

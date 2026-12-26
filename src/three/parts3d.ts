@@ -23,7 +23,8 @@ export function makeMats(): Mats {
     pad: new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.05 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xc4c6cc, roughness: 0.18, metalness: 0.95 }),
     plate: new THREE.MeshStandardMaterial({ color: 0x3b3c42, roughness: 0.42, metalness: 0.55 }),
-    accent: new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.4, metalness: 0.2 }),
+    // hell statt orange: Orange zeigt in der Ansicht nur Muskeln
+    accent: new THREE.MeshStandardMaterial({ color: 0xc9ccd4, roughness: 0.4, metalness: 0.2 }),
     base: new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.7, metalness: 0.3 }),
   };
 }
@@ -154,7 +155,7 @@ export function weightStack(pos: THREE.Vector3, face: THREE.Vector3, mats: Mats,
   const upper = new THREE.Group();
   upper.add(new THREE.Mesh(mergeGeometries(upGeo), mats.plate));
   const topY = 0.08 + N * 0.037;
-  // Kopfplatte mit Mittelstange (Selektorstange) und Steckstift in Akzentfarbe
+  // Kopfplatte mit Mittelstange (Selektorstange) und hellem Steckstift
   upper.add(new THREE.Mesh(at(new RoundedBoxGeometry(W + 0.02, 0.05, 0.13, 2, 0.01), 0, topY + 0.01, 0), mats.chrome));
   upper.add(new THREE.Mesh(at(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 8), 0, topY - 0.2, 0), mats.chrome));
   const pin = new THREE.Mesh(at(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 10).rotateX(Math.PI / 2), 0, 0.08 + (N - SEL) * 0.037, 0.08), mats.accent);

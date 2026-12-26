@@ -176,6 +176,23 @@ export const handOnThigh =
     return withArm(p, s, { hand, pole: [sgn(s), -0.3, -0.4] });
   };
 
+/** Kickback: Oberarm steht fest parallel zum Rumpf, nur der Ellenbogen streckt (`flex` = Beugung in Grad von … bis) */
+export const kickback =
+  (s: S, flex: [number, number] = [92, 8]): Adjust =>
+  (p, k) => {
+    const { shoulder } = trunk(p);
+    const lean = p.pitch + p.spine;
+    // Richtung im Rumpfsystem: 0° = am Rumpf entlang Richtung Becken, plus = nach hinten/oben
+    const dir = (deg: number): YZ => tilt([-Math.cos((deg * Math.PI) / 180), -Math.sin((deg * Math.PI) / 180)], lean);
+    const u = dir(8);
+    const f = dir(8 - mix(flex[0], flex[1], k));
+    const x = L.shoulderX + 0.045;
+    const hand: V3 = [sgn(s) * x, shoulder[0] + u[0] * L.upperArm + f[0] * L.foreGrip, shoulder[1] + u[1] * L.upperArm + f[1] * L.foreGrip];
+    // Ellenbogen als fester Punkt (nicht nur als Richtung), sonst wandert er beim Strecken
+    const elbow: V3 = [sgn(s) * x, shoulder[0] + u[0] * L.upperArm, shoulder[1] + u[1] * L.upperArm];
+    return withArm(p, s, { hand, elbow, pole: [sgn(s) * 0.02, u[0] - f[0], u[1] - f[1]] });
+  };
+
 /** Halbmesser des Medizinballs (m) */
 export const MEDBALL_R = 0.105;
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

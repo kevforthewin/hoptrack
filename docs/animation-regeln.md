@@ -53,6 +53,20 @@ Neue Übungen und Korrekturen an diesen Regeln prüfen; jede Regel möglichst du
 - **Arme zittern nicht**: gleichmäßiges Tempo ohne Hin und Her, die ruhende Hand (`only`) bleibt still. Zittert der Oberarm, passt meist die Ellenbogenrichtung nicht oder die Hand liegt außer Reichweite.
 - Steht die Haltung im Namen (sitzend, stehend, liegend), muss das Bild sie zeigen – auch bei eigenen Übungen (`POSTURE` in `exerciseLibrary.ts`).
 
+## Schultern, Stangen, Blickwinkel
+
+- **Schulterblatt folgt dem Arm** (auch seitlich) und hebt sich gleichmäßig. Nie `setX(0)` o. ä. vor der Schätzung: sonst springt die Schulter, sobald der Arm nach außen zeigt.
+- **Fliegende (Gerät, Kabel, Reverse): Schulter bleibt auf einer Höhe** → `clav` fest vorgeben.
+- **Stange liegt auf dem Körper auf, nicht darin:** Abstand der Achse zur Oberfläche etwa 2 cm (`window.htBar(id, k)` in `?sheet=1`). Bankdrücken: unten berührt die Stange fast die Brust.
+- **Hände rutschen nicht** (Test: höchstens 1,6 cm). `fixed` am Ellenbogen lässt die Hand ihr Ziel verfehlen: nur dort verwenden, wo keine Stange geführt wird. Hände fest an einer Stange am Körper: Übung in `EXACT`.
+- **Freie Gewichte** kommen aus `src/three/weights3d.ts` (echte Maße). Geräte bleiben farblich neutral, Orange gehört den Muskeln.
+- **Drücken: Gewicht liegt auf dem Handballen über dem Unterarm**, Hand nach hinten geneigt (`PRESS` in `library3d.ts`). Nie mit geradem Handgelenk.
+- **Curls/Trizeps: Oberarm steht still** (`kickback`, `elbow` fest).
+- **Startblickwinkel zeigt den Zielmuskel** (`VIEW` in `library3d.ts`), kein Pfosten vor der Figur.
+- **Einarmig/einbeinig: nur die arbeitende Seite leuchtet** (`only` automatisch, sonst `RIGHT` in `library3d.ts`).
+- **Ausdauergeräte laufen vorwärts:** Fuß oben nach vorne, unten nach hinten.
+- Freie Hände hängen nicht als Faust in der Luft: `HAND_ON_HIP`, `handOnThigh` oder Griff.
+
 ## Prüfen
 
 - Sollwinkel und Quellen: [biomechanik.md](biomechanik.md), geprüft durch `src/three/biomechanik.test.ts`.

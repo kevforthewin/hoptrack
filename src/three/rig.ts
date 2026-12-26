@@ -57,12 +57,16 @@ export interface P3 {
   side?: number;
   /** Schultern hochziehen (Grad) */
   shrug: number;
+  /** Schlüsselbein fest auf diesem Winkel halten (Fliegende: Schultern bleiben durchgehend gleich hoch) statt mit dem Arm mitzugehen */
+  clav?: number;
   /** Fingerbeugung (Grad) */
   fist: number;
   R: { arm: Arm3; leg: Leg3 };
   L: { arm: Arm3; leg: Leg3 };
   /** Handgelenk darf seitlich abknicken, damit die Knöchellinie dem Griff folgt (Stange im Nacken) */
   wristDev?: boolean;
+  /** Griff besonders genau auf das Ziel rechnen (feste Hände an einer Stange im Nacken o. ä.) */
+  exactGrip?: boolean;
   /** Oberarm ruht (Curls, Trizeps, Seitheben): bei fast gestrecktem Arm gilt die Ellenbogen-Vorgabe statt der seitlichen Handlage */
   calmArm?: boolean;
   /** Hängen (Klimmzug): Griffe bleiben, wo sie in `pose` sind (plus `lift` nach oben) – der ganze Körper wird verschoben */
@@ -105,11 +109,13 @@ export function lerpP3(a: P3, b: P3, k: number): P3 {
     yaw: mixN(a.yaw ?? 0, b.yaw ?? 0, k),
     side: mixN(a.side ?? 0, b.side ?? 0, k),
     shrug: mixN(a.shrug, b.shrug, k),
+    clav: a.clav,
     fist: mixN(a.fist, b.fist, k),
     R: side('R'),
     L: side('L'),
     anchor: a.anchor,
     wristDev: a.wristDev,
+    exactGrip: a.exactGrip,
     calmArm: a.calmArm,
   };
 }
@@ -606,7 +612,7 @@ function solveArms(b: Body3D, p: P3) {
     // Griffpunkt liegt vor dem Handgelenk: Versatz Handgelenk→Griff messen, Handgelenk auf „Ziel − Versatz“ setzen.
     // Der Versatz ändert sich von Schritt zu Schritt kaum → konvergiert auch bei gestrecktem oder stark gebeugtem Arm.
     // Abgestützte Hand (stark überstrecktes Handgelenk) pendelt sonst: dort länger und gedämpft nachführen.
-    const steps = arm.wristExt ? 25 : 5;
+    const steps = arm.wristExt ? 25 : p.exactGrip ? 14 : 5;
     for (let it = 0; it < steps; it++) {
       J[`wrist${side}`].quaternion.identity();
       if (elbowT) aimChain(b, chain, elbowT, wristTarget, pole, p.calmArm);
@@ -673,7 +679,7 @@ export function applyP3(b: Body3D, p: P3) {
     // weicher Einsatz zwischen 20° und 40° (kein Knick bei 30° → Ellenbogen läuft ruhig)
     const e = Math.max(0, elev - 20);
     const lift = e < 20 ? (0.35 * e * e) / 40 : 0.35 * (e - 10);
-    const clav = (noClav ? 0 : Math.min(45, lift)) + p.shrug;
+    const clav = p.clav ?? (noClav ? 0 : Math.min(45, lift)) + p.shrug;
     J[`clavicle${side}`].quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), R((side === 'R' ? -1 : 1) * clav));
   };
   const guess = { R: 0, L: 0 };
@@ -685,7 +691,9 @@ export function applyP3(b: Body3D, p: P3) {
       J[`clavicle${side}`].quaternion.identity();
       rel.copy(v(arm.elbow ?? arm.hand)).sub(J[`shoulder${side}`].getWorldPosition(new THREE.Vector3()));
     }
-    guess[side] = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(0).normalize().y, -1, 1)));
+    // seitlich zählt ab der Schulter (Hand auf Schulterhöhe weit außen = Arm gehoben, auch wenn sie nicht vor dem Körper ist)
+    const side0 = arm.space === 'world' ? rel.x : rel.x - J[`shoulder${side}`].getWorldPosition(new THREE.Vector3()).x;
+    guess[side] = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(-rel.clone().setX(side0).normalize().y, -1, 1)));
     setClav(side, guess[side]);
     J[`wrist${side}`].quaternion.identity();
     J[`fingers${side}`].quaternion.setFromAxisAngle(b.knuckleAxis[side], R(p.fist * (side === 'R' ? 1 : -1)));

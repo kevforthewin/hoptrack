@@ -12,6 +12,7 @@ import { MEDBALL_R } from './contacts3d';
 import { FRONT_RACK, yz, type Spec3D } from './library3d';
 import { moreGear } from './gearMore';
 import { cushion, footRail, hub, makeMats, padBox, pipe, roller, setPipe, shadow, tube, weightStack, type Mats, type Stack } from './parts3d';
+import { barbell, dumbbell, ezBar, sleeveWithPlates, weightPlate } from './weights3d';
 
 export const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
 export const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
@@ -26,53 +27,6 @@ const alignY = (o: THREE.Object3D, a: THREE.Vector3, c: THREE.Vector3) => {
   o.position.copy(mid(a, c));
 };
 
-/** Langhantel entlang x */
-export function barbell(mats: Mats, length = 1.9, plateR = 0.2) {
-  const g = new THREE.Group();
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, length, 16), mats.chrome);
-  bar.rotation.z = Math.PI / 2;
-  g.add(bar);
-  for (const s of [-1, 1]) {
-    // Hülse, Scheiben (mit Rand), Verschluss
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 16), mats.chrome);
-    sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = s * (length / 2 - 0.21);
-    g.add(sleeve);
-    for (const [i, r] of [plateR, plateR * 0.8].entries()) {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.045, 48), mats.plate);
-      plate.rotation.z = Math.PI / 2;
-      plate.position.x = s * (length / 2 - 0.12 - i * 0.05);
-      g.add(plate);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 0.012, 0.012, 8, 48), mats.plate);
-      rim.rotation.y = Math.PI / 2;
-      rim.position.x = plate.position.x;
-      g.add(rim);
-    }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 16), mats.accent);
-    collar.rotation.z = Math.PI / 2;
-    collar.position.x = s * (length / 2 - 0.2);
-    g.add(collar);
-  }
-  return shadow(g);
-}
-/** Kurzhantel entlang z (Griffachse): Sechskant-Köpfe mit Gummi */
-export function dumbbell(mats: Mats) {
-  const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 14), mats.chrome);
-  handle.rotation.x = Math.PI / 2;
-  g.add(handle);
-  for (const s of [-1, 1]) {
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.065, 6), mats.pad);
-    head.rotation.x = Math.PI / 2;
-    head.position.z = s * 0.1;
-    g.add(head);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.07, 12), mats.chrome);
-    cap.rotation.x = Math.PI / 2;
-    cap.position.z = s * 0.1;
-    g.add(cap);
-  }
-  return shadow(g);
-}
 /** Trap Bar (Sechseck-Stange): Rahmen um die Füße, Griffe entlang z, Hülsen mit Scheiben außen (Mitte = Griffmitte) */
 function trapBar(mats: Mats, gripX: number) {
   const g = new THREE.Group();
@@ -97,16 +51,7 @@ function trapBar(mats: Mats, gripX: number) {
       setPipe(r, V(s * gripX, 0, z), V(s * hx, 0, z * 1.6));
       g.add(r);
     }
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 16), mats.chrome);
-    sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = s * (hx + 0.19);
-    g.add(sleeve);
-    for (const [i, r] of [0.225, 0.18].entries()) {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.045, 48), mats.plate);
-      plate.rotation.z = Math.PI / 2;
-      plate.position.x = s * (hx + 0.09 + i * 0.05);
-      g.add(plate);
-    }
+    g.add(sleeveWithPlates(mats, s, hx, 0.225));
   }
   return shadow(g);
 }
@@ -418,7 +363,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const shPads = [0, 1].map(() => add(cushion(V(0, 0, 0), V(0, 0.2, 0), 0.09, 0.075, mats)));
         const shArms = [0, 1].map(() => add(pipe(0.02, mats.frame)));
         const horn = add(pipe(0.025, mats.chrome));
-        const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.045, 48), mats.plate)));
+        const plate = add(weightPlate(0.22, 0.045, mats));
         ups.push(() => {
           const s = snap(b);
           const a = s.hipC.clone().addScaledVector(s.back, 0.125);
@@ -675,7 +620,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const anchor = V(0, 0.03, s0.hipC.z - 1.8);
           add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 20), mats.frame))).position.copy(anchor);
           const bar = add(pipe(0.016, mats.chrome));
-          const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 48), mats.plate)));
+          const plate = add(weightPlate(0.14, 0.07, mats));
           const handle = add(pipe(0.016, mats.chrome));
           ups.push(() => {
             const gm = mid(gripPos(b, 'R'), gripPos(b, 'L'));
@@ -692,11 +637,8 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         }
         const floorLift = ['deadlift', 'sumo-deadlift', 'rdl', 'hip-thrust', 'pendlay-row', 'stiff-leg-deadlift', 'deficit-deadlift', 'power-clean'].includes(spec.id);
         // SZ-Curl: kurze Stange mit kleinen Scheiben
-        const bb = add(
-          g.k === 'barbell' && (g.ez || ['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id))
-            ? barbell(mats, 1.2, 0.12)
-            : barbell(mats, floorLift ? 2.0 : 1.9, floorLift ? 0.225 : 0.2),
-        );
+        const ez = g.k === 'barbell' && (g.ez || ['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id));
+        const bb = add(ez ? ezBar(mats) : barbell(mats, { plate: floorLift ? 0.225 : 0.2 }));
         ups.push(() => {
           if (g.k === 'barbell' && g.at === 'elbows') {
             // Zercher: Stange liegt in den Armbeugen
@@ -706,6 +648,11 @@ export function buildGear(ctx: Ctx): { update: Updater } {
             bb.position.copy(e).addScaledVector(s.add(w).normalize(), 0.074);
           } else if (spec.id === 'front-squat') bb.position.copy(b.joints.chest.localToWorld(V(...FRONT_RACK)));
           else bb.position.copy(mid(gripPos(b, 'R'), gripPos(b, 'L')));
+          if (ez) {
+            // Welle der SZ-Stange zeigt vom Unterarm weg und dreht mit der Hand
+            const d = mid(gripPos(b, 'R'), gripPos(b, 'L')).sub(mid(W(b, 'elbowR'), W(b, 'elbowL')));
+            bb.rotation.x = Math.atan2(d.z, d.y);
+          }
         });
         // Rack Pull: Stange startet auf den Ablagen
         if (spec.id === 'rack-pull') powerRack(gripPos(b, 'R').y - 0.037);
@@ -733,7 +680,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
       }
       case 'barBack': {
         const barAt = () => b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
-        const bb = add(barbell(mats, 2.0, 0.22));
+        const bb = add(barbell(mats, { plate: 0.22 }));
         ups.push(() => {
           bb.position.copy(barAt());
         });
@@ -892,7 +839,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         const calf = spec.id === 'seated-calf';
         const pivot = V(0, 0.3, s0.kneeC.z + 0.55);
         const lever = calf ? [add(pipe(0.028, mats.frame)), add(pipe(0.028, mats.frame))] : [];
-        const plate = calf ? add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 48), mats.plate))) : null;
+        const plate = calf ? add(weightPlate(0.2, 0.045, mats)) : null;
         if (calf) {
           // Wadenmaschine: Hebel mit Drehpunkt vorne unten, Scheibe auf dem Horn, Fußplatte
           for (const sx of [-1, 1]) {
@@ -1008,7 +955,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
             hornM.position.set(sx * 0.5, -0.15, 0.1);
             sled.add(hornM);
             // je Seite eine Scheibe (kleiner, damit sie die Füße nicht verdeckt)
-            const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 48), mats.plate);
+            const pl = weightPlate(0.17, 0.045, mats);
             pl.rotation.z = Math.PI / 2;
             pl.position.set(sx * 0.44, -0.15, 0.1);
             sled.add(pl);
@@ -1044,7 +991,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
         setPipe(bar, gm.clone().setX(-0.32), gm.clone().setX(0.32));
         for (const x of [-0.32, 0.32]) add(tube(gm.clone().setX(x), V(x, 0.05, gm.z), mats, 0.05));
         const chain = add(pipe(0.008, mats.chrome));
-        const w = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 40), mats.plate)));
+        const w = add(weightPlate(0.13, 0.08, mats));
         ups.push(() => {
           const p = s0.hipC.clone().add(V(0, 0, 0.12));
           const now = snap(b)
@@ -1162,7 +1109,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           spec.id === 'smith-shoulder-press' || g.at === 'hands' || g.at === 'hip'
             ? mid(gripPos(b, 'R'), gripPos(b, 'L'))
             : b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
-        const bb = add(barbell(mats, 2.0, 0.2));
+        const bb = add(barbell(mats, { inner: 0.83 }));
         const bars = sampleK(ctx, barAt);
         const zR = bars.reduce((a, c) => a + c.z, 0) / bars.length;
         const low = bars.reduce((a, c) => (c.y < a.y ? c : a));
@@ -1432,7 +1379,7 @@ export function buildGear(ctx: Ctx): { update: Updater } {
           const stub = add(pipe(0.02, mats.frame));
           const lever = add(pipe(0.026, mats.frame));
           const horn = add(pipe(0.025, mats.chrome));
-          const plate = add(shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 48), mats.plate)));
+          const plate = add(weightPlate(0.2, 0.045, mats));
           ups.push(() => {
             const gp = gripPos(b, S);
             const end = gp.clone().setX(xo);

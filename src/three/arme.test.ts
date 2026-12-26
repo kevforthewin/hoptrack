@@ -97,7 +97,7 @@ it('Hände rutschen nicht auf der Stange', () => {
       d.push(W(b.grip.R).distanceTo(W(b.grip.L)));
     }
     const slip = Math.max(...d) - Math.min(...d);
-    if (slip > 0.05) slips.push(`${id}: ${(slip * 100).toFixed(0)} cm`);
+    if (slip > 0.016) slips.push(`${id}: ${(slip * 100).toFixed(1)} cm`);
   }
   expect(slips).toEqual([]);
 });
@@ -151,6 +151,85 @@ it('Arme zittern nicht: gleichmäßiges Tempo, ruhende Hand bleibt still', () =>
     }
     const p = st.frames;
     if (st.cfg.only && p.some((f) => JSON.stringify(f.L.arm.grip) !== JSON.stringify(p[0].L.arm.grip))) bad.push(`${id}: ruhende Hand dreht sich mit`);
+  }
+  expect(bad).toEqual([]);
+});
+
+it('Fliegende: Schulter bleibt durchgehend auf gleicher Höhe', () => {
+  for (const id of ['fly', 'cable-fly', 'low-cable-fly', 'high-cable-fly', 'reverse-fly'].filter((x) => spec3D(x))) {
+    const y: number[] = [];
+    for (let i = 0; i <= 40; i++) {
+      pose(id, i / 40);
+      y.push(W(b.joints.shoulderR).y - W(b.joints.chest).y);
+    }
+    expect(Math.max(...y) - Math.min(...y), id).toBeLessThan(0.008);
+  }
+});
+
+it('Schultern ruckeln nicht: das Schlüsselbein bewegt sich gleichmäßig', () => {
+  const bad: string[] = [];
+  for (const id of TECHNIK_KEYS) {
+    if ((spec3D(id)!.cfg.period ?? 0) > 4000) continue; // mehrstufige Abläufe (Umsetzen, Burpee …) wechseln schnell
+    const h: number[] = [];
+    for (let i = 0; i <= 60; i++) {
+      pose(id, i / 60);
+      h.push(b.joints.chest.worldToLocal(W(b.joints.shoulderR)).y);
+    }
+    const step = Math.max(...h.slice(1).map((v, i) => Math.abs(v - h[i])));
+    if (step > 0.008) bad.push(`${id}: ${(step * 1000).toFixed(1)} mm je Schritt`);
+  }
+  expect(bad).toEqual([]);
+});
+
+it('Ausdauergeräte laufen vorwärts: der Fuß geht oben nach vorne und unten nach hinten', () => {
+  const at = (k: number) => {
+    pose('cross-trainer', k);
+    return W(b.joints.ankleR);
+  };
+  // Umlaufsinn über die Fläche der Fußbahn (z nach rechts, y nach oben: im Uhrzeigersinn = vorwärts)
+  let area = 0;
+  for (let i = 0; i < 40; i++) {
+    const p = at(i / 40);
+    const q = at((i + 1) / 40);
+    area += (p.z * q.y - q.z * p.y) / 2;
+  }
+  expect(area).toBeLessThan(-0.01);
+});
+
+it('Curls und Trizeps: der Oberarm steht still, nur der Ellenbogen arbeitet', () => {
+  const bad: string[] = [];
+  // Bewegungen, bei denen sich der Oberarm mitbewegen muss
+  const moves = /farmers|dead-hang|dip|drag|jm-press|push-up|close-grip-bench/;
+  for (const id of TECHNIK_KEYS) {
+    const m = spec3D(id)!;
+    if (!['biceps', 'triceps'].includes(m.highlight[0]) || moves.test(id)) continue;
+    const dirs: THREE.Vector3[] = [];
+    for (let i = 0; i <= 20; i++) {
+      pose(id, i / 20);
+      const chest = b.joints.chest.getWorldQuaternion(new THREE.Quaternion()).invert();
+      dirs.push(W(b.joints.elbowR).sub(W(b.joints.shoulderR)).normalize().applyQuaternion(chest));
+    }
+    const max = THREE.MathUtils.radToDeg(Math.max(...dirs.map((d) => d.angleTo(dirs[0]))));
+    if (max > (/kickback|pushdown|overhead/.test(id) ? 1 : 7)) bad.push(`${id}: ${max.toFixed(1)}°`);
+  }
+  expect(bad).toEqual([]);
+});
+
+it('Drücken: das Gewicht liegt über dem Unterarm auf dem Handballen, nicht vor den Fingern', () => {
+  const bad: string[] = [];
+  const press = /(^|-)(press|bench|dips|dip)(-|$)|thruster/;
+  const other = /landmine|pallof|leg-press|jm-press|bench-dips|bench-fly/; // Handflächen seitlich, Beine oder Unterarme schräg zum Gewicht
+  for (const id of TECHNIK_KEYS) {
+    if (!press.test(id) || other.test(id)) continue;
+    for (const k of [0, 0.5, 1]) {
+      pose(id, k);
+      const wrist = W(b.joints.wristR);
+      const arm = wrist.clone().sub(W(b.joints.elbowR)).normalize();
+      // quer zum Griff gemessen: entlang der Stange darf die Hand versetzt sein
+      const thumb = b.knuckleAxis.R.clone().transformDirection(b.joints.wristR.matrixWorld);
+      const side = Math.abs(W(b.grip.R).sub(wrist).dot(new THREE.Vector3().crossVectors(thumb, arm).normalize()));
+      if (side > 0.03) bad.push(`${id} k=${k}: ${(side * 100).toFixed(1)} cm neben dem Unterarm`);
+    }
   }
   expect(bad).toEqual([]);
 });
