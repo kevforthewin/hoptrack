@@ -2042,7 +2042,7 @@ export const en: Record<string, string> = {
  "Oberarme hängen senkrecht und bleiben dort.": "Your upper arms hang straight down and stay there.",
  "Oberarme liegen ganz auf dem Polster.": "Your upper arms rest fully on the pad.",
  "Obere Brust und Schulter": "Upper chest and shoulders",
- "Obere Rücken an der Bankkante, Stange auf der Hüfte, Füße fest am Boden.": "Upper back against the bench edge, bar on your hips, feet planted.",
+ "Obere Rücken an der Bankkante, Stange mit Polster auf der Hüfte, Füße fest am Boden.": "Upper back against the bench edge, padded bar on your hips, feet planted.",
  "Oberen Arm fast gestreckt nach oben heben": "Raise your upper arm, almost straight",
  "Oberer Rücken und Nacken": "Upper back and neck",
  "Obergriff": "overhand",

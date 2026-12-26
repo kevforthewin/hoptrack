@@ -486,7 +486,7 @@ const SIDE: Movement[] = [
     highlight: ['glutes'],
     secondary: ['hamstrings', 'quads'],
     gear: [{ k: 'shoulderBench' }, { k: 'barHip' }],
-    setup: 'Obere Rücken an der Bankkante, Stange auf der Hüfte, Füße fest am Boden.',
+    setup: 'Obere Rücken an der Bankkante, Stange mit Polster auf der Hüfte, Füße fest am Boden.',
     steps: ['Hüfte nach oben drücken', 'Oben Gesäß fest anspannen – Körper bildet eine Linie', 'Langsam absenken'],
     mistake: 'Ins Hohlkreuz drücken statt die Hüfte zu strecken.',
   },

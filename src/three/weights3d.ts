@@ -253,6 +253,16 @@ function rubberSleeve(L: Look, len: number) {
   geo.rotateZ(-Math.PI / 2);
   return new THREE.Mesh(geo, L.rubber);
 }
+/** Schaumstoffpolster um die Langhantel (Hip Thrust), mittig entlang x */
+export function barPad(mats: Mats, r = BAR_PAD_R, len = 0.42) {
+  const h = len / 2;
+  const f = 0.012; // gerundete Kante
+  const pts = [[0.015, -h], [r - f, -h], ...[1, 2, 3, 4, 5].map((i) => [r - f + f * Math.sin((i * Math.PI) / 10), -h + f - f * Math.cos((i * Math.PI) / 10)])];
+  const outline = [...pts, ...pts.map(([x, y]) => [x, -y]).reverse()].map(([x, y]) => new THREE.Vector2(x, y));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(outline, 40).rotateZ(Math.PI / 2), mats.pad);
+  return shadow(m);
+}
+export const BAR_PAD_R = 0.048;
 /** Griff an Maschinen und Kabeln, entlang z und mittig: Gummi mit Wulst, Stahlkappen an den Enden */
 export function rubberGrip(mats: Mats, len = 0.14) {
   const L = lookOf(mats);

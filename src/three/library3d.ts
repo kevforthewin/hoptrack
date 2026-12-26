@@ -346,7 +346,7 @@ const CFG: Record<string, Cfg> = {
   // Stange über dem Mittelfuß, senkrecht nach oben, dicht am Bein; Arme gestreckt
   deadlift: { grip: 'over', share: 0.88, footX: 0.13, toeOut: 10, kneeOut: 0.08, legLead: 0.55, az: 60, adjust: hangingBar({ x: 0.275, z: 0.142, legs: true, gap: 0.026 }) },
   'hip-thrust': {
-    handsAt: { space: 'pelvis', at: [0.25, 0.05, 0.17] },
+    handsAt: { space: 'pelvis', at: [0.27, 0.072, 0.14] },
     grip: 'over',
     share: 1,
     footX: 0.17,
@@ -915,7 +915,7 @@ CFG['concentration-curl'] = {
   only: { side: 'R', rest: { hand: [0.22, -0.32, 0.3], pole: [1, -0.4, -0.3], grip: null } },
   adjust: handOnThigh('L'),
 };
-CFG['kettlebell-swing'] = { handX: 0.05, elbowOut: 0, grip: 'over', share: 0.88, footX: 0.25, toeOut: 20, az: 70 };
+CFG['kettlebell-swing'] = { handX: 0.05, elbowOut: 0, grip: 'over', share: 0.88, footX: 0.25, toeOut: 20, az: 70, period: 2400 };
 
 CFG['push-up'] = {
   grip: 'over',

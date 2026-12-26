@@ -34,7 +34,7 @@ import {
   type Mats,
   type Stack,
 } from './parts3d';
-import { barbell, CABLE_EYE, cableBar, dumbbell, ezBar, latBar, rubberGrip, sleeveWithPlates, weightPlate } from './weights3d';
+import { barbell, barPad, CABLE_EYE, cableBar, dumbbell, ezBar, latBar, rubberGrip, sleeveWithPlates, weightPlate } from './weights3d';
 
 export const W = (b: Body3D, n: JointName) => b.joints[n].getWorldPosition(new THREE.Vector3());
 export const mid = (a: THREE.Vector3, c: THREE.Vector3) => a.clone().add(c).multiplyScalar(0.5);
@@ -686,6 +686,7 @@ export function buildGear(ctx: Ctx): { update: (k?: number) => void } {
         // SZ-Curl: kurze Stange mit kleinen Scheiben
         const ez = g.k === 'barbell' && (g.ez || ['ez-curl', 'preacher-curl', 'skullcrusher'].includes(spec.id));
         const bb = add(ez ? ezBar(mats) : barbell(mats, { plate: floorLift ? 0.225 : 0.2 }));
+        if (g.k === 'barHip') bb.add(barPad(mats));
         ups.push(() => {
           if (g.k === 'barbell' && g.at === 'elbows') {
             // Zercher: Stange liegt in den Armbeugen
@@ -1145,6 +1146,7 @@ export function buildGear(ctx: Ctx): { update: (k?: number) => void } {
             ? mid(gripPos(b, 'R'), gripPos(b, 'L'))
             : b.joints.chest.localToWorld(b.joints.neck.position.clone().add(V(0, -0.035, -0.08)));
         const bb = add(barbell(mats, { inner: 0.83 }));
+        if (g.at === 'hip') bb.add(barPad(mats));
         const bars = sampleK(ctx, barAt);
         const zR = bars.reduce((a, c) => a + c.z, 0) / bars.length;
         const low = bars.reduce((a, c) => (c.y < a.y ? c : a));
