@@ -6,25 +6,33 @@ import { Modal } from './ui';
 import { isFront, type AnyMovement } from '../domain/movement';
 import { type Roles } from '../domain/muscleMap';
 import { MuscleLegend, MuscleMap } from './MuscleMap';
+import { hasRotated, markRotated, RotateHint } from './RotateHint';
 import { tipsFor } from '../domain/exerciseTips';
 import { technikKey, thumbUrl } from '../domain/technik';
 
 // three.js wird erst geladen, wenn jemand die 3D-Ansicht öffnet
 const Exercise3D = lazy(() => import('./Exercise3D'));
 
-// kurz, eine Zeile; alle Quellen (Hände, Muskelzuordnung) stehen unter Profil → Lizenzen
-const CREDIT = 'Figur: „Ecorche“ von Galan, CC BY 4.0 (verändert)';
-
-/** 3D-Ansicht; bis sie da ist, steht das Vorschaubild an ihrer Stelle */
+/** 3D-Ansicht; bis sie da ist, steht das Vorschaubild an ihrer Stelle. Urheber der Figur stehen unter Profil → Lizenzen */
 function Animation({ ids, title }: { ids: string[]; title: string }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const [hint] = useState(() => !hasRotated());
+  const [rotated, setRotated] = useState(false);
   const key = technikKey(ids);
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-black/60 py-2">
+    <div
+      className="relative overflow-hidden rounded-2xl bg-black/60 py-2"
+      onPointerMove={(e) => {
+        if (rotated || !e.buttons || state !== 'ready') return;
+        setRotated(true);
+        markRotated();
+      }}
+    >
       <Suspense fallback={<div className="h-80" />}>
         <Exercise3D key={attempt} ids={ids} label={tr('Bewegung: {0} – zum Drehen wischen', [trName(title)])} onReady={() => setState('ready')} onError={() => setState('error')} />
       </Suspense>
+      {hint && state === 'ready' && <RotateHint hide={rotated} />}
       {state !== 'ready' && (
         <div className="absolute inset-0 flex flex-col items-center justify-end gap-2 bg-[#1c1c1e] text-sm text-slate-200">
           {key && <img src={thumbUrl(key)} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -59,11 +67,6 @@ export function ExplainModal({ views, title, roles, onClose }: { views: AnyMovem
     <Modal open onClose={onClose} title={trName(title)}>
       <p className="-mt-2 mb-3 text-xs font-semibold uppercase tracking-wide text-goal">{tr('Technik')}</p>
       <Animation ids={views.map((v) => v.id)} title={title} />
-      <p className="mt-1 text-center text-xs text-slate-400">
-        {tr('Mit dem Finger drehen · zwei Finger zum Zoomen')}
-        <span className="mt-0.5 block text-xs text-slate-500">{tr(CREDIT)}</span>
-      </p>
-      <p className="mt-1 text-center text-xs text-slate-500">{tr('Kräftig: Zielmuskel · Hell: Synergist (indirekt trainiert)')}</p>
       {roles && roles.primary.length > 0 && (
         <section className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-900 p-3">
           <MuscleMap roles={roles} className="w-36 shrink-0" />

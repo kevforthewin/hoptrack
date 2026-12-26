@@ -569,7 +569,21 @@ test('Technik (Brustpresse, Klimmzüge): eine drehbare Figur, keine Videos, kein
     await expect(dialog.getByRole('img', { name: `Bewegung: ${name} – zum Drehen wischen` }).locator('canvas')).toBeVisible();
     await expect(dialog.locator('video')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: /^(Animation|3D|Seite|vorne|hinten)$/ })).toHaveCount(0);
-    await expect(dialog.getByText(/Ecorche/)).toBeVisible();
+    // kein Kleingedrucktes unter der Figur; Pfeil-Hinweis nur, bis einmal gedreht wurde
+    await expect(dialog.getByText(/Ecorche|Mit dem Finger/)).toHaveCount(0);
+    const hint = dialog.getByTestId('rotate-hint');
+    if (name === 'Brustpresse') {
+      await expect(hint).toBeVisible({ timeout: 30_000 });
+      const box = (await dialog.locator('canvas').first().boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 4 });
+      await page.mouse.up();
+      await expect(hint).toHaveCSS('opacity', '0');
+    } else {
+      await expect(dialog.getByText('Bewegung wird geladen …')).toHaveCount(0, { timeout: 30_000 });
+      await expect(hint).toHaveCount(0);
+    }
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   }
